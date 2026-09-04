@@ -4,12 +4,12 @@ from backlog.models import Tag, Sprint, Task
 
 
 class Command(BaseCommand):
-    help = 'Seeds sample data for AgileFlow matching the Sprint 1 Jira Backlog for all 5 team members'
+    help = 'Seeds 5 sample mockup tasks with consistent Task N: <Title> format'
 
     def handle(self, *args, **kwargs):
         self.stdout.write("Seeding sample data for AgileFlow...")
 
-        # 1. Create User accounts for all 5 Team Members (Project Pulse)
+        # 1. Create User accounts for all 5 Team Members
         user_chloe, _ = User.objects.get_or_create(
             username='chloe',
             defaults={
@@ -65,163 +65,79 @@ class Command(BaseCommand):
         sprint2, _ = Sprint.objects.get_or_create(name='Sprint 2', defaults={'status': 'completed', 'goal': 'Architecture & Spikes'})
         sprint3, _ = Sprint.objects.get_or_create(name='Sprint 3', defaults={'status': 'active', 'goal': 'Sprint 1 Walking Skeleton'})
 
-        # 4. Tasks for all 5 Team Members (matching Jira Sprint 1 & wireframe)
-        
-        # Chloe Lai (Product Owner)
-        t1, _ = Task.objects.get_or_create(
-            title='Task 1',
-            defaults={
-                'description': 'View Product Backlog items with tags and priority indicators.',
-                'acceptance_criteria': 'Backlog list displays correctly with sprint sidebar and filters.',
-                'item_type': 'story',
-                'priority': 'low',
-                'story_points': 3,
-                'stage': 'development',
-                'status': 'in_progress',
-                'assignee': user_chloe,
-                'sprint': sprint3,
-            }
-        )
-        t1.tags.set([tag_objs['UI'], tag_objs['UX']])
+        # 4. Clear existing tasks and seed 5 consistent mock tasks
+        Task.objects.all().delete()
 
-        t2, _ = Task.objects.get_or_create(
-            title='Task 2',
-            defaults={
-                'description': 'Create new Product Backlog item modal and validation.',
-                'acceptance_criteria': 'New task persists in database with tags and story points.',
-                'item_type': 'story',
-                'priority': 'urgent',
-                'story_points': 10,
-                'stage': 'development',
-                'status': 'in_progress',
-                'assignee': user_chloe,
-                'sprint': sprint3,
-            }
+        # Task 1
+        task1 = Task.objects.create(
+            title='Task 1: Design UI/UX Wireframes',
+            description='Design user interface wireframes and validate interaction flows.',
+            acceptance_criteria='Wireframe layouts approved for desktop and mobile.',
+            item_type='story',
+            priority='low',
+            story_points=3,
+            stage='development',
+            status='in_progress',
+            assignee=user_chloe,
+            sprint=sprint3,
         )
-        t2.tags.set([tag_objs['Front-end']])
+        task1.tags.set([tag_objs['UI'], tag_objs['UX']])
 
-        # Hiromu Tao (Lead Developer)
-        t3, _ = Task.objects.get_or_create(
-            title='US-05: Edit Product Backlog Task Details',
-            defaults={
-                'description': 'Allow users to edit existing task details, stage, and priority.',
-                'acceptance_criteria': 'Edits are validated and saved to PostgreSQL.',
-                'item_type': 'story',
-                'priority': 'important',
-                'story_points': 3,
-                'stage': 'planning',
-                'status': 'not_started',
-                'assignee': user_hiromu,
-            }
+        # Task 2
+        task2 = Task.objects.create(
+            title='Task 2: Implement User Authentication',
+            description='Implement authentication login screen and session validation.',
+            acceptance_criteria='Valid credentials log in successfully and redirect to backlog.',
+            item_type='story',
+            priority='urgent',
+            story_points=10,
+            stage='development',
+            status='not_started',
+            assignee=user_hiromu,
+            sprint=sprint3,
         )
-        t3.tags.set([tag_objs['Back-end'], tag_objs['API']])
+        task2.tags.set([tag_objs['Front-end']])
 
-        t4, _ = Task.objects.get_or_create(
-            title='US-06: Soft Delete and Recover Backlog Task',
-            defaults={
-                'description': 'Support soft-deleting tasks with admin-only recovery option.',
-                'acceptance_criteria': 'Deleted tasks hidden from member view but recoverable by admin.',
-                'item_type': 'bug',
-                'priority': 'medium',
-                'story_points': 2,
-                'stage': 'planning',
-                'status': 'not_started',
-                'assignee': user_hiromu,
-            }
+        # Task 3
+        task3 = Task.objects.create(
+            title='Task 3: Configure Database Storage',
+            description='Set up PostgreSQL relational models and verify connection handling.',
+            acceptance_criteria='Migrations apply cleanly and models pass relational checks.',
+            item_type='story',
+            priority='important',
+            story_points=5,
+            stage='planning',
+            status='not_started',
+            assignee=user_ethan,
         )
-        t4.tags.set([tag_objs['Back-end'], tag_objs['Testing']])
+        task3.tags.set([tag_objs['Database'], tag_objs['Back-end']])
 
-        # Siddharth Mahendran (UI/UX Lead)
-        t5, _ = Task.objects.get_or_create(
-            title='US-07: Filter Backlog Tasks by Multiple Tags',
-            defaults={
-                'description': 'Implement multi-tag filtering dropdown in backlog view.',
-                'acceptance_criteria': 'Selecting multiple tags filters backlog list dynamically.',
-                'item_type': 'story',
-                'priority': 'important',
-                'story_points': 3,
-                'stage': 'planning',
-                'status': 'not_started',
-                'assignee': user_siddharth,
-            }
+        # Task 4
+        task4 = Task.objects.create(
+            title='Task 4: Build REST API Endpoints',
+            description='Create endpoint to retrieve filtered backlog items and aggregate metrics.',
+            acceptance_criteria='Returns JSON response with status 200 and accurate counts.',
+            item_type='story',
+            priority='medium',
+            story_points=2,
+            stage='development',
+            status='not_started',
+            assignee=user_siddharth,
         )
-        t5.tags.set([tag_objs['UI'], tag_objs['Front-end']])
+        task4.tags.set([tag_objs['API'], tag_objs['Back-end']])
 
-        t6, _ = Task.objects.get_or_create(
-            title='US-08: Sort Backlog Tasks by Priority and Date',
-            defaults={
-                'description': 'Implement priority order (Urgent to Low) and timestamp sorting.',
-                'acceptance_criteria': 'Backlog items reorder based on selected sort dropdown.',
-                'item_type': 'story',
-                'priority': 'medium',
-                'story_points': 2,
-                'stage': 'planning',
-                'status': 'not_started',
-                'assignee': user_siddharth,
-            }
+        # Task 5
+        task5 = Task.objects.create(
+            title='Task 5: Fix Sprint Date Validation',
+            description='Ensure sprint start date is always before end date.',
+            acceptance_criteria='Displays validation error message if end date is earlier.',
+            item_type='bug',
+            priority='low',
+            story_points=1,
+            stage='testing',
+            status='not_started',
+            assignee=user_yaoxing,
         )
-        t6.tags.set([tag_objs['UI'], tag_objs['UX']])
+        task5.tags.set([tag_objs['Testing']])
 
-        # Ethan Tiang (Scrum Master)
-        t7, _ = Task.objects.get_or_create(
-            title='US-09: Toggle Backlog Card and List Views',
-            defaults={
-                'description': 'Provide seamless switcher between tabular list and card grid.',
-                'acceptance_criteria': 'Clicking toggle switches view without page reload.',
-                'item_type': 'story',
-                'priority': 'important',
-                'story_points': 3,
-                'stage': 'planning',
-                'status': 'not_started',
-                'assignee': user_ethan,
-            }
-        )
-        t7.tags.set([tag_objs['Front-end'], tag_objs['UI']])
-
-        t8, _ = Task.objects.get_or_create(
-            title='US-10: Audit Log & Task History Tracking',
-            defaults={
-                'description': 'Track field changes, user author, timestamp, old and new values.',
-                'acceptance_criteria': 'Every task modification generates a persistent history entry.',
-                'item_type': 'story',
-                'priority': 'urgent',
-                'story_points': 5,
-                'stage': 'planning',
-                'status': 'not_started',
-                'assignee': user_ethan,
-            }
-        )
-        t8.tags.set([tag_objs['Database'], tag_objs['Back-end']])
-
-        # Li YaoXing (QA & DevOps Lead)
-        t9, _ = Task.objects.get_or_create(
-            title='US-01: User Login & Session Authentication',
-            defaults={
-                'description': 'Implement login view supporting Admin and Team Member roles.',
-                'acceptance_criteria': 'Valid credentials authenticate user, invalid show feedback.',
-                'item_type': 'story',
-                'priority': 'medium',
-                'story_points': 3,
-                'stage': 'planning',
-                'status': 'not_started',
-                'assignee': user_yaoxing,
-            }
-        )
-        t9.tags.set([tag_objs['Back-end'], tag_objs['Testing']])
-
-        t10, _ = Task.objects.get_or_create(
-            title='US-02: User Logout and Session Invalidation',
-            defaults={
-                'description': 'Securely clear user session and redirect to login.',
-                'acceptance_criteria': 'User session terminated cleanly upon logout click.',
-                'item_type': 'story',
-                'priority': 'low',
-                'story_points': 1,
-                'stage': 'planning',
-                'status': 'not_started',
-                'assignee': user_yaoxing,
-            }
-        )
-        t10.tags.set([tag_objs['Back-end'], tag_objs['Testing']])
-
-        self.stdout.write(self.style.SUCCESS("Successfully seeded sample AgileFlow backlog data for all 5 team members!"))
+        self.stdout.write(self.style.SUCCESS("Successfully seeded 5 sample mock tasks with consistent 'Task N: Title' format!"))
