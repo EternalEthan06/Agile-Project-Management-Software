@@ -1,0 +1,396 @@
+/* =========================================================
+   AgileFlow - Design System & Modern Aesthetics
+   FIT2101 - Project Pulse
+   ========================================================= */
+
+:root {
+    --primary-color: #2563eb;
+    --primary-dark: #1d4ed8;
+    --primary-light: #eff6ff;
+    --sidebar-bg: #eaecf0;
+    --sidebar-border: #d0d5dd;
+    --card-bg: #ffffff;
+    --dark-tag-bg: #344054;
+    --priority-low-bg: #bbf7d0;
+    --priority-low-text: #14532d;
+    --priority-medium-bg: #fef08a;
+    --priority-medium-text: #713f12;
+    --priority-important-bg: #fed7aa;
+    --priority-important-text: #7c2d12;
+    --priority-urgent-bg: #ef4444;
+    --priority-urgent-text: #ffffff;
+    --story-point-bg: #101828;
+    --story-point-text: #ffffff;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #1f2937;
+    background-color: #f8fafc;
+    min-height: 100vh;
+}
+
+h1, h2, h3, h4, .brand-title {
+    font-family: 'Outfit', 'Inter', sans-serif;
+}
+
+/* App Navbar */
+.app-navbar {
+    background-color: #e0f2fe;
+    border-bottom: 1px solid #bae6fd;
+}
+
+.window-decorations .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.dot-close { background-color: #ef4444; }
+.dot-minimize { background-color: #f59e0b; }
+.dot-expand { background-color: #10b981; }
+
+.user-avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 0.85rem;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+}
+
+.fs-7 { font-size: 0.85rem; }
+.fs-8 { font-size: 0.75rem; }
+
+/* Layout Grid */
+.backlog-layout {
+    display: flex;
+    gap: 1.5rem;
+    min-height: calc(100vh - 90px);
+}
+
+/* Sidebar Styling */
+.sprints-sidebar {
+    width: 290px;
+    min-width: 280px;
+    background-color: var(--sidebar-bg);
+    border: 1px solid var(--sidebar-border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    height: fit-content;
+}
+
+.sidebar-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 0.15rem;
+}
+
+.sidebar-subtitle {
+    font-size: 0.82rem;
+    color: #4b5563;
+    margin-bottom: 1.25rem;
+}
+
+.sprint-item-card {
+    background: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all 0.2s ease;
+}
+
+.sprint-item-card:hover {
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    border-color: #9ca3af;
+}
+
+.sprint-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #1f2937;
+}
+
+/* Sprint Badges */
+.badge-sprint-completed {
+    background-color: #22c55e;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.8rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.badge-sprint-active {
+    background-color: #f59e0b;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.8rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.badge-sprint-planning {
+    background-color: #6b7280;
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.8rem;
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+}
+
+.btn-add-sprint {
+    background-color: #ffffff;
+    border: 1.5px solid #9ca3af;
+    color: #1f2937;
+    font-weight: 600;
+    font-size: 0.9rem;
+    border-radius: 8px;
+    padding: 0.55rem 1rem;
+    width: 100%;
+    transition: all 0.2s ease;
+}
+
+.btn-add-sprint:hover {
+    background-color: #f3f4f6;
+    border-color: #6b7280;
+}
+
+/* Sticky Rule Alert Card */
+.sticky-note {
+    background-color: #fef08a;
+    border-left: 4px solid #eab308;
+    color: #713f12;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.8rem;
+    border-radius: 6px;
+    margin-top: 1rem;
+}
+
+/* Main Backlog Workspace */
+.backlog-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.backlog-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.backlog-title {
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: #111827;
+    margin: 0;
+}
+
+/* Controls Bar */
+.controls-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+.sort-select {
+    border: 1.5px solid #d1d5db;
+    border-radius: 8px;
+    padding: 0.45rem 1.8rem 0.45rem 0.75rem;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #1f2937;
+    background-color: #ffffff;
+}
+
+.filter-btn {
+    background-color: #ffffff;
+    border: 1.5px solid #d1d5db;
+    border-radius: 8px;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: #1f2937;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all 0.2s ease;
+}
+
+.filter-btn:hover {
+    background-color: #f3f4f6;
+    border-color: #9ca3af;
+}
+
+/* Backlog List Table Header */
+.backlog-list-header {
+    display: grid;
+    grid-template-columns: 1fr 180px 140px 100px;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #374151;
+    align-items: center;
+}
+
+/* Backlog Task Row (Exact Mockup Match) */
+.backlog-task-row {
+    display: grid;
+    grid-template-columns: 1fr 180px 140px 100px;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+    align-items: stretch;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.backlog-task-row:hover {
+    transform: translateY(-2px);
+}
+
+.task-name-box {
+    background: #ffffff;
+    border: 1.5px solid #374151;
+    border-radius: 6px;
+    padding: 0.85rem 1.15rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+}
+
+.task-title-text {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #111827;
+}
+
+.tags-box {
+    background: var(--dark-tag-bg);
+    color: #ffffff;
+    border-radius: 6px;
+    padding: 0.85rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.05rem;
+    letter-spacing: 0.5px;
+    text-align: center;
+    min-height: 56px;
+}
+
+.priority-box {
+    border-radius: 6px;
+    padding: 0.85rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1.15rem;
+    text-align: center;
+    min-height: 56px;
+}
+
+/* Priority Color Mapping per Client Requirement */
+.priority-box.low {
+    background-color: #a3e635; /* Vibrant Green */
+    color: #14532d;
+}
+
+.priority-box.medium {
+    background-color: #facc15; /* Yellow/Orange */
+    color: #713f12;
+}
+
+.priority-box.important {
+    background-color: #fb923c; /* Orange */
+    color: #7c2d12;
+}
+
+.priority-box.urgent {
+    background-color: #ef4444; /* Bright Red */
+    color: #ffffff;
+}
+
+.story-points-box {
+    background: var(--story-point-bg);
+    color: var(--story-point-text);
+    border-radius: 6px;
+    padding: 0.85rem 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1.25rem;
+    min-height: 56px;
+}
+
+/* Bottom Action Bar */
+.backlog-actions {
+    margin-top: 1.5rem;
+    display: flex;
+    gap: 1rem;
+}
+
+.btn-create-task {
+    background: #ffffff;
+    border: 2px solid #111827;
+    color: #111827;
+    font-weight: 700;
+    font-size: 1.05rem;
+    padding: 0.65rem 1.75rem;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.btn-create-task:hover {
+    background: #111827;
+    color: #ffffff;
+}
+
+/* Responsive adjustments */
+@media (max-width: 992px) {
+    .backlog-layout {
+        flex-direction: column;
+    }
+    .sprints-sidebar {
+        width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    .backlog-list-header {
+        display: none;
+    }
+    .backlog-task-row {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        padding: 0.75rem;
+        border-radius: 8px;
+    }
+    .task-name-box {
+        border: none;
+        padding: 0.25rem 0;
+    }
+    .tags-box, .priority-box, .story-points-box {
+        min-height: 40px;
+        padding: 0.5rem;
+        font-size: 0.95rem;
+    }
+}

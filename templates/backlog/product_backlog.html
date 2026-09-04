@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Product 1 Backlog | AgileFlow{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4">
+    <div class="backlog-layout">
+        
+        <!-- ========================================================= -->
+        <!-- LEFT SIDEBAR: Sprints Section                             -->
+        <!-- ========================================================= -->
+        <aside class="sprints-sidebar shadow-sm">
+            <h2 class="sidebar-title">Sprints</h2>
+            <div class="sidebar-subtitle">Click to show more</div>
+
+            <div class="sprint-list mb-3">
+                {% if sprints %}
+                    {% for sprint in sprints %}
+                    <div class="sprint-item-card">
+                        <span class="sprint-name">{{ sprint.name }}</span>
+                        {% if sprint.status == 'completed' %}
+                            <span class="badge-sprint-completed">
+                                Completed <i class="bi bi-check2"></i>
+                            </span>
+                        {% elif sprint.status == 'active' %}
+                            <span class="badge-sprint-active">
+                                Active <i class="bi bi-chevron-down"></i>
+                            </span>
+                        {% else %}
+                            <span class="badge-sprint-planning">
+                                Planning
+                            </span>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <!-- Default Sprint Display per Wireframe Mockup -->
+                    <div class="sprint-item-card">
+                        <span class="sprint-name">Sprint 1</span>
+                        <span class="badge-sprint-completed">
+                            Completed <i class="bi bi-check2"></i>
+                        </span>
+                    </div>
+                    <div class="sprint-item-card">
+                        <span class="sprint-name">Sprint 2</span>
+                        <span class="badge-sprint-completed">
+                            Completed <i class="bi bi-check2"></i>
+                        </span>
+                    </div>
+                    <div class="sprint-item-card">
+                        <span class="sprint-name">Sprint 3</span>
+                        <span class="badge-sprint-active">
+                            Active <i class="bi bi-chevron-down"></i>
+                        </span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Add New Sprint Button -->
+            <button class="btn btn-add-sprint d-flex align-items-center justify-content-center gap-2" type="button">
+                Add new sprint
+            </button>
+
+            <!-- Sticky Rule Note -->
+            <div class="sticky-note shadow-sm">
+                <div class="fw-bold mb-1"><i class="bi bi-pin-angle-fill me-1"></i> Sprint Rule:</div>
+                <div>• Can only have one active sprint at a time</div>
+            </div>
+        </aside>
+
+        <!-- ========================================================= -->
+        <!-- MAIN WORKSPACE: Product Backlog View (List View)          -->
+        <!-- ========================================================= -->
+        <section class="backlog-content">
+            
+            <!-- Backlog Top Controls Toolbar -->
+            <form method="GET" action="{% url 'backlog:product_backlog' %}" id="filterForm">
+                <div class="backlog-header">
+                    <div>
+                        <h1 class="backlog-title">Product 1 Backlog</h1>
+                        <div class="text-muted fs-7 mt-1">
+                            <span class="fw-semibold text-dark">{{ total_items }}</span> total items &bull; 
+                            <span class="fw-semibold text-dark">{{ total_points }}</span> story points &bull; 
+                            <span class="badge bg-primary-subtle text-primary">{{ story_count }} Stories</span>
+                            <span class="badge bg-danger-subtle text-danger">{{ bug_count }} Bugs</span>
+                        </div>
+                    </div>
+
+                    <div class="controls-toolbar">
+                        <!-- Sort Dropdown matching sticky note -->
+                        <div class="d-flex align-items-center gap-2">
+                            <label for="sortSelect" class="fw-bold text-dark mb-0 fs-7">Sort by:</label>
+                            <select name="sort" id="sortSelect" class="form-select form-select-sm sort-select">
+                                <option value="priority_desc" {% if sort_by == 'priority_desc' or sort_by == 'urgent_to_lowest' %}selected{% endif %}>
+                                    Priority: Urgent to Low
+                                </option>
+                                <option value="priority_asc" {% if sort_by == 'priority_asc' or sort_by == 'lowest_to_urgent' %}selected{% endif %}>
+                                    Priority: Low to Urgent
+                                </option>
+                                <option value="created_desc" {% if sort_by == 'created_desc' or sort_by == 'recent_to_oldest' %}selected{% endif %}>
+                                    Date: Recent to Oldest
+                                </option>
+                                <option value="created_asc" {% if sort_by == 'created_asc' or sort_by == 'oldest_to_recent' %}selected{% endif %}>
+                                    Date: Oldest to Recent
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Tag Filter Dropdown Button -->
+                        <div class="dropdown">
+                            <button class="filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside">
+                                <i class="bi bi-funnel-fill text-dark"></i> Filter task
+                                {% if selected_tags %}
+                                    <span class="badge bg-primary rounded-pill ms-1">{{ selected_tags|length }}</span>
+                                {% endif %}
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-3 shadow-lg" style="min-width: 240px;">
+                                <h6 class="dropdown-header px-0 text-dark fw-bold mb-2">Filter by tags</h6>
+                                {% for tag in all_tags %}
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="tag" value="{{ tag.name }}" id="tag_{{ tag.id }}"
+                                        {% if tag.name in selected_tags %}checked{% endif %}>
+                                    <label class="form-check-label fs-7 fw-medium" for="tag_{{ tag.id }}">
+                                        {{ tag.name }}
+                                    </label>
+                                </div>
+                                {% empty %}
+                                <p class="text-muted fs-8 mb-2">No tags available</p>
+                                {% endfor %}
+                                <div class="d-flex justify-content-between pt-2 border-top mt-2">
+                                    <a href="{% url 'backlog:product_backlog' %}" class="btn btn-sm btn-link text-decoration-none px-0 text-muted">Clear</a>
+                                    <button type="submit" class="btn btn-sm btn-primary px-3">Apply</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Active View Indicator -->
+                        <div class="view-indicator shadow-sm d-flex align-items-center gap-1 bg-white border px-3 py-1 rounded-pill">
+                            <i class="bi bi-list-task text-primary"></i>
+                            <span class="fs-7 fw-bold text-dark">List View</span>
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <!-- ========================================================= -->
+            <!-- LIST VIEW (Strict reproduction of wireframe layout)       -->
+            <!-- ========================================================= -->
+            <div id="listViewContainer">
+                <div class="backlog-list-header">
+                    <div>
+                        Task name <i class="bi bi-list ms-1 text-muted"></i>
+                    </div>
+                    <div class="text-center">Tags</div>
+                    <div class="text-center">Priority</div>
+                    <div class="text-center">Story point</div>
+                </div>
+
+                <div class="backlog-items-wrapper">
+                    {% for task in tasks %}
+                    <div class="backlog-task-row">
+                        <!-- Task Name Box -->
+                        <div class="task-name-box">
+                            <div class="d-flex align-items-center gap-2">
+                                {% if task.item_type == 'bug' %}
+                                    <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1 fs-8 fw-bold">
+                                        <i class="bi bi-bug-fill me-1"></i>Bug
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 fs-8 fw-bold">
+                                        <i class="bi bi-bookmark-fill me-1"></i>Story
+                                    </span>
+                                {% endif %}
+                                <span class="task-title-text">{{ task.title }}</span>
+                            </div>
+                            {% if task.assignee %}
+                                <span class="badge bg-light text-secondary border rounded-pill fs-8">
+                                    <i class="bi bi-person me-1"></i>{{ task.assignee.get_full_name|default:task.assignee.username }}
+                                </span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Tags Box -->
+                        <div class="tags-box">
+                            {% for tag in task.tags.all %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-white-50 font-italic fs-8">No tags</span>{% endfor %}
+                        </div>
+
+                        <!-- Priority Box (Low = Green, Medium/Important = Yellow/Orange, Urgent = Red) -->
+                        <div class="priority-box {{ task.priority }}">
+                            {{ task.get_priority_display }}
+                        </div>
+
+                        <!-- Story Point Box (Whole Number 0-10) -->
+                        <div class="story-points-box">
+                            {{ task.story_points }}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="card text-center p-5 border-dashed mt-3">
+                        <div class="text-muted fs-4 mb-2"><i class="bi bi-inbox"></i></div>
+                        <h5>No backlog items found</h5>
+                        <p class="text-muted fs-7">Try adjusting your filters or create a new task below.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- BOTTOM ACTION BAR: Create New Task & Sticky Guidance      -->
+            <!-- ========================================================= -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4 pt-2">
+                <button class="btn btn-create-task shadow-sm" type="button">
+                    Create new task
+                </button>
+
+                <!-- Helpful Agile Guidance Sticky Note -->
+                <div class="d-flex gap-2">
+                    <div class="sticky-note shadow-sm my-0">
+                        <div>• Can drag task into sprints</div>
+                        <div>• Only drag to active sprint</div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </div>
+</div>
+{% endblock %}
