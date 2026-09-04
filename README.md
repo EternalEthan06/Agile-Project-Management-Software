@@ -4,13 +4,17 @@
 
 ---
 
-## ⚡ Quick Start (Run in 2 Easy Steps)
+## ⚡ Quick Start (Run in 3 Easy Steps)
 
 ```bash
-# 1. Install Django
+# 1. Clone the repository and enter the directory
+git clone https://git.infotech.monash.edu/fit2101/fit2101-s2-2026/fit2101-group-repo/MA_Monday1230pm_Team2.git
+cd MA_Monday1230pm_Team2
+
+# 2. Install Django
 pip install django
 
-# 2. Run the application (Automatically migrates, seeds data, and starts server)
+# 3. Run the application (Automatically migrates, seeds data, and starts server)
 python run.py
 ```
 
@@ -28,9 +32,9 @@ python manage.py test backlog
 
 ## 👥 Team 2 (Project Pulse)
 
+* **Ethan Tiang Yong Xuan** (35626127) - Scrum Master
 * **Chloe Lai Phui Yan** (35622342) - Product Owner
 * **Hiromu Tao** (36557609) - Lead Developer
-* **Ethan Tiang Yong Xuan** (35626127) - Scrum Master
 * **Siddharth Mahendran** (33590656) - UI/UX Lead
 * **Li YaoXing** (35578009) - QA & DevOps Lead
 
