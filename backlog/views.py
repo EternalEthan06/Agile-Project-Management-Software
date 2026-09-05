@@ -1,4 +1,6 @@
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.contrib import messages
+from .forms import TaskCreateForm
 from django.db.models import Sum, Q, Case, When, Value, IntegerField
 from .models import Task, Tag, Sprint
 
@@ -95,4 +97,34 @@ def product_backlog(request):
         'bug_count': bug_count,
     }
 
+    # Original US-03 return statement
     return render(request, 'backlog/product_backlog.html', context)
+
+
+def create_task(request):
+    """
+    US-04: Create a new Product Backlog task.
+
+    GET displays the task form.
+    POST validates and saves the submitted task.
+    """
+    if request.method == "POST":
+        form = TaskCreateForm(request.POST, request.FILES)
+
+        if form.is_valid():
+            task = form.save()
+
+            messages.success(
+                request,
+                f'"{task.title}" was added to the Product Backlog.',
+            )
+
+            return redirect("backlog:product_backlog")
+    else:
+        form = TaskCreateForm()
+
+    return render(
+        request,
+        "backlog/create_task.html",
+        {"form": form},
+    )
