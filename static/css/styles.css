@@ -394,3 +394,178 @@ h1, h2, h3, h4, .brand-title {
         font-size: 0.95rem;
     }
 }
+
+/* US-04 Create Product Backlog Task */
+
+.create-task-page {
+    max-width: 1040px;
+    padding-bottom: 3rem;
+}
+
+.back-link {
+    color: #475467;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.back-link:hover {
+    color: #2563eb;
+}
+
+.create-title {
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.task-form-card {
+    background: white;
+    border: 1px solid #e4e7ec;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.form-section {
+    padding: 1.5rem 1.75rem;
+    border-bottom: 1px solid #eaecf0;
+}
+
+.form-section h2 {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 1.25rem;
+}
+
+.form-label {
+    color: #344054;
+    font-weight: 700;
+    margin-bottom: 0.55rem;
+}
+
+.form-label > span,
+legend.form-label > span {
+    color: #dc2626;
+}
+
+.form-label small {
+    color: #667085;
+    font-size: 0.78rem;
+    font-weight: 500;
+    margin-left: 0.35rem;
+}
+
+.form-control,
+.form-select {
+    border-color: #d0d5dd;
+    min-height: 44px;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: #84adff;
+    box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.12);
+}
+
+.choice-grid > div {
+    display: grid;
+    gap: 0.65rem;
+}
+
+.choice-grid-2 > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.choice-grid-3 > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.choice-grid-4 > div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.choice-grid > div > div label {
+    width: 100%;
+    min-height: 44px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border: 1.5px solid #d0d5dd;
+    border-radius: 8px;
+    padding: 0.55rem 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.choice-grid input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.choice-grid label:has(input:checked) {
+    border-color: #2563eb;
+    background: #eff6ff;
+    color: #1d4ed8;
+    box-shadow: inset 0 0 0 1px #2563eb;
+}
+
+.tag-options label:has(input:checked) {
+    background: #344054;
+    border-color: #344054;
+    color: white;
+}
+
+.priority-options > div > div:nth-child(1)
+label:has(input:checked) {
+    background: #a3e635;
+    color: #14532d;
+}
+
+.priority-options > div > div:nth-child(2)
+label:has(input:checked) {
+    background: #facc15;
+    color: #713f12;
+}
+
+.priority-options > div > div:nth-child(3)
+label:has(input:checked) {
+    background: #fb923c;
+    color: #7c2d12;
+}
+
+.priority-options > div > div:nth-child(4)
+label:has(input:checked) {
+    background: #ef4444;
+    color: white;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding: 1.25rem 1.75rem;
+    background: #f9fafb;
+}
+
+.btn-create-submit {
+    background: #101828;
+    color: white;
+    font-weight: 700;
+    padding: 0.65rem 1.25rem;
+}
+
+.btn-create-submit:hover {
+    background: #1d4ed8;
+    color: white;
+}
+
+@media (max-width: 768px) {
+    .choice-grid-2 > div,
+    .choice-grid-3 > div,
+    .choice-grid-4 > div {
+        grid-template-columns: 1fr;
+    }
+
+    .form-section {
+        padding: 1.25rem;
+    }
+}

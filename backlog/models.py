@@ -112,6 +112,12 @@ class Task(models.Model):
         blank=True,
         related_name='assigned_tasks'
     )
+
+    attachment = models.FileField(
+    upload_to="task_attachments/%Y/%m/",
+    null=True,
+    blank=True,
+)
     is_deleted = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

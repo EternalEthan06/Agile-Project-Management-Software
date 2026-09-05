@@ -210,9 +210,10 @@
             <!-- BOTTOM ACTION BAR: Create New Task & Sticky Guidance      -->
             <!-- ========================================================= -->
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4 pt-2">
-                <button class="btn btn-create-task shadow-sm" type="button">
-                    Create new task
-                </button>
+                <a class="btn btn-create-task shadow-sm"
+                    href="{% url 'backlog:create_task' %}">
+                        Create new task
+                </a>
 
                 <!-- Helpful Agile Guidance Sticky Note -->
                 <div class="d-flex gap-2">
