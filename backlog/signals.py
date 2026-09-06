@@ -1,6 +1,6 @@
-"""
+﻿"""
 backlog/signals.py
-Automatically records TaskHistory entries when a Task is saved.
+Automatically records a TaskHistory entry when a Task is created.
 """
 from django.db.models.signals import post_save
 from django.dispatch import receiver
@@ -9,12 +9,10 @@ from .models import Task, TaskHistory
 
 
 @receiver(post_save, sender=Task)
-def record_task_history(sender, instance, created, **kwargs):
+def record_task_created(sender, instance, created, **kwargs):
     """
-    Fires after every Task save.
-    - On creation: logs "<title> was created"
-    - On update:   logs "<title> was updated"
-    changed_by is populated by the view when a request user is available.
+    On first save (created=True), log a history entry.
+    changed_by is None until authentication is wired to the forms.
     """
     if created:
         TaskHistory.objects.create(
