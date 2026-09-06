@@ -1,3 +1,4 @@
+<<<<<<< README.md
 # AgileFlow - Agile Project Management System
 
 **AgileFlow** is an Agile project management web application developed by **Team 2 (Project Pulse)** for **FIT2101 Software Engineering Process and Management** at Monash University.
@@ -46,3 +47,19 @@ python manage.py test backlog
 ## 📌 Features in Sprint 1 (Iteration 1)
 
 * **`US-03: View Product Backlog`**: 4-column structured list view displaying Task Name, Tags (`UI, UX`, `Front-end`, `Database`), Priority color badges (`Low` = Lime-Green, `Medium`/`Important` = Yellow/Orange, `Urgent` = Red), Story Point box (0–10), Sprints sidebar with status pills, tag filtering, and sorting dropdown.
+=======
+# MA_Monday1230pm_Team2
+FIT2101 S2 2026 group repository.
+## Team
+Add your team members and roles here.
+## Getting Started
+1. Clone this repository.
+2. Create a branch for your work.
+3. Commit regularly with clear messages.
+4. Open a merge request when your work is ready for review.
+## Repository Structure
+Update this section as your project grows.
+## Notes
+Keep your project work, documentation, setup instructions, and relevant artefacts in this repository.
+Do not share this repository outside your group and the teaching team.
+>>>>>>> README.md
