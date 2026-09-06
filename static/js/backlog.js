@@ -18,10 +18,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const viewToggle = document.getElementById('viewToggle');
     const labelCard = document.getElementById('viewLabelCard');
     const listViewContainer = document.getElementById('listViewContainer');
+    const cardViewContainer = document.getElementById('cardViewContainer');
 
-    if (viewToggle && listViewContainer) {
+    if (viewToggle && listViewContainer && cardViewContainer) {
         const applyView = (isCardView) => {
-            listViewContainer.setAttribute('data-view', isCardView ? 'card' : 'list');
+            listViewContainer.style.display = isCardView ? 'none' : 'block';
+            cardViewContainer.style.display = isCardView ? 'block' : 'none';
             labelCard.classList.toggle('active', isCardView);
         };
 
