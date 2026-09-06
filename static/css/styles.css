@@ -362,6 +362,62 @@ h1, h2, h3, h4, .brand-title {
     color: #ffffff;
 }
 
+/* Card View Layout */
+#cardViewContainer {
+    display: none;
+}
+
+.card-view-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.25rem;
+    margin-top: 0.5rem;
+}
+
+.task-card {
+    border-radius: 12px;
+    padding: 1.25rem 1.4rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.75;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.task-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.13);
+}
+
+.task-card-label {
+    font-weight: 700;
+}
+
+.task-card-field {
+    margin-bottom: 0.15rem;
+}
+
+/* Card priority colours — mirrors the existing priority colour system */
+.priority-card-low {
+    background-color: #a3e635;
+    color: #14532d;
+}
+
+.priority-card-medium {
+    background-color: #facc15;
+    color: #713f12;
+}
+
+.priority-card-important {
+    background-color: #fb923c;
+    color: #7c2d12;
+}
+
+.priority-card-urgent {
+    background-color: #ef4444;
+    color: #ffffff;
+}
+
 /* View Toggle Switch */
 .view-toggle-wrapper {
     user-select: none;
