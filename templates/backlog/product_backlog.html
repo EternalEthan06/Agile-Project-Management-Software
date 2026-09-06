@@ -218,18 +218,44 @@
                 <div class="card-view-grid">
                     {% for task in tasks %}
                     <div class="task-card priority-card-{{ task.priority }}">
-                        <div class="task-card-field">
-                            <span class="task-card-label">Name:</span> {{ task.title }}
+                        <!-- Card Header: Type badge + Story Points -->
+                        <div class="task-card-header">
+                            {% if task.item_type == 'bug' %}
+                                <span class="task-card-type-badge task-card-type-bug">
+                                    <i class="bi bi-bug-fill"></i> Bug
+                                </span>
+                            {% else %}
+                                <span class="task-card-type-badge task-card-type-story">
+                                    <i class="bi bi-bookmark-fill"></i> Story
+                                </span>
+                            {% endif %}
+                            <span class="task-card-points">{{ task.story_points }}</span>
                         </div>
-                        <div class="task-card-field">
-                            <span class="task-card-label">Tags:</span>
-                            {% for tag in task.tags.all %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+
+                        <!-- Task Title -->
+                        <div class="task-card-title">{{ task.title }}</div>
+
+                        <!-- Divider -->
+                        <div class="task-card-divider"></div>
+
+                        <!-- Tags -->
+                        <div class="task-card-tags">
+                            {% for tag in task.tags.all %}
+                                <span class="task-card-tag">{{ tag.name }}</span>
+                            {% empty %}
+                                <span class="task-card-no-tag">No tags</span>
+                            {% endfor %}
                         </div>
-                        <div class="task-card-field">
-                            <span class="task-card-label">Priority:</span> {{ task.get_priority_display }}
-                        </div>
-                        <div class="task-card-field">
-                            <span class="task-card-label">Story Points:</span> {{ task.story_points }}
+
+                        <!-- Footer: Priority + Assignee -->
+                        <div class="task-card-footer">
+                            <span class="task-card-priority-label">{{ task.get_priority_display }}</span>
+                            {% if task.assignee %}
+                                <span class="task-card-assignee">
+                                    <i class="bi bi-person-fill"></i>
+                                    {{ task.assignee.get_full_name|default:task.assignee.username }}
+                                </span>
+                            {% endif %}
                         </div>
                     </div>
                     {% empty %}

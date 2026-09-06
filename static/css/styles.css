@@ -389,12 +389,115 @@ h1, h2, h3, h4, .brand-title {
     box-shadow: 0 6px 18px rgba(0,0,0,0.13);
 }
 
-.task-card-label {
-    font-weight: 700;
+/* Card Header: type badge + story points badge */
+.task-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
 }
 
-.task-card-field {
-    margin-bottom: 0.15rem;
+/* Story / Bug type badge */
+.task-card-type-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    letter-spacing: 0.3px;
+}
+
+.task-card-type-story {
+    background-color: rgba(37, 99, 235, 0.18);
+    color: #1e3a8a;
+}
+
+.task-card-type-bug {
+    background-color: rgba(220, 38, 38, 0.18);
+    color: #7f1d1d;
+}
+
+.task-card-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.4;
+    flex: 1;
+}
+
+.task-card-points {
+    min-width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background-color: rgba(0,0,0,0.18);
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Semi-transparent divider */
+.task-card-divider {
+    height: 1px;
+    background-color: rgba(0,0,0,0.12);
+    margin-bottom: 0.75rem;
+}
+
+/* Tag pills */
+.task-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+    min-height: 24px;
+}
+
+.task-card-tag {
+    background-color: rgba(0,0,0,0.15);
+    color: inherit;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    letter-spacing: 0.3px;
+}
+
+.task-card-no-tag {
+    font-size: 0.78rem;
+    opacity: 0.6;
+    font-style: italic;
+}
+
+/* Footer priority strip */
+.task-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.task-card-priority-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    opacity: 0.75;
+}
+
+.task-card-assignee {
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background-color: rgba(0,0,0,0.12);
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    opacity: 0.85;
 }
 
 /* Card priority colours — mirrors the existing priority colour system */
