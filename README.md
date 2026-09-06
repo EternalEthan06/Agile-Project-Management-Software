@@ -11,10 +11,7 @@
 git clone https://git.infotech.monash.edu/fit2101/fit2101-s2-2026/fit2101-group-repo/MA_Monday1230pm_Team2.git
 cd MA_Monday1230pm_Team2
 
-# 2. Create a virtual environment and install Django
-python -m venv venv
-venv\Scripts\activate  # On Windows
-# source venv/bin/activate  # On macOS/Linux
+# 2. Install Django
 pip install django
 
 # 3. Run the application (Automatically migrates, seeds data, and starts server)
@@ -46,3 +43,27 @@ python manage.py test backlog
 ## 📌 Features in Sprint 1 (Iteration 1)
 
 * **`US-03: View Product Backlog`**: 4-column structured list view displaying Task Name, Tags (`UI, UX`, `Front-end`, `Database`), Priority color badges (`Low` = Lime-Green, `Medium`/`Important` = Yellow/Orange, `Urgent` = Red), Story Point box (0–10), Sprints sidebar with status pills, tag filtering, and sorting dropdown.
+=======
+# MA_Monday1230pm_Team2
+
+FIT2101 S2 2026 group repository.
+
+## Team
+
+Add your team members and roles here.
+
+## Getting Started
+1. Clone this repository.
+2. Create a branch for your work.
+3. Commit regularly with clear messages.
+4. Open a merge request when your work is ready for review.
+
+## Repository Structure
+
+Update this section as your project grows.
+
+## Notes
+
+Keep your project work, documentation, setup instructions, and relevant artefacts in this repository.
+Do not share this repository outside your group and the teaching team.
+>>>>>>> README.md
