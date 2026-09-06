@@ -135,10 +135,15 @@
                             </div>
                         </div>
 
-                        <!-- Active View Indicator -->
-                        <div class="view-indicator shadow-sm d-flex align-items-center gap-1 bg-white border px-3 py-1 rounded-pill">
-                            <i class="bi bi-list-task text-primary"></i>
-                            <span class="fs-7 fw-bold text-dark">List View</span>
+                        <!-- View Toggle Switch -->
+                        <div class="view-toggle-wrapper d-flex align-items-center gap-2" title="Toggle between List View and Card View">
+                            <span class="view-toggle-label" id="viewLabelCard">Card View</span>
+                            <label class="view-toggle-switch" for="viewToggle" aria-label="Toggle card view">
+                                <input type="checkbox" id="viewToggle">
+                                <span class="view-toggle-track">
+                                    <span class="view-toggle-thumb"></span>
+                                </span>
+                            </label>
                         </div>
                     </div>
                 </div>
@@ -150,7 +155,7 @@
             <div id="listViewContainer">
                 <div class="backlog-list-header">
                     <div>
-                        Task name <i class="bi bi-list ms-1 text-muted"></i>
+                        Task name
                     </div>
                     <div class="text-center">Tags</div>
                     <div class="text-center">Priority</div>
