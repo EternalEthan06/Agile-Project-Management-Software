@@ -9,6 +9,8 @@ from .models import Task, Tag, Sprint
 class ProductBacklogTests(TestCase):
     def setUp(self):
         self.client = Client()
+        self.user = User.objects.create_user(username="backlog_reader")
+        self.client.force_login(self.user)
 
         self.tag_ui = Tag.objects.create(name="UI")
         self.tag_ux = Tag.objects.create(name="UX")
@@ -122,6 +124,7 @@ class CreateTaskTests(TestCase):
             first_name="Siddharth",
             last_name="Mahendran",
         )
+        self.client.force_login(self.user)
 
         self.tag = Tag.objects.create(name="UI")
 
