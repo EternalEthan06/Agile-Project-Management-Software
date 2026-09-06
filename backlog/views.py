@@ -1,10 +1,14 @@
 from django.shortcuts import redirect, render
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required
 from .forms import TaskCreateForm
 from django.db.models import Sum, Q, Case, When, Value, IntegerField
 from .models import Task, Tag, Sprint
 
 
+@login_required
+@login_required
 def product_backlog(request):
     """
     US-03: View Product Backlog (List View)
@@ -101,6 +105,8 @@ def product_backlog(request):
     return render(request, 'backlog/product_backlog.html', context)
 
 
+@login_required
+@login_required
 def create_task(request):
     """
     US-04: Create a new Product Backlog task.
