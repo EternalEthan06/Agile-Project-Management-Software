@@ -11,9 +11,7 @@
 git clone https://git.infotech.monash.edu/fit2101/fit2101-s2-2026/fit2101-group-repo/MA_Monday1230pm_Team2.git
 cd MA_Monday1230pm_Team2
 
-# 2. Create a virtual environment and install Django
-python -m venv fit2101.venv
-.\fit2101.venv\Scripts\activate  # Windows
+# 2. Install Django
 pip install django
 
 # 3. Run the application (Automatically migrates, seeds data, and starts server)
@@ -21,21 +19,6 @@ python run.py
 ```
 
 👉 Open your browser at: **[http://127.0.0.1:8000/](http://127.0.0.1:8000/)**
-
----
-
-## 🔐 Login Instructions
-
-By running `python run.py`, sample data is automatically seeded, including accounts for the team members.
-
-You can log into the application (or the Django Admin panel at `/admin/`) using any of the following usernames. **The default password for all seeded accounts is:** `password123`
-
-Available usernames:
-- `chloe`
-- `hiromu`
-- `ethan`
-- `siddharth`
-- `yaoxing`
 
 ---
 
