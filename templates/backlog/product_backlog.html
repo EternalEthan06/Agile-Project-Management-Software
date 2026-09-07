@@ -135,10 +135,15 @@
                             </div>
                         </div>
 
-                        <!-- Active View Indicator -->
-                        <div class="view-indicator shadow-sm d-flex align-items-center gap-1 bg-white border px-3 py-1 rounded-pill">
-                            <i class="bi bi-list-task text-primary"></i>
-                            <span class="fs-7 fw-bold text-dark">List View</span>
+                        <!-- View Toggle Switch -->
+                        <div class="view-toggle-wrapper d-flex align-items-center gap-2" title="Toggle between List View and Card View">
+                            <span class="view-toggle-label" id="viewLabelCard">Card View</span>
+                            <label class="view-toggle-switch" for="viewToggle" aria-label="Toggle card view">
+                                <input type="checkbox" id="viewToggle">
+                                <span class="view-toggle-track">
+                                    <span class="view-toggle-thumb"></span>
+                                </span>
+                            </label>
                         </div>
                     </div>
                 </div>
@@ -150,7 +155,7 @@
             <div id="listViewContainer">
                 <div class="backlog-list-header">
                     <div>
-                        Task name <i class="bi bi-list ms-1 text-muted"></i>
+                        Task name
                     </div>
                     <div class="text-center">Tags</div>
                     <div class="text-center">Priority</div>
@@ -159,7 +164,7 @@
 
                 <div class="backlog-items-wrapper">
                     {% for task in tasks %}
-                    <div class="backlog-task-row">
+                    <a href="{% url 'backlog:task_detail' task.id %}" class="backlog-task-row text-decoration-none">
                         <!-- Task Name Box -->
                         <div class="task-name-box">
                             <div class="d-flex align-items-center gap-2">
@@ -195,9 +200,66 @@
                         <div class="story-points-box">
                             {{ task.story_points }}
                         </div>
-                    </div>
+                    </a>
                     {% empty %}
                     <div class="card text-center p-5 border-dashed mt-3">
+                        <div class="text-muted fs-4 mb-2"><i class="bi bi-inbox"></i></div>
+                        <h5>No backlog items found</h5>
+                        <p class="text-muted fs-7">Try adjusting your filters or create a new task below.</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- CARD VIEW                                                  -->
+            <!-- ========================================================= -->
+            <div id="cardViewContainer">
+                <div class="card-view-grid">
+                    {% for task in tasks %}
+                    <a href="{% url 'backlog:task_detail' task.id %}" class="task-card priority-card-{{ task.priority }} text-decoration-none">
+                        <!-- Card Header: Type badge + Story Points -->
+                        <div class="task-card-header">
+                            {% if task.item_type == 'bug' %}
+                                <span class="task-card-type-badge task-card-type-bug">
+                                    <i class="bi bi-bug-fill"></i> Bug
+                                </span>
+                            {% else %}
+                                <span class="task-card-type-badge task-card-type-story">
+                                    <i class="bi bi-bookmark-fill"></i> Story
+                                </span>
+                            {% endif %}
+                            <span class="task-card-points">{{ task.story_points }}</span>
+                        </div>
+
+                        <!-- Task Title -->
+                        <div class="task-card-title">{{ task.title }}</div>
+
+                        <!-- Divider -->
+                        <div class="task-card-divider"></div>
+
+                        <!-- Tags -->
+                        <div class="task-card-tags">
+                            {% for tag in task.tags.all %}
+                                <span class="task-card-tag">{{ tag.name }}</span>
+                            {% empty %}
+                                <span class="task-card-no-tag">No tags</span>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Footer: Priority + Assignee -->
+                        <div class="task-card-footer">
+                            <span class="task-card-priority-label">{{ task.get_priority_display }}</span>
+                            {% if task.assignee %}
+                                <span class="task-card-assignee">
+                                    <i class="bi bi-person-fill"></i>
+                                    {{ task.assignee.get_full_name|default:task.assignee.username }}
+                                </span>
+                            {% endif %}
+                        </div>
+                    </a>
+                    {% empty %}
+                    <div class="card text-center p-5 border-dashed mt-3" style="grid-column: 1 / -1;">
                         <div class="text-muted fs-4 mb-2"><i class="bi bi-inbox"></i></div>
                         <h5>No backlog items found</h5>
                         <p class="text-muted fs-7">Try adjusting your filters or create a new task below.</p>
