@@ -9,47 +9,35 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         self.stdout.write("Seeding sample data for AgileFlow...")
 
-        # 1. Create User accounts for all 5 Team Members
-        user_chloe, _ = User.objects.get_or_create(
-            username='chloe',
-            defaults={
-                'first_name': 'Chloe',
-                'last_name': 'Lai Phui Yan',
-                'email': 'clai0045@student.monash.edu'
-            }
-        )
-        user_hiromu, _ = User.objects.get_or_create(
-            username='hiromu',
-            defaults={
-                'first_name': 'Hiromu',
-                'last_name': 'Tao',
-                'email': 'htao0001@student.monash.edu'
-            }
-        )
-        user_ethan, _ = User.objects.get_or_create(
-            username='ethan',
-            defaults={
-                'first_name': 'Ethan',
-                'last_name': 'Tiang Yong Xuan',
-                'email': 'etia0001@student.monash.edu'
-            }
-        )
-        user_siddharth, _ = User.objects.get_or_create(
-            username='siddharth',
-            defaults={
-                'first_name': 'Siddharth',
-                'last_name': 'Mahendran',
-                'email': 'smah0001@student.monash.edu'
-            }
-        )
-        user_yaoxing, _ = User.objects.get_or_create(
-            username='yaoxing',
-            defaults={
-                'first_name': 'Li',
-                'last_name': 'YaoXing',
-                'email': 'lyao0001@student.monash.edu'
-            }
-        )
+        # 1. Create User accounts for all 5 Team Members and set their passwords
+        users_data = [
+            ('chloe', 'Chloe', 'Lai Phui Yan', 'clai0045@student.monash.edu'),
+            ('hiromu', 'Hiromu', 'Tao', 'htao0001@student.monash.edu'),
+            ('ethan', 'Ethan', 'Tiang Yong Xuan', 'etia0001@student.monash.edu'),
+            ('siddharth', 'Siddharth', 'Mahendran', 'smah0001@student.monash.edu'),
+            ('yaoxing', 'Li', 'YaoXing', 'lyao0001@student.monash.edu'),
+        ]
+        
+        user_objs = {}
+        for username, first_name, last_name, email in users_data:
+            user, created = User.objects.get_or_create(
+                username=username,
+                defaults={
+                    'first_name': first_name,
+                    'last_name': last_name,
+                    'email': email
+                }
+            )
+            # Set the password properly so you can actually log in!
+            user.set_password('password123')
+            user.save()
+            user_objs[username] = user
+
+        user_chloe = user_objs['chloe']
+        user_hiromu = user_objs['hiromu']
+        user_ethan = user_objs['ethan']
+        user_siddharth = user_objs['siddharth']
+        user_yaoxing = user_objs['yaoxing']
 
         # 2. Create Tags
         tags_data = [
