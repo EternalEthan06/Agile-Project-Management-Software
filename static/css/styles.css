@@ -788,3 +788,126 @@ label:has(input:checked) {
         padding: 1.25rem;
     }
 }
+
+/* =========================================================
+   Task Detail Page (task_detail.html)
+   ========================================================= */
+
+.detail-task-title {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #111827;
+}
+
+/* Two-panel layout */
+.detail-panels {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.detail-panel {
+    border: 1.5px solid #d1d5db;
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    background: #ffffff;
+}
+
+.detail-panel-heading {
+    font-weight: 700;
+    font-size: 1rem;
+    color: #111827;
+    margin-bottom: 0.85rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.detail-field {
+    font-size: 0.95rem;
+    color: #1f2937;
+    margin-bottom: 0.45rem;
+    line-height: 1.5;
+}
+
+.detail-label {
+    font-weight: 700;
+}
+
+/* History entries */
+.history-entry {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 0.9rem;
+}
+
+.history-entry:last-child {
+    border-bottom: none;
+}
+
+.history-timestamp {
+    color: #374151;
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.history-description {
+    color: #6b7280;
+    text-align: right;
+}
+
+/* Detail page action buttons */
+.detail-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}
+
+.btn-edit-task {
+    background: #ffffff;
+    border: 1.5px solid #374151;
+    color: #111827;
+    font-weight: 600;
+    padding: 0.55rem 1.4rem;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.btn-edit-task:hover {
+    background: #f3f4f6;
+}
+
+.btn-delete-task {
+    background: #dc2626;
+    border: 1.5px solid #dc2626;
+    color: #ffffff;
+    font-weight: 600;
+    padding: 0.55rem 1.4rem;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.btn-delete-task:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
+/* Clickable task rows and cards */
+.backlog-task-row {
+    cursor: pointer;
+}
+
+.task-card {
+    cursor: pointer;
+}
+
+@media (max-width: 768px) {
+    .detail-panels {
+        grid-template-columns: 1fr;
+    }
+}

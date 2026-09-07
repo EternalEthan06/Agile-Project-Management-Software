@@ -127,3 +127,33 @@ class Task(models.Model):
 
     def __str__(self):
         return f"[{self.get_item_type_display()}] {self.title}"
+
+
+class TaskHistory(models.Model):
+    """
+    Records every meaningful change made to a Task — who did it and when.
+    Satisfies AC: system records task changes, the user, and the timestamp.
+    """
+    task = models.ForeignKey(
+        Task,
+        on_delete=models.CASCADE,
+        related_name='history'
+    )
+    changed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='task_changes'
+    )
+    description = models.CharField(
+        max_length=255,
+        help_text="Human-readable summary, e.g. 'Angela created Task 1'"
+    )
+    timestamp = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-timestamp']
+
+    def __str__(self):
+        return f"{self.timestamp:%Y-%m-%d %H:%M} — {self.description}"

@@ -1,10 +1,10 @@
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.decorators import login_required
 from .forms import TaskCreateForm
 from django.db.models import Sum, Q, Case, When, Value, IntegerField
-from .models import Task, Tag, Sprint
+from .models import Task, Tag, Sprint, TaskHistory
 
 
 @login_required
@@ -134,3 +134,18 @@ def create_task(request):
         "backlog/create_task.html",
         {"form": form},
     )
+
+
+def task_detail(request, task_id):
+    """
+    US-XX: View Task History
+    Displays full task details and a chronological history log.
+    Accessible by clicking any task row (list view) or card (card view).
+    """
+    task = get_object_or_404(Task, pk=task_id, is_deleted=False)
+    history = task.history.select_related('changed_by').order_by('-timestamp')
+
+    return render(request, 'backlog/task_detail.html', {
+        'task': task,
+        'history': history,
+    })

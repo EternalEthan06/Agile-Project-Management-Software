@@ -164,7 +164,7 @@
 
                 <div class="backlog-items-wrapper">
                     {% for task in tasks %}
-                    <div class="backlog-task-row">
+                    <a href="{% url 'backlog:task_detail' task.id %}" class="backlog-task-row text-decoration-none">
                         <!-- Task Name Box -->
                         <div class="task-name-box">
                             <div class="d-flex align-items-center gap-2">
@@ -200,7 +200,7 @@
                         <div class="story-points-box">
                             {{ task.story_points }}
                         </div>
-                    </div>
+                    </a>
                     {% empty %}
                     <div class="card text-center p-5 border-dashed mt-3">
                         <div class="text-muted fs-4 mb-2"><i class="bi bi-inbox"></i></div>
@@ -217,7 +217,7 @@
             <div id="cardViewContainer">
                 <div class="card-view-grid">
                     {% for task in tasks %}
-                    <div class="task-card priority-card-{{ task.priority }}">
+                    <a href="{% url 'backlog:task_detail' task.id %}" class="task-card priority-card-{{ task.priority }} text-decoration-none">
                         <!-- Card Header: Type badge + Story Points -->
                         <div class="task-card-header">
                             {% if task.item_type == 'bug' %}
@@ -257,7 +257,7 @@
                                 </span>
                             {% endif %}
                         </div>
-                    </div>
+                    </a>
                     {% empty %}
                     <div class="card text-center p-5 border-dashed mt-3" style="grid-column: 1 / -1;">
                         <div class="text-muted fs-4 mb-2"><i class="bi bi-inbox"></i></div>
