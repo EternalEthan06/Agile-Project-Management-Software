@@ -715,6 +715,32 @@ legend.form-label > span {
     cursor: pointer;
 }
 
+.tag-checkboxes > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+    gap: 0.5rem 1rem;
+}
+
+.tag-checkboxes label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 36px;
+    cursor: pointer;
+}
+
+.tag-checkboxes input[type="checkbox"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex-shrink: 0;
+    accent-color: var(--sunset-orange, #2563eb);
+}
+
+.tag-checkboxes input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--sunset-orange, #2563eb);
+    outline-offset: 3px;
+}
+
 .choice-grid input {
     position: absolute;
     opacity: 0;
@@ -1460,4 +1486,80 @@ body.bg-light {
 
 .form-actions {
     background: #0d1032;
+}
+
+/* Readable text on dark pages and light cards. */
+.detail-task-title,
+.create-title {
+    color: var(--cream);
+}
+
+.back-link {
+    color: var(--muted-text);
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+    color: var(--sun-yellow);
+}
+
+.create-task-page .text-muted,
+.create-task-page .form-text,
+.create-task-page .form-label small {
+    color: var(--muted-text) !important;
+}
+
+.create-task-page .invalid-feedback {
+    color: #ffb4ab;
+}
+
+.create-task-page .btn-outline-secondary {
+    color: var(--muted-text);
+    border-color: var(--muted-text);
+}
+
+.create-task-page .btn-outline-secondary:hover,
+.create-task-page .btn-outline-secondary:focus-visible {
+    color: var(--midnight);
+    background-color: var(--muted-text);
+}
+
+.detail-panel .history-description,
+.detail-panel .text-muted {
+    color: #475467 !important;
+}
+
+.login-card {
+    color: #1f2937;
+    background-color: #ffffff;
+}
+
+.login-card .form-label {
+    color: #1f2937;
+}
+
+.login-card .text-muted {
+    color: #475467 !important;
+}
+
+.login-card .text-danger {
+    color: #b42318 !important;
+}
+
+.login-card .form-control {
+    color: #1f2937;
+    background-color: #ffffff;
+    border-color: #667085;
+}
+
+.login-card .form-control:focus {
+    color: #1f2937;
+    background-color: #ffffff;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 0.2rem rgba(29, 78, 216, 0.2);
+}
+
+/* Empty-state cards stay light inside the dark backlog workspace. */
+.backlog-content .card .text-muted {
+    color: #475467 !important;
 }

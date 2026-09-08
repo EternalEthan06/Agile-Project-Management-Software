@@ -94,7 +94,7 @@
                     <small>Select at least one</small>
                 </legend>
 
-                <div class="choice-grid choice-grid-4 tag-options">
+                <div class="tag-checkboxes">
                     {{ form.tags }}
                 </div>
 
@@ -107,21 +107,19 @@
         </section>
 
         <section class="form-section">
-            <fieldset>
-                <legend class="form-label">
+            <div>
+                <label class="form-label" for="{{ form.priority.id_for_label }}">
                     Priority <span>*</span>
-                </legend>
+                </label>
 
-                <div class="choice-grid choice-grid-4 priority-options">
-                    {{ form.priority }}
-                </div>
+                {{ form.priority }}
 
                 {% for error in form.priority.errors %}
                 <div class="invalid-feedback d-block">
                     {{ error }}
                 </div>
                 {% endfor %}
-            </fieldset>
+            </div>
 
             <div class="mt-4">
                 <label class="form-label"
