@@ -8,68 +8,6 @@
     <div class="backlog-layout">
         
         <!-- ========================================================= -->
-        <!-- LEFT SIDEBAR: Sprints Section                             -->
-        <!-- ========================================================= -->
-        <aside class="sprints-sidebar shadow-sm">
-            <h2 class="sidebar-title">Sprints</h2>
-            <div class="sidebar-subtitle">Click to show more</div>
-
-            <div class="sprint-list mb-3">
-                {% if sprints %}
-                    {% for sprint in sprints %}
-                    <div class="sprint-item-card">
-                        <span class="sprint-name">{{ sprint.name }}</span>
-                        {% if sprint.status == 'completed' %}
-                            <span class="badge-sprint-completed">
-                                Completed <i class="bi bi-check2"></i>
-                            </span>
-                        {% elif sprint.status == 'active' %}
-                            <span class="badge-sprint-active">
-                                Active <i class="bi bi-chevron-down"></i>
-                            </span>
-                        {% else %}
-                            <span class="badge-sprint-planning">
-                                Planning
-                            </span>
-                        {% endif %}
-                    </div>
-                    {% endfor %}
-                {% else %}
-                    <!-- Default Sprint Display per Wireframe Mockup -->
-                    <div class="sprint-item-card">
-                        <span class="sprint-name">Sprint 1</span>
-                        <span class="badge-sprint-completed">
-                            Completed <i class="bi bi-check2"></i>
-                        </span>
-                    </div>
-                    <div class="sprint-item-card">
-                        <span class="sprint-name">Sprint 2</span>
-                        <span class="badge-sprint-completed">
-                            Completed <i class="bi bi-check2"></i>
-                        </span>
-                    </div>
-                    <div class="sprint-item-card">
-                        <span class="sprint-name">Sprint 3</span>
-                        <span class="badge-sprint-active">
-                            Active <i class="bi bi-chevron-down"></i>
-                        </span>
-                    </div>
-                {% endif %}
-            </div>
-
-            <!-- Add New Sprint Button -->
-            <button class="btn btn-add-sprint d-flex align-items-center justify-content-center gap-2" type="button">
-                Add new sprint
-            </button>
-
-            <!-- Sticky Rule Note -->
-            <div class="sticky-note shadow-sm">
-                <div class="fw-bold mb-1"><i class="bi bi-pin-angle-fill me-1"></i> Sprint Rule:</div>
-                <div>• Can only have one active sprint at a time</div>
-            </div>
-        </aside>
-
-        <!-- ========================================================= -->
         <!-- MAIN WORKSPACE: Product Backlog View (List View)          -->
         <!-- ========================================================= -->
         <section class="backlog-content">
@@ -88,7 +26,7 @@
                     </div>
 
                     <div class="controls-toolbar">
-                        <!-- Sort Dropdown matching sticky note -->
+                        <!-- Sort Dropdown -->
                         <div class="d-flex align-items-center gap-2">
                             <label for="sortSelect" class="fw-bold text-dark mb-0 fs-7">Sort by:</label>
                             <select name="sort" id="sortSelect" class="form-select form-select-sm sort-select">
@@ -269,21 +207,13 @@
             </div>
 
             <!-- ========================================================= -->
-            <!-- BOTTOM ACTION BAR: Create New Task & Sticky Guidance      -->
+            <!-- BOTTOM ACTION BAR: Create New Task      -->
             <!-- ========================================================= -->
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4 pt-2">
                 <a class="btn btn-create-task shadow-sm"
                     href="{% url 'backlog:create_task' %}">
                         Create new task
                 </a>
-
-                <!-- Helpful Agile Guidance Sticky Note -->
-                <div class="d-flex gap-2">
-                    <div class="sticky-note shadow-sm my-0">
-                        <div>• Can drag task into sprints</div>
-                        <div>• Only drag to active sprint</div>
-                    </div>
-                </div>
             </div>
 
         </section>

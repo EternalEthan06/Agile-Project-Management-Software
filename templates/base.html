@@ -38,7 +38,7 @@
                 </span>
             </div>
 
-            <!-- Navigation & Profile (Chloe Lai - Product Owner) -->
+            <!-- Navigation actions -->
             <div class="d-flex align-items-center gap-3 ms-auto">
                 {% if user.is_authenticated %}
                 <form method="post"
@@ -50,15 +50,6 @@
                     </button>
                 </form>
                 {% endif %}
-                <div class="d-flex align-items-center gap-2 border-start ps-3 ms-2">
-                    <div class="user-avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold shadow-sm">
-                        CL
-                    </div>
-                    <div class="d-none d-md-block text-start lh-1">
-                        <div class="fw-bold fs-7 text-dark">Chloe Lai</div>
-                        <small class="text-muted fs-8">Product Owner</small>
-                    </div>
-                </div>
             </div>
         </div>
     </nav>

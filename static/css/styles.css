@@ -247,33 +247,34 @@ h1, h2, h3, h4, .brand-title {
     align-items: center;
 }
 
-/* Backlog Task Row (Exact Mockup Match) */
+/* Compact backlog list rows */
 .backlog-task-row {
     display: grid;
     grid-template-columns: 1fr 180px 140px 100px;
     gap: 0.75rem;
-    margin-bottom: 0.85rem;
+    margin-bottom: 0.35rem;
     align-items: stretch;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .backlog-task-row:hover {
-    transform: translateY(-2px);
+    transform: none;
 }
 
 .task-name-box {
     background: #ffffff;
     border: 1.5px solid #374151;
     border-radius: 6px;
-    padding: 0.85rem 1.15rem;
+    padding: 0.35rem 0.65rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 56px;
+    min-height: 40px;
 }
 
 .task-title-text {
-    font-size: 1.05rem;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
     font-weight: 600;
     color: #111827;
 }
@@ -282,27 +283,27 @@ h1, h2, h3, h4, .brand-title {
     background: var(--dark-tag-bg);
     color: #ffffff;
     border-radius: 6px;
-    padding: 0.85rem 1rem;
+    padding: 0.35rem 0.5rem;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    font-size: 1.05rem;
+    font-size: 0.85rem;
     letter-spacing: 0.5px;
     text-align: center;
-    min-height: 56px;
+    min-height: 40px;
 }
 
 .priority-box {
     border-radius: 6px;
-    padding: 0.85rem 1rem;
+    padding: 0.35rem 0.5rem;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 800;
-    font-size: 1.15rem;
+    font-size: 0.85rem;
     text-align: center;
-    min-height: 56px;
+    min-height: 40px;
 }
 
 /* Priority Color Mapping per Client Requirement */
@@ -330,13 +331,13 @@ h1, h2, h3, h4, .brand-title {
     background: var(--story-point-bg);
     color: var(--story-point-text);
     border-radius: 6px;
-    padding: 0.85rem 0.75rem;
+    padding: 0.35rem 0.5rem;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 800;
-    font-size: 1.25rem;
-    min-height: 56px;
+    font-size: 0.95rem;
+    min-height: 40px;
 }
 
 /* Bottom Action Bar */
