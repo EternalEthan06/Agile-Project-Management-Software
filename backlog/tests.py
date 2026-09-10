@@ -1,5 +1,4 @@
 from django.contrib.auth.models import User
-from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, Client
 from django.urls import reverse
 
@@ -138,9 +137,6 @@ class CreateTaskTests(TestCase):
             "description": (
                 "Build a validated form for creating backlog tasks."
             ),
-            "acceptance_criteria": (
-                "A valid submission creates one visible task."
-            ),
             "status": "not_started",
             "stage": "development",
         }
@@ -269,7 +265,6 @@ class CreateTaskTests(TestCase):
         invalid_data = self.valid_data.copy()
         invalid_data["title"] = ""
         invalid_data["description"] = ""
-        invalid_data["acceptance_criteria"] = ""
         invalid_data["assignee"] = ""
 
         response = self.client.post(
@@ -282,43 +277,17 @@ class CreateTaskTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("title", form.errors)
         self.assertIn("description", form.errors)
-        self.assertIn("acceptance_criteria", form.errors)
         self.assertIn("assignee", form.errors)
         self.assertEqual(Task.objects.count(), 0)
 
-    def test_attachment_is_saved(self):
+    def test_removed_fields_are_not_in_create_form(self):
         """
-        An optional attachment should be connected to the task.
+        Removed fields should not appear in the create-task form.
         """
-        attachment = SimpleUploadedFile(
-            "task-evidence.txt",
-            b"US-04 test evidence",
-            content_type="text/plain",
-        )
+        response = self.client.get(self.url)
+        form = response.context["form"]
 
-        data = self.valid_data.copy()
-        data["title"] = "Task with attachment"
-        data["attachment"] = attachment
-
-        response = self.client.post(
-            self.url,
-            data,
-        )
-
-        self.assertRedirects(
-            response,
-            reverse("backlog:product_backlog"),
-        )
-
-        task = Task.objects.get(
-            title="Task with attachment"
-        )
-
-        self.assertTrue(task.attachment)
-
-        self.assertTrue(
-            task.attachment.name.endswith(".txt")
-        )
-
-        # Remove the temporary test attachment.
-        task.attachment.delete(save=False)
+        self.assertNotIn("acceptance_criteria", form.fields)
+        self.assertNotIn("attachment", form.fields)
+        self.assertNotContains(response, "Acceptance criteria")
+        self.assertNotContains(response, "Task attachment")

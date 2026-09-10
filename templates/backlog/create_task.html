@@ -17,7 +17,6 @@
     </p>
 
     <form method="post"
-          enctype="multipart/form-data"
           class="task-form-card shadow-sm"
           novalidate>
 
@@ -108,7 +107,8 @@
 
         <section class="form-section">
             <div>
-                <label class="form-label" for="{{ form.priority.id_for_label }}">
+                <label class="form-label"
+                       for="{{ form.priority.id_for_label }}">
                     Priority <span>*</span>
                 </label>
 
@@ -147,41 +147,6 @@
                 {{ form.description }}
 
                 {% for error in form.description.errors %}
-                <div class="invalid-feedback d-block">
-                    {{ error }}
-                </div>
-                {% endfor %}
-            </div>
-
-            <div class="mb-4">
-                <label class="form-label"
-                       for="{{ form.acceptance_criteria.id_for_label }}">
-                    Acceptance criteria <span>*</span>
-                </label>
-
-                {{ form.acceptance_criteria }}
-
-                {% for error in form.acceptance_criteria.errors %}
-                <div class="invalid-feedback d-block">
-                    {{ error }}
-                </div>
-                {% endfor %}
-            </div>
-
-            <div>
-                <label class="form-label"
-                       for="{{ form.attachment.id_for_label }}">
-                    Task attachment
-                    <small>Optional</small>
-                </label>
-
-                {{ form.attachment }}
-
-                <div class="form-text">
-                    Maximum file size: 10 MB.
-                </div>
-
-                {% for error in form.attachment.errors %}
                 <div class="invalid-feedback d-block">
                     {{ error }}
                 </div>
