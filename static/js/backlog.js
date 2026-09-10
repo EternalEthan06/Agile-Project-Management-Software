@@ -21,17 +21,30 @@ document.addEventListener('DOMContentLoaded', () => {
     const cardViewContainer = document.getElementById('cardViewContainer');
 
     if (viewToggle && listViewContainer && cardViewContainer) {
+        const viewStorageKey = 'agileflow.backlog.view';
         const applyView = (isCardView) => {
+            viewToggle.checked = isCardView;
             listViewContainer.style.display = isCardView ? 'none' : 'block';
             cardViewContainer.style.display = isCardView ? 'block' : 'none';
-            labelCard.classList.toggle('active', isCardView);
+            if (labelCard) labelCard.classList.toggle('active', isCardView);
         };
 
-        // Set initial state (List View is default)
-        applyView(false);
+        // Restore the choice after sorting, filtering, or returning from a task.
+        let savedView = 'list';
+        try {
+            savedView = sessionStorage.getItem(viewStorageKey) || 'list';
+        } catch {
+            // The toggle still works when browser storage is unavailable.
+        }
+        applyView(savedView === 'card');
 
         viewToggle.addEventListener('change', () => {
             applyView(viewToggle.checked);
+            try {
+                sessionStorage.setItem(viewStorageKey, viewToggle.checked ? 'card' : 'list');
+            } catch {
+                // Storage restrictions must not prevent switching views.
+            }
         });
     }
 });
