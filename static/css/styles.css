@@ -247,33 +247,34 @@ h1, h2, h3, h4, .brand-title {
     align-items: center;
 }
 
-/* Backlog Task Row (Exact Mockup Match) */
+/* Compact backlog list rows */
 .backlog-task-row {
     display: grid;
     grid-template-columns: 1fr 180px 140px 100px;
     gap: 0.75rem;
-    margin-bottom: 0.85rem;
+    margin-bottom: 0.35rem;
     align-items: stretch;
     transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .backlog-task-row:hover {
-    transform: translateY(-2px);
+    transform: none;
 }
 
 .task-name-box {
     background: #ffffff;
     border: 1.5px solid #374151;
     border-radius: 6px;
-    padding: 0.85rem 1.15rem;
+    padding: 0.35rem 0.65rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 56px;
+    min-height: 40px;
 }
 
 .task-title-text {
-    font-size: 1.05rem;
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
     font-weight: 600;
     color: #111827;
 }
@@ -282,27 +283,27 @@ h1, h2, h3, h4, .brand-title {
     background: var(--dark-tag-bg);
     color: #ffffff;
     border-radius: 6px;
-    padding: 0.85rem 1rem;
+    padding: 0.35rem 0.5rem;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    font-size: 1.05rem;
+    font-size: 0.85rem;
     letter-spacing: 0.5px;
     text-align: center;
-    min-height: 56px;
+    min-height: 40px;
 }
 
 .priority-box {
     border-radius: 6px;
-    padding: 0.85rem 1rem;
+    padding: 0.35rem 0.5rem;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 800;
-    font-size: 1.15rem;
+    font-size: 0.85rem;
     text-align: center;
-    min-height: 56px;
+    min-height: 40px;
 }
 
 /* Priority Color Mapping per Client Requirement */
@@ -330,13 +331,13 @@ h1, h2, h3, h4, .brand-title {
     background: var(--story-point-bg);
     color: var(--story-point-text);
     border-radius: 6px;
-    padding: 0.85rem 0.75rem;
+    padding: 0.35rem 0.5rem;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: 800;
-    font-size: 1.25rem;
-    min-height: 56px;
+    font-size: 0.95rem;
+    min-height: 40px;
 }
 
 /* Bottom Action Bar */
@@ -500,7 +501,7 @@ h1, h2, h3, h4, .brand-title {
     opacity: 0.85;
 }
 
-/* Card priority colours — mirrors the existing priority colour system */
+/* Card priority colours : mirrors the existing priority colour system */
 .priority-card-low {
     background-color: #a3e635;
     color: #14532d;
@@ -714,6 +715,32 @@ legend.form-label > span {
     cursor: pointer;
 }
 
+.tag-checkboxes > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+    gap: 0.5rem 1rem;
+}
+
+.tag-checkboxes label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 36px;
+    cursor: pointer;
+}
+
+.tag-checkboxes input[type="checkbox"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    flex-shrink: 0;
+    accent-color: var(--sunset-orange, #2563eb);
+}
+
+.tag-checkboxes input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--sunset-orange, #2563eb);
+    outline-offset: 3px;
+}
+
 .choice-grid input {
     position: absolute;
     opacity: 0;
@@ -910,4 +937,629 @@ label:has(input:checked) {
     .detail-panels {
         grid-template-columns: 1fr;
     }
-}
+}
+
+/* =========================================================
+   Midnight Sunset: UI Theme
+   ========================================================= */
+
+:root {
+    --midnight: #080b2b;
+    --midnight-light: #12163d;
+    --deep-purple: #25143f;
+    --sunset-red: #8f101d;
+    --sunset-red-light: #bd1722;
+    --sunset-orange: #ff6832;
+    --sunset-gold: #ffad3d;
+    --sun-yellow: #ffd267;
+    --cream: #fff1cd;
+    --muted-text: #b9bdd6;
+    --border-glow: rgba(255, 119, 49, 0.75);
+}
+
+/* Main application background */
+body.bg-light {
+    color: var(--cream);
+    background:
+        radial-gradient(
+            circle at 7% 95%,
+            rgba(255, 104, 50, 0.3),
+            transparent 20%
+        ),
+        radial-gradient(
+            circle at 88% 90%,
+            rgba(143, 16, 29, 0.2),
+            transparent 25%
+        ),
+        linear-gradient(
+            135deg,
+            #080b2b 0%,
+            #101238 50%,
+            #080b28 100%
+        ) !important;
+    background-attachment: fixed !important;
+}
+
+.main-wrapper {
+    min-height: calc(100vh - 75px);
+    background:
+        radial-gradient(
+            circle at bottom left,
+            rgba(255, 104, 50, 0.2),
+            transparent 28%
+        ),
+        linear-gradient(
+            135deg,
+            rgba(8, 11, 43, 0.97),
+            rgba(17, 17, 57, 0.97)
+        );
+}
+
+/* =========================================================
+   Sunset navigation
+   ========================================================= */
+
+.app-navbar {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 76px;
+    background: var(--midnight);
+    border-bottom: 3px solid var(--sunset-orange);
+    box-shadow:
+        0 3px 12px rgba(255, 104, 50, 0.45),
+        0 8px 25px rgba(0, 0, 0, 0.3);
+}
+
+/* Sunset sky and sun */
+.app-navbar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(
+            circle at 72% 78%,
+            #fff0a1 0,
+            #ffd267 13px,
+            rgba(255, 104, 50, 0.8) 14px,
+            transparent 34px
+        ),
+        linear-gradient(
+            100deg,
+            #080b2b 0%,
+            #21113e 38%,
+            #742041 63%,
+            #f0522d 82%,
+            #250e31 100%
+        );
+}
+
+/* Mountain silhouette */
+.app-navbar::after {
+    content: "";
+    position: absolute;
+    left: 28%;
+    right: 12%;
+    bottom: 0;
+    height: 52%;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.9;
+    background: linear-gradient(
+        to bottom,
+        #271640,
+        #090c2d
+    );
+    clip-path: polygon(
+        0 100%,
+        0 78%,
+        9% 63%,
+        18% 78%,
+        29% 42%,
+        39% 76%,
+        50% 23%,
+        61% 74%,
+        70% 51%,
+        81% 79%,
+        91% 59%,
+        100% 82%,
+        100% 100%
+    );
+}
+
+.app-navbar .container-fluid {
+    position: relative;
+    z-index: 2;
+}
+
+.app-navbar .navbar-brand,
+.app-navbar .text-primary {
+    color: var(--sun-yellow) !important;
+}
+
+.app-navbar .text-dark {
+    color: #fff4db !important;
+}
+
+.app-navbar .text-muted {
+    color: #d5cde0 !important;
+}
+
+.app-navbar .bg-primary-subtle {
+    color: var(--sun-yellow) !important;
+    background: rgba(65, 18, 48, 0.68) !important;
+}
+
+.app-navbar .border-primary-subtle {
+    border-color: var(--sunset-gold) !important;
+}
+
+.app-navbar .btn-outline-primary {
+    color: var(--sun-yellow);
+    background: rgba(25, 10, 37, 0.55);
+    border-color: var(--sunset-gold);
+    box-shadow: 0 0 10px rgba(255, 104, 50, 0.25);
+}
+
+.app-navbar .btn-outline-primary:hover {
+    color: var(--midnight);
+    background: var(--sunset-gold);
+    border-color: var(--sunset-gold);
+}
+
+.user-avatar {
+    color: var(--midnight) !important;
+    background: linear-gradient(
+        135deg,
+        var(--sun-yellow),
+        var(--sunset-orange)
+    ) !important;
+}
+
+/* =========================================================
+   Sprint sidebar
+   ========================================================= */
+
+.sprints-sidebar {
+    color: var(--cream);
+    background:
+        radial-gradient(
+            circle at top right,
+            rgba(191, 38, 46, 0.35),
+            transparent 38%
+        ),
+        linear-gradient(
+            160deg,
+            rgba(37, 20, 63, 0.96),
+            rgba(12, 14, 48, 0.98)
+        );
+    border: 1px solid var(--border-glow);
+    box-shadow:
+        0 0 12px rgba(255, 104, 50, 0.35),
+        inset 0 0 25px rgba(143, 16, 29, 0.18);
+}
+
+.sidebar-title,
+.backlog-title {
+    color: var(--cream);
+    text-shadow: 0 0 10px rgba(255, 173, 61, 0.25);
+}
+
+.sidebar-subtitle {
+    color: var(--muted-text);
+}
+
+.sprint-item-card {
+    color: var(--cream);
+    background: linear-gradient(
+        135deg,
+        rgba(18, 22, 61, 0.96),
+        rgba(9, 12, 43, 0.98)
+    );
+    border: 1px solid rgba(255, 130, 59, 0.45);
+}
+
+.sprint-item-card:hover {
+    border-color: var(--sunset-gold);
+    box-shadow: 0 0 12px rgba(255, 104, 50, 0.32);
+}
+
+.sprint-name {
+    color: var(--cream);
+}
+
+.badge-sprint-completed {
+    background: linear-gradient(135deg, #116c4a, #26845d);
+    border: 1px solid #51c28e;
+    box-shadow: 0 0 8px rgba(81, 194, 142, 0.3);
+}
+
+.badge-sprint-active {
+    color: #201027;
+    background: linear-gradient(
+        135deg,
+        var(--sunset-orange),
+        #ff873a
+    );
+    border: 1px solid #ffad5a;
+}
+
+.badge-sprint-planning {
+    background: #584164;
+}
+
+.btn-add-sprint {
+    color: var(--cream);
+    background: rgba(15, 15, 48, 0.9);
+    border-color: var(--sunset-gold);
+}
+
+.btn-add-sprint:hover {
+    color: var(--midnight);
+    background: var(--sunset-gold);
+    border-color: var(--sunset-gold);
+}
+
+.sticky-note {
+    color: var(--sun-yellow);
+    background: linear-gradient(
+        135deg,
+        rgba(87, 34, 43, 0.95),
+        rgba(51, 23, 45, 0.97)
+    );
+    border-left-color: var(--sunset-gold);
+    box-shadow: 0 0 10px rgba(255, 104, 50, 0.25);
+}
+
+/* =========================================================
+   Backlog headings and controls
+   ========================================================= */
+
+.backlog-list-header {
+    color: var(--muted-text);
+}
+
+.backlog-content .text-dark {
+    color: var(--cream) !important;
+}
+
+.backlog-content .text-muted,
+.view-toggle-label {
+    color: var(--muted-text) !important;
+}
+
+.sort-select,
+.filter-btn {
+    color: var(--cream);
+    background: rgba(12, 15, 48, 0.94);
+    border-color: var(--sunset-gold);
+    box-shadow: 0 0 8px rgba(255, 104, 50, 0.18);
+}
+
+.sort-select:focus,
+.filter-btn:hover {
+    color: var(--cream);
+    background-color: #19163f;
+    border-color: var(--sunset-orange);
+    box-shadow: 0 0 10px rgba(255, 104, 50, 0.35);
+}
+
+.sort-select option {
+    color: var(--cream);
+    background: var(--midnight-light);
+}
+
+/* Filter dropdown */
+.dropdown-menu {
+    color: var(--cream);
+    background: #111437;
+    border: 1px solid var(--sunset-gold);
+}
+
+.dropdown-menu .dropdown-header,
+.dropdown-menu .form-check-label {
+    color: var(--cream) !important;
+}
+
+.dropdown-menu .btn-primary {
+    color: var(--midnight);
+    background: var(--sunset-gold);
+    border-color: var(--sunset-gold);
+}
+
+.dropdown-menu .btn-link {
+    color: var(--muted-text) !important;
+}
+
+/* Story and bug counters */
+.backlog-content .bg-primary-subtle {
+    color: #21102a !important;
+    background: var(--sun-yellow) !important;
+}
+
+.backlog-content .text-primary {
+    color: #21102a !important;
+}
+
+.backlog-content .bg-danger-subtle {
+    background: #6f1d35 !important;
+}
+
+.backlog-content .text-danger {
+    color: #ffc2b3 !important;
+}
+
+/* =========================================================
+   Backlog rows
+   ========================================================= */
+
+.task-name-box {
+    color: var(--cream);
+    background: linear-gradient(
+        135deg,
+        rgba(17, 20, 56, 0.98),
+        rgba(8, 12, 43, 0.98)
+    );
+    border-color: rgba(255, 173, 61, 0.7);
+    box-shadow: inset 0 0 12px rgba(255, 104, 50, 0.04);
+}
+
+.backlog-task-row:hover .task-name-box {
+    border-color: var(--sunset-gold);
+    box-shadow:
+        0 0 10px rgba(255, 104, 50, 0.28),
+        inset 0 0 12px rgba(255, 104, 50, 0.08);
+}
+
+.task-title-text {
+    color: var(--cream);
+}
+
+.task-name-box .badge.bg-light {
+    color: #cbd0e7 !important;
+    background: rgba(21, 26, 68, 0.9) !important;
+    border-color: #4a527b !important;
+}
+
+/* Red gradient tag boxes */
+.tags-box {
+    color: #ffffff;
+    background: linear-gradient(
+        145deg,
+        #640b19,
+        var(--sunset-red),
+        #6d0c18
+    );
+    border: 1px solid #dc3b32;
+    box-shadow:
+        inset 0 0 14px rgba(255, 104, 50, 0.18),
+        0 0 8px rgba(143, 16, 29, 0.25);
+}
+
+/* Story-point boxes */
+.story-points-box {
+    color: var(--sun-yellow);
+    background: linear-gradient(
+        145deg,
+        #270d20,
+        #3b101e
+    );
+    border: 1px solid #b33a30;
+    box-shadow: inset 0 0 12px rgba(255, 104, 50, 0.1);
+}
+
+/* Priority colours */
+.priority-box.low,
+.priority-card-low {
+    color: #102619;
+    background: linear-gradient(135deg, #77b85b, #9bcd68);
+}
+
+.priority-box.medium,
+.priority-card-medium {
+    color: #291321;
+    background: linear-gradient(
+        135deg,
+        var(--sunset-gold),
+        #ffbe4d
+    );
+}
+
+.priority-box.important,
+.priority-card-important {
+    color: #2a1014;
+    background: linear-gradient(
+        135deg,
+        var(--sunset-orange),
+        #ff7d37
+    );
+}
+
+.priority-box.urgent,
+.priority-card-urgent {
+    color: #ffffff;
+    background: linear-gradient(
+        135deg,
+        var(--sunset-red),
+        var(--sunset-red-light)
+    );
+}
+
+/* =========================================================
+   Toggle and action buttons
+   ========================================================= */
+
+.view-toggle-track {
+    background-color: #404768;
+}
+
+.view-toggle-switch input:checked + .view-toggle-track {
+    background-color: var(--sunset-orange);
+}
+
+.btn-create-task,
+.btn-create-submit {
+    color: var(--cream);
+    background: linear-gradient(
+        135deg,
+        var(--sunset-red),
+        var(--sunset-orange)
+    );
+    border-color: var(--sunset-gold);
+    box-shadow: 0 0 10px rgba(255, 104, 50, 0.3);
+}
+
+.btn-create-task:hover,
+.btn-create-submit:hover {
+    color: var(--midnight);
+    background: var(--sunset-gold);
+    border-color: var(--sunset-gold);
+}
+
+/* =========================================================
+   Create-task form
+   ========================================================= */
+
+.task-form-card {
+    color: var(--cream);
+    background: linear-gradient(
+        135deg,
+        #11143a,
+        #0a0d2f
+    );
+    border-color: rgba(255, 173, 61, 0.65);
+}
+
+.form-section {
+    border-bottom-color: rgba(255, 173, 61, 0.22);
+}
+
+.form-section h2,
+.form-label {
+    color: var(--cream);
+}
+
+.form-control,
+.form-select {
+    color: var(--cream);
+    background-color: #15183e;
+    border-color: #555c7e;
+}
+
+.form-control::placeholder {
+    color: #858ba8;
+}
+
+.form-control:focus,
+.form-select:focus {
+    color: var(--cream);
+    background-color: #191c46;
+    border-color: var(--sunset-orange);
+    box-shadow: 0 0 0 0.2rem rgba(255, 104, 50, 0.18);
+}
+
+.form-select option {
+    color: var(--cream);
+    background-color: #15183e;
+}
+
+.choice-grid > div > div label {
+    color: var(--cream);
+    background: #15183e;
+    border-color: #555c7e;
+}
+
+.choice-grid label:has(input:checked) {
+    color: #26121d;
+    background: var(--sun-yellow);
+    border-color: var(--sunset-orange);
+    box-shadow: inset 0 0 0 1px var(--sunset-orange);
+}
+
+.tag-options label:has(input:checked) {
+    color: #ffffff;
+    background: var(--sunset-red);
+    border-color: var(--sunset-orange);
+}
+
+.form-actions {
+    background: #0d1032;
+}
+
+/* Readable text on dark pages and light cards. */
+.detail-task-title,
+.create-title {
+    color: var(--cream);
+}
+
+.back-link {
+    color: var(--muted-text);
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+    color: var(--sun-yellow);
+}
+
+.create-task-page .text-muted,
+.create-task-page .form-text,
+.create-task-page .form-label small {
+    color: var(--muted-text) !important;
+}
+
+.create-task-page .invalid-feedback {
+    color: #ffb4ab;
+}
+
+.create-task-page .btn-outline-secondary {
+    color: var(--muted-text);
+    border-color: var(--muted-text);
+}
+
+.create-task-page .btn-outline-secondary:hover,
+.create-task-page .btn-outline-secondary:focus-visible {
+    color: var(--midnight);
+    background-color: var(--muted-text);
+}
+
+.detail-panel .history-description,
+.detail-panel .text-muted {
+    color: #475467 !important;
+}
+
+.login-card {
+    color: #1f2937;
+    background-color: #ffffff;
+}
+
+.login-card .form-label {
+    color: #1f2937;
+}
+
+.login-card .text-muted {
+    color: #475467 !important;
+}
+
+.login-card .text-danger {
+    color: #b42318 !important;
+}
+
+.login-card .form-control {
+    color: #1f2937;
+    background-color: #ffffff;
+    border-color: #667085;
+}
+
+.login-card .form-control:focus {
+    color: #1f2937;
+    background-color: #ffffff;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 0.2rem rgba(29, 78, 216, 0.2);
+}
+
+/* Empty-state cards stay light inside the dark backlog workspace. */
+.backlog-content .card .text-muted {
+    color: #475467 !important;
+}

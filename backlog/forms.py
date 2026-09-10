@@ -16,8 +16,6 @@ class TaskCreateForm(forms.ModelForm):
             "priority",
             "assignee",
             "description",
-            "acceptance_criteria",
-            "attachment",
             "status",
             "stage",
         ]
@@ -39,7 +37,9 @@ class TaskCreateForm(forms.ModelForm):
                 }
             ),
             "tags": forms.CheckboxSelectMultiple,
-            "priority": forms.RadioSelect,
+            "priority": forms.Select(
+                attrs={"class": "form-select"}
+            ),
             "assignee": forms.Select(
                 attrs={"class": "form-select"}
             ),
@@ -50,16 +50,6 @@ class TaskCreateForm(forms.ModelForm):
                     "placeholder": "Describe the work to be completed",
                 }
             ),
-            "acceptance_criteria": forms.Textarea(
-                attrs={
-                    "class": "form-control",
-                    "rows": 4,
-                    "placeholder": "State how the task will be accepted as complete",
-                }
-            ),
-            "attachment": forms.ClearableFileInput(
-                attrs={"class": "form-control"}
-            ),
             "status": forms.RadioSelect,
             "stage": forms.RadioSelect,
         }
@@ -69,7 +59,6 @@ class TaskCreateForm(forms.ModelForm):
 
         self.fields["title"].required = True
         self.fields["description"].required = True
-        self.fields["acceptance_criteria"].required = True
         self.fields["tags"].required = True
         self.fields["assignee"].required = True
 
