@@ -1,13 +1,11 @@
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.decorators import login_required
-from .forms import TaskCreateForm
+from .forms import TaskCreateForm, TaskEditForm
 from django.db.models import Sum, Q, Case, When, Value, IntegerField
 from .models import Task, Tag, Sprint, TaskHistory
 
 
-@login_required
 @login_required
 def product_backlog(request):
     """
@@ -106,7 +104,6 @@ def product_backlog(request):
 
 
 @login_required
-@login_required
 def create_task(request):
     """
     US-04: Create a new Product Backlog task.
@@ -136,16 +133,110 @@ def create_task(request):
     )
 
 
+@login_required
 def task_detail(request, task_id):
     """
-    US-XX: View Task History
-    Displays full task details and a chronological history log.
-    Accessible by clicking any task row (list view) or card (card view).
+    US-03/US-05/US-06: Display the details and history of a Product Backlog task.
+    """
+    task = get_object_or_404(
+        Task,
+        pk=task_id,
+        is_deleted=False
+    )
+
+    history = task.history.all()
+
+    return render(
+        request,
+        "backlog/task_details.html",
+        {
+            "task": task,
+            "history": history,
+        },
+    )
+
+
+@login_required
+def delete_task(request, task_id):
+    """
+    US-06: Delete a Product Backlog task.
+
+    GET displays a confirmation page.
+    POST soft-deletes the task by setting is_deleted=True.
     """
     task = get_object_or_404(Task, pk=task_id, is_deleted=False)
-    history = task.history.select_related('changed_by').order_by('-timestamp')
 
-    return render(request, 'backlog/task_detail.html', {
-        'task': task,
-        'history': history,
-    })
+    if request.method == "POST":
+        task.is_deleted = True
+        task.save(update_fields=["is_deleted", "updated_at"])
+
+        TaskHistory.objects.create(
+            task=task,
+            changed_by=request.user,
+            description=f"{request.user.get_full_name() or request.user.username} deleted {task.title}",
+        )
+
+        messages.success(
+            request,
+            f'"{task.title}" was deleted from the Product Backlog.',
+        )
+
+        return redirect("backlog:product_backlog")
+
+    return render(
+        request,
+        "backlog/delete_task.html",
+        {"task": task},
+    )
+
+
+@login_required
+def edit_task(request, task_id):
+    """
+    US-05: Edit an existing Product Backlog task.
+    """
+
+    task = get_object_or_404(
+        Task,
+        pk=task_id,
+        is_deleted=False
+    )
+
+    if request.method == "POST":
+        form = TaskEditForm(
+            request.POST,
+            request.FILES,
+            instance=task
+        )
+
+        if form.is_valid():
+            task = form.save()
+
+            TaskHistory.objects.create(
+                task=task,
+                changed_by=request.user,
+                description=f'{request.user.username} edited "{task.title}"'
+            )
+
+            messages.success(
+                request,
+                f'"{task.title}" was updated successfully.'
+            )
+
+            return redirect(
+                "backlog:task_detail",
+                task_id=task.id
+            )
+
+    else:
+        form = TaskEditForm(instance=task)
+
+    return render(
+        request,
+        "backlog/edit_task.html",
+        {
+            "form": form,
+            "task": task,
+        },
+    )
+

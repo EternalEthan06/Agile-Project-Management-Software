@@ -87,3 +87,112 @@ class TaskCreateForm(forms.ModelForm):
             )
 
         return story_points
+
+    def clean_attachment(self):
+        attachment = self.cleaned_data.get("attachment")
+
+        if attachment and attachment.size > 10 * 1024 * 1024:
+            raise forms.ValidationError(
+                "The attachment must be 10 MB or smaller."
+            )
+
+        return attachment
+
+
+class TaskEditForm(forms.ModelForm):
+    """Form used to edit an existing backlog task."""
+
+    class Meta:
+        model = Task
+        fields = [
+            "title",
+            "item_type",
+            "story_points",
+            "tags",
+            "priority",
+            "assignee",
+            "description",
+            "acceptance_criteria",
+            "attachment",
+            "status",
+            "stage",
+        ]
+
+        widgets = {
+            "title": forms.TextInput(
+                attrs={
+                    "class": "form-control",
+                    "placeholder": "Enter a clear task name",
+                }
+            ),
+            "item_type": forms.RadioSelect,
+            "story_points": forms.NumberInput(
+                attrs={
+                    "class": "form-control",
+                    "min": 0,
+                    "max": 10,
+                    "step": 1,
+                }
+            ),
+            "tags": forms.CheckboxSelectMultiple,
+            "priority": forms.RadioSelect,
+            "assignee": forms.Select(
+                attrs={"class": "form-select"}
+            ),
+            "description": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 4,
+                    "placeholder": "Describe the work to be completed",
+                }
+            ),
+            "acceptance_criteria": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 4,
+                    "placeholder": "State how the task will be accepted as complete",
+                }
+            ),
+            "attachment": forms.ClearableFileInput(
+                attrs={"class": "form-control"}
+            ),
+            "status": forms.RadioSelect,
+            "stage": forms.RadioSelect,
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["title"].required = True
+        self.fields["description"].required = True
+        self.fields["acceptance_criteria"].required = True
+        self.fields["tags"].required = True
+        self.fields["assignee"].required = True
+
+    def clean_title(self):
+        title = self.cleaned_data["title"].strip()
+
+        if not title:
+            raise forms.ValidationError("Enter a task name.")
+
+        return title
+
+    def clean_story_points(self):
+        story_points = self.cleaned_data.get("story_points")
+
+        if story_points is None or not 0 <= story_points <= 10:
+            raise forms.ValidationError(
+                "Story points must be a whole number from 0 to 10."
+            )
+
+        return story_points
+
+    def clean_attachment(self):
+        attachment = self.cleaned_data.get("attachment")
+
+        if attachment and attachment.size > 10 * 1024 * 1024:
+            raise forms.ValidationError(
+                "The attachment must be 10 MB or smaller."
+            )
+
+        return attachment    

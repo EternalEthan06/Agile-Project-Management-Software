@@ -61,9 +61,17 @@
 
     <!-- Action Buttons -->
     <div class="detail-actions">
-        <a href="#" class="btn btn-edit-task">Edit task</a>
-        <a href="#" class="btn btn-delete-task">Delete task</a>
-    </div>
+    <a href="{% url 'backlog:edit_task' task.id %}"
+       class="btn btn-edit-task">
+        Edit task
+    </a>
+
+    <a href="{% url 'backlog:delete_task' task.id %}"
+       class="btn btn-delete-task">
+        Delete task
+    </a>
+    
+</div>
 
 </div>
 {% endblock %}
