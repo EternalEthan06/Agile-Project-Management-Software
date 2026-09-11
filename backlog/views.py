@@ -172,6 +172,10 @@ def delete_task(request, task_id):
     """
     task = get_object_or_404(Task, pk=task_id, is_deleted=False)
 
+    if task.status == 'completed':
+        messages.error(request, f'"{task.title}" cannot be deleted because it is already completed.')
+        return redirect("backlog:task_detail", task_id=task.id)
+
     if request.method == "POST":
         task.is_deleted = True
         task.save(update_fields=["is_deleted", "updated_at"])
