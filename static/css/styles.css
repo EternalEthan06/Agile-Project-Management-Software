@@ -1068,14 +1068,14 @@ body.bg-light {
 .task-card-divider { background: var(--line); }
 .task-card-no-tag, .task-card-priority-label { opacity: 1; color: var(--muted); }
 .task-card-footer { gap: .5rem; flex-wrap: wrap; }
-.priority-card-low { --priority-edge: #4f7953; }
-.priority-card-medium { --priority-edge: #a77b16; }
-.priority-card-important { --priority-edge: #b65e2d; }
-.priority-card-urgent { --priority-edge: #b33249; }
-.priority-box.low { background: #d6edcf; color: #285035; }
-.priority-box.medium { background: #fff09e; color: #66500c; }
-.priority-box.important { background: #ffd5b5; color: #793b19; }
-.priority-box.urgent { background: #f9ced1; color: #8b2038; }
+.priority-card-low { --priority-edge: #46ff04; background-color: rgba(70, 255, 4, 0.12); }
+.priority-card-medium { --priority-edge: #fffc04; background-color: rgba(255, 252, 4, 0.15); }
+.priority-card-important { --priority-edge: #ff8c04; background-color: rgba(255, 140, 4, 0.12); }
+.priority-card-urgent { --priority-edge: #ff3131; background-color: rgba(255, 49, 49, 0.12); }
+.priority-box.low { background: #46ff04; color: #000000; font-weight: bold; border: none; }
+.priority-box.medium { background: #fffc04; color: #000000; font-weight: bold; border: none; }
+.priority-box.important { background: #ff8c04; color: #ffffff; font-weight: bold; border: none; }
+.priority-box.urgent { background: #ff3131; color: #ffffff; font-weight: bold; border: none; }
 
 /* Forms and menus: one light surface and visible keyboard focus. */
 .form-control, .form-select, .sort-select, .filter-btn {
@@ -1308,13 +1308,14 @@ body.bg-light:has(.backlog-content)::after {
     background: var(--tag-bug) !important;
     color: #71364b !important;
 }
-.backlog-content .priority-box.low { background: rgba(218,232,215,.8); color: #39513d; }
-.backlog-content .priority-box.medium { background: rgba(242,231,194,.82); color: #635125; }
-.backlog-content .priority-box.important { background: rgba(242,217,200,.82); color: #714729; }
+.backlog-content .priority-box.low { background: #46ff04; color: #000000; font-weight: bold; }
+.backlog-content .priority-box.medium { background: #fffc04; color: #000000; font-weight: bold; }
+.backlog-content .priority-box.important { background: #ff8c04; color: #ffffff; font-weight: bold; }
 .backlog-content .priority-box.urgent {
-    background: rgba(255,110,64,.12);
-    color: #a83d20;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 0 12px rgba(255,110,64,.08);
+    background: #ff3131;
+    color: #ffffff;
+    font-weight: bold;
+    box-shadow: 0 0 12px rgba(255,49,49,.4);
 }
 .backlog-content .story-points-box,
 .backlog-content .task-card-points {
