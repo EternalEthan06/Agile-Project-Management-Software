@@ -71,10 +71,16 @@ python run.py
 * **Web App Login:** [http://127.0.0.1:8000/login/](http://127.0.0.1:8000/login/)
 * **Django Admin Dashboard:** [http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/)
 
-To create a new superuser/admin account:
+> **Default Shared Login (when connected to Neon PostgreSQL):**  
+> Team members can log in directly using the shared admin account:  
+> * **Username:** `user`  
+> * **Password:** *(Ask the repository owner for the password)*
+
+*(Optional)* To create an additional superuser/admin account:
 ```bash
 python manage.py createsuperuser
 ```
+
 
 ---
 
