@@ -148,7 +148,7 @@ def task_detail(request, task_id):
 
     return render(
         request,
-        "backlog/task_details.html",
+        "backlog/task_detail.html",
         {
             "task": task,
             "history": history,
