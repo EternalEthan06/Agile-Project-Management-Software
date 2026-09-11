@@ -6,7 +6,14 @@ from backlog.models import Tag, Sprint, Task
 class Command(BaseCommand):
     help = 'Seeds 5 sample mockup tasks with consistent Task N: <Title> format'
 
-    def handle(self, *args, **kwargs):
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--force',
+            action='store_true',
+            help='Force delete and re-seed sample tasks',
+        )
+
+    def handle(self, *args, **options):
         self.stdout.write("Seeding sample data for AgileFlow...")
 
         # 1. Create User accounts for all 5 Team Members and set their passwords
@@ -53,8 +60,14 @@ class Command(BaseCommand):
         sprint2, _ = Sprint.objects.get_or_create(name='Sprint 2', defaults={'status': 'completed', 'goal': 'Architecture & Spikes'})
         sprint3, _ = Sprint.objects.get_or_create(name='Sprint 3', defaults={'status': 'active', 'goal': 'Sprint 1 Walking Skeleton'})
 
-        # 4. Clear existing tasks and seed 5 consistent mock tasks
-        Task.objects.all().delete()
+        # 4. Check if tasks already exist to prevent wiping user data
+        if Task.objects.exists() and not options.get('force'):
+            self.stdout.write(self.style.SUCCESS("Existing tasks detected in database. Preserving existing tasks without wiping."))
+            return
+
+        if options.get('force'):
+            Task.objects.all().delete()
+
 
         # Task 1
         task1 = Task.objects.create(
