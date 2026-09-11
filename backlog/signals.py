@@ -1,4 +1,4 @@
-﻿"""
+"""
 backlog/signals.py
 Automatically records a TaskHistory entry when a Task is created.
 """
@@ -14,9 +14,4 @@ def record_task_created(sender, instance, created, **kwargs):
     On first save (created=True), log a history entry.
     changed_by is None until authentication is wired to the forms.
     """
-    if created:
-        TaskHistory.objects.create(
-            task=instance,
-            changed_by=None,
-            description=f'{instance.title} was created',
-        )
+    pass

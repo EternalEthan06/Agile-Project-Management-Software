@@ -117,6 +117,12 @@ def create_task(request):
         if form.is_valid():
             task = form.save()
 
+            TaskHistory.objects.create(
+                task=task,
+                changed_by=request.user,
+                description=f"{request.user.username} created {task.title}"
+            )
+
             messages.success(
                 request,
                 f'"{task.title}" was added to the Product Backlog.',
@@ -148,7 +154,7 @@ def task_detail(request, task_id):
 
     return render(
         request,
-        "backlog/task_details.html",
+        "backlog/task_detail.html",
         {
             "task": task,
             "history": history,
@@ -165,6 +171,10 @@ def delete_task(request, task_id):
     POST soft-deletes the task by setting is_deleted=True.
     """
     task = get_object_or_404(Task, pk=task_id, is_deleted=False)
+
+    if task.status == 'completed':
+        messages.error(request, f'"{task.title}" cannot be deleted because it is already completed.')
+        return redirect("backlog:task_detail", task_id=task.id)
 
     if request.method == "POST":
         task.is_deleted = True
@@ -210,13 +220,32 @@ def edit_task(request, task_id):
         )
 
         if form.is_valid():
+            changed_fields = form.changed_data
             task = form.save()
 
-            TaskHistory.objects.create(
-                task=task,
-                changed_by=request.user,
-                description=f'{request.user.username} edited "{task.title}"'
-            )
+            if changed_fields:
+                for field in changed_fields:
+                    field_name = field.replace('_', ' ')
+                    
+                    if field == 'tags':
+                        tags = form.cleaned_data[field]
+                        new_val = ", ".join([t.name for t in tags]) if tags else "None"
+                    elif field == 'assignee':
+                        assignee = form.cleaned_data[field]
+                        new_val = assignee.get_full_name() or assignee.username if assignee else "None"
+                    else:
+                        new_val = form.cleaned_data[field]
+                        
+                    if field == 'title':
+                        description = f'{request.user.username} edited task name to "{new_val}"'
+                    else:
+                        description = f'{request.user.username} edited {field_name} to "{new_val}"'
+                        
+                    TaskHistory.objects.create(
+                        task=task,
+                        changed_by=request.user,
+                        description=description
+                    )
 
             messages.success(
                 request,

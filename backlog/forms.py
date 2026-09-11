@@ -112,8 +112,6 @@ class TaskEditForm(forms.ModelForm):
             "priority",
             "assignee",
             "description",
-            "acceptance_criteria",
-            "attachment",
             "status",
             "stage",
         ]
@@ -146,16 +144,6 @@ class TaskEditForm(forms.ModelForm):
                     "placeholder": "Describe the work to be completed",
                 }
             ),
-            "acceptance_criteria": forms.Textarea(
-                attrs={
-                    "class": "form-control",
-                    "rows": 4,
-                    "placeholder": "State how the task will be accepted as complete",
-                }
-            ),
-            "attachment": forms.ClearableFileInput(
-                attrs={"class": "form-control"}
-            ),
             "status": forms.RadioSelect,
             "stage": forms.RadioSelect,
         }
@@ -165,7 +153,6 @@ class TaskEditForm(forms.ModelForm):
 
         self.fields["title"].required = True
         self.fields["description"].required = True
-        self.fields["acceptance_criteria"].required = True
         self.fields["tags"].required = True
         self.fields["assignee"].required = True
 
@@ -185,14 +172,4 @@ class TaskEditForm(forms.ModelForm):
                 "Story points must be a whole number from 0 to 10."
             )
 
-        return story_points
-
-    def clean_attachment(self):
-        attachment = self.cleaned_data.get("attachment")
-
-        if attachment and attachment.size > 10 * 1024 * 1024:
-            raise forms.ValidationError(
-                "The attachment must be 10 MB or smaller."
-            )
-
-        return attachment    
+        return story_points    

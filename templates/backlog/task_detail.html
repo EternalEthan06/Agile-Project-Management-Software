@@ -1,4 +1,4 @@
-﻿{% extends 'base.html' %}
+{% extends 'base.html' %}
 {% load static %}
 
 {% block title %}{{ task.title }} | AgileFlow{% endblock %}
@@ -66,10 +66,12 @@
         Edit task
     </a>
 
+    {% if task.status != 'completed' %}
     <a href="{% url 'backlog:delete_task' task.id %}"
        class="btn btn-delete-task">
         Delete task
     </a>
+    {% endif %}
     
 </div>
 
