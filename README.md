@@ -74,7 +74,7 @@ python run.py
 > **Default Shared Login (when connected to Neon PostgreSQL):**  
 > Team members can log in directly using the shared admin account:  
 > * **Username:** `user`  
-> * **Password:** *(Ask the repository owner for the password)*
+> * **Password:** `admin123`
 
 *(Optional)* To create an additional superuser/admin account:
 ```bash
