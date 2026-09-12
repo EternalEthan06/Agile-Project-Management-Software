@@ -46,7 +46,7 @@ To sync live tasks with the team in real-time:
    ```
 2. In `.env`, add the shared team `DATABASE_URL`:
    ```env
-   DATABASE_URL="postgresql://neondb_owner:npg_CPnoJ3NfFy1Z@ep-misty-river-b3rjidjb.c-4.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+   DATABASE_URL="postgresql://YOUR_USER:YOUR_PASSWORD@YOUR_HOST/YOUR_DATABASE?sslmode=require"
    ```
 
 ### Option B: Local Offline Mode (SQLite)
@@ -71,10 +71,8 @@ python run.py
 * **Web App Login:** [http://127.0.0.1:8000/login/](http://127.0.0.1:8000/login/)
 * **Django Admin Dashboard:** [http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/)
 
-> **Default Shared Login (when connected to Neon PostgreSQL):**  
-> Team members can log in directly using the shared admin account:  
-> * **Username:** `user`  
-> * **Password:** `admin123`
+> **Team login:** Ask the project team privately for a demo account.
+> Do not store shared account passwords or database credentials in this repository.
 
 *(Optional)* To create an additional superuser/admin account:
 ```bash
