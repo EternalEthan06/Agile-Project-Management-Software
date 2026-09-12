@@ -24,3 +24,6 @@ ENV/
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# Generated static files
+/staticfiles/
