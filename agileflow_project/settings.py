@@ -8,9 +8,30 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Load environment variables from .env file if present
 load_dotenv(BASE_DIR / '.env')
 
-SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-agileflow-fit2101-project-pulse-key')
-DEBUG = True
-ALLOWED_HOSTS = ['*']
+# Detect whether the application is running on Render.
+IS_RENDER = os.environ.get("RENDER") == "true"
+
+DEBUG = not IS_RENDER
+
+if IS_RENDER:
+    SECRET_KEY = os.environ["SECRET_KEY"]
+else:
+    SECRET_KEY = os.environ.get(
+        "SECRET_KEY",
+        "django-insecure-local-development-only",
+    )
+
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
+
+RENDER_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if RENDER_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_HOSTNAME)
+
+if IS_RENDER:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -25,6 +46,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -54,6 +76,12 @@ WSGI_APPLICATION = 'agileflow_project.wsgi.application'
 
 # Database configuration: Use Neon PostgreSQL if DATABASE_URL is set, otherwise fall back to local SQLite
 DATABASE_URL = os.environ.get('DATABASE_URL')
+
+if IS_RENDER and not DATABASE_URL:
+    raise RuntimeError(
+        "DATABASE_URL is required on Render. Configure the Neon connection string."
+    )
+
 if DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.config(
@@ -85,6 +113,7 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 MEDIA_URL = "media/"
