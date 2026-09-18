@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block title %}Register account | AgileFlow{% endblock %}
+
+{% block content %}
+<div class="container account-ui-page py-4">
+
+    <a href="{% url 'accounts:user_accounts' %}"
+       class="back-link d-inline-flex align-items-center gap-2 mb-3">
+        <i class="bi bi-arrow-left"></i>
+        Back to user accounts
+    </a>
+
+    <div class="row justify-content-center">
+        <div class="col-12 col-xl-10">
+
+            <section class="account-panel register-panel"
+                     aria-labelledby="register-title">
+
+                <div class="account-page-header account-page-header-compact">
+                    <div>
+                        <p class="account-eyebrow mb-1">
+                            US-33 · Administration
+                        </p>
+
+                        <h1 id="register-title"
+                            class="account-title mb-2">
+                            Registering New Accounts
+                        </h1>
+
+                        <p class="account-lead mb-0">
+                            Create secure access for a new AgileFlow
+                            team member.
+                        </p>
+                    </div>
+
+                    <div class="account-icon account-icon-small"
+                         aria-hidden="true">
+                        <i class="bi bi-person-plus"></i>
+                    </div>
+                </div>
+
+                <form class="account-form mt-4">
+
+                    <div class="account-form-section">
+                        <h2>Personal details</h2>
+
+                        <div class="row g-3">
+
+                            <div class="col-12 col-md-6">
+                                <label for="first-name"
+                                       class="form-label">
+                                    First name <span>*</span>
+                                </label>
+
+                                <input
+                                    id="first-name"
+                                    name="first_name"
+                                    type="text"
+                                    class="form-control"
+                                    autocomplete="given-name"
+                                    placeholder="Enter first name"
+                                    required>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label for="last-name"
+                                       class="form-label">
+                                    Last name <span>*</span>
+                                </label>
+
+                                <input
+                                    id="last-name"
+                                    name="last_name"
+                                    type="text"
+                                    class="form-control"
+                                    autocomplete="family-name"
+                                    placeholder="Enter last name"
+                                    required>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label for="account-email"
+                                       class="form-label">
+                                    Email address <span>*</span>
+                                </label>
+
+                                <input
+                                    id="account-email"
+                                    name="email"
+                                    type="email"
+                                    class="form-control"
+                                    autocomplete="email"
+                                    placeholder="name@student.monash.edu"
+                                    required>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label for="username"
+                                       class="form-label">
+                                    Username <span>*</span>
+                                </label>
+
+                                <input
+                                    id="username"
+                                    name="username"
+                                    type="text"
+                                    class="form-control"
+                                    autocomplete="username"
+                                    placeholder="Choose a username"
+                                    required>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="account-form-section">
+                        <h2>Access and security</h2>
+
+                        <div class="row g-3">
+
+                            <div class="col-12 col-md-6">
+                                <label for="account-role"
+                                       class="form-label">
+                                    Account role <span>*</span>
+                                </label>
+
+                                <select
+                                    id="account-role"
+                                    name="role"
+                                    class="form-select"
+                                    required>
+
+                                    <option value=""
+                                            selected
+                                            disabled>
+                                        Select a role
+                                    </option>
+
+                                    <option value="member">
+                                        Team member
+                                    </option>
+
+                                    <option value="owner">
+                                        Product owner
+                                    </option>
+
+                                    <option value="admin">
+                                        Administrator
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label for="account-status"
+                                       class="form-label">
+                                    Account status
+                                </label>
+
+                                <select
+                                    id="account-status"
+                                    name="status"
+                                    class="form-select">
+
+                                    <option value="active" selected>
+                                        Active
+                                    </option>
+
+                                    <option value="inactive">
+                                        Inactive
+                                    </option>
+                                </select>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label for="temporary-password"
+                                       class="form-label">
+                                    Temporary password <span>*</span>
+                                </label>
+
+                                <div class="password-control">
+                                    <input
+                                        id="temporary-password"
+                                        name="password"
+                                        type="password"
+                                        class="form-control"
+                                        autocomplete="new-password"
+                                        placeholder="Enter a temporary password"
+                                        minlength="8"
+                                        required>
+
+                                    <button
+                                        class="password-toggle"
+                                        type="button"
+                                        data-password-toggle="temporary-password"
+                                        aria-label="Show temporary password">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="col-12 col-md-6">
+                                <label for="temporary-password-confirm"
+                                       class="form-label">
+                                    Confirm password <span>*</span>
+                                </label>
+
+                                <div class="password-control">
+                                    <input
+                                        id="temporary-password-confirm"
+                                        name="password_confirm"
+                                        type="password"
+                                        class="form-control"
+                                        autocomplete="new-password"
+                                        placeholder="Re-enter the password"
+                                        minlength="8"
+                                        required>
+
+                                    <button
+                                        class="password-toggle"
+                                        type="button"
+                                        data-password-toggle="temporary-password-confirm"
+                                        aria-label="Show confirmed password">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="register-actions">
+                        <a href="{% url 'accounts:user_accounts' %}"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+
+                        <!-- Frontend only -->
+                        <button
+                            type="button"
+                            class="btn btn-primary account-primary-action">
+                            <i class="bi bi-person-check me-2"></i>
+                            Register account
+                        </button>
+                    </div>
+
+                </form>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll("[data-password-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+        const input = document.getElementById(
+            button.dataset.passwordToggle
+        );
+
+        const passwordIsVisible = input.type === "text";
+
+        input.type = passwordIsVisible ? "password" : "text";
+
+        button.setAttribute(
+            "aria-label",
+            passwordIsVisible ? "Show password" : "Hide password"
+        );
+
+        button.querySelector("i").className =
+            passwordIsVisible
+                ? "bi bi-eye"
+                : "bi bi-eye-slash";
+    });
+});
+</script>
+{% endblock %}
