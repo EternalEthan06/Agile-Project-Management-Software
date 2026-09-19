@@ -40,7 +40,16 @@
                     </div>
                 </div>
 
-                <form class="account-form mt-4">
+                <form method="post" action="{% url 'accounts:register_account' %}" class="account-form mt-4">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger mb-4" role="alert">
+                        {% for error in form.non_field_errors %}
+                        <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
 
                     <div class="account-form-section">
                         <h2>Personal details</h2>
@@ -57,10 +66,16 @@
                                     id="first-name"
                                     name="first_name"
                                     type="text"
-                                    class="form-control"
+                                    class="form-control {% if form.first_name.errors %}is-invalid{% endif %}"
                                     autocomplete="given-name"
                                     placeholder="Enter first name"
+                                    value="{{ form.first_name.value|default:'' }}"
                                     required>
+                                {% if form.first_name.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.first_name.errors.0 }}
+                                </div>
+                                {% endif %}
                             </div>
 
                             <div class="col-12 col-md-6">
@@ -73,10 +88,16 @@
                                     id="last-name"
                                     name="last_name"
                                     type="text"
-                                    class="form-control"
+                                    class="form-control {% if form.last_name.errors %}is-invalid{% endif %}"
                                     autocomplete="family-name"
                                     placeholder="Enter last name"
+                                    value="{{ form.last_name.value|default:'' }}"
                                     required>
+                                {% if form.last_name.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.last_name.errors.0 }}
+                                </div>
+                                {% endif %}
                             </div>
 
                             <div class="col-12 col-md-6">
@@ -89,10 +110,16 @@
                                     id="account-email"
                                     name="email"
                                     type="email"
-                                    class="form-control"
+                                    class="form-control {% if form.email.errors %}is-invalid{% endif %}"
                                     autocomplete="email"
                                     placeholder="name@student.monash.edu"
+                                    value="{{ form.email.value|default:'' }}"
                                     required>
+                                {% if form.email.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.email.errors.0 }}
+                                </div>
+                                {% endif %}
                             </div>
 
                             <div class="col-12 col-md-6">
@@ -105,10 +132,16 @@
                                     id="username"
                                     name="username"
                                     type="text"
-                                    class="form-control"
+                                    class="form-control {% if form.username.errors %}is-invalid{% endif %}"
                                     autocomplete="username"
                                     placeholder="Choose a username"
+                                    value="{{ form.username.value|default:'' }}"
                                     required>
+                                {% if form.username.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.username.errors.0 }}
+                                </div>
+                                {% endif %}
                             </div>
 
                         </div>
@@ -128,27 +161,32 @@
                                 <select
                                     id="account-role"
                                     name="role"
-                                    class="form-select"
+                                    class="form-select {% if form.role.errors %}is-invalid{% endif %}"
                                     required>
 
                                     <option value=""
-                                            selected
+                                            {% if not form.role.value %}selected{% endif %}
                                             disabled>
                                         Select a role
                                     </option>
 
-                                    <option value="member">
+                                    <option value="member" {% if form.role.value == 'member' %}selected{% endif %}>
                                         Team member
                                     </option>
 
-                                    <option value="owner">
+                                    <option value="owner" {% if form.role.value == 'owner' %}selected{% endif %}>
                                         Product owner
                                     </option>
 
-                                    <option value="admin">
+                                    <option value="admin" {% if form.role.value == 'admin' %}selected{% endif %}>
                                         Administrator
                                     </option>
                                 </select>
+                                {% if form.role.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.role.errors.0 }}
+                                </div>
+                                {% endif %}
                             </div>
 
                             <div class="col-12 col-md-6">
@@ -162,11 +200,11 @@
                                     name="status"
                                     class="form-select">
 
-                                    <option value="active" selected>
+                                    <option value="active" {% if not form.status.value or form.status.value == 'active' %}selected{% endif %}>
                                         Active
                                     </option>
 
-                                    <option value="inactive">
+                                    <option value="inactive" {% if form.status.value == 'inactive' %}selected{% endif %}>
                                         Inactive
                                     </option>
                                 </select>
@@ -183,7 +221,7 @@
                                         id="temporary-password"
                                         name="password"
                                         type="password"
-                                        class="form-control"
+                                        class="form-control {% if form.password.errors %}is-invalid{% endif %}"
                                         autocomplete="new-password"
                                         placeholder="Enter a temporary password"
                                         minlength="8"
@@ -197,6 +235,11 @@
                                         <i class="bi bi-eye"></i>
                                     </button>
                                 </div>
+                                {% if form.password.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.password.errors.0 }}
+                                </div>
+                                {% endif %}
                             </div>
 
                             <div class="col-12 col-md-6">
@@ -210,7 +253,7 @@
                                         id="temporary-password-confirm"
                                         name="password_confirm"
                                         type="password"
-                                        class="form-control"
+                                        class="form-control {% if form.password_confirm.errors %}is-invalid{% endif %}"
                                         autocomplete="new-password"
                                         placeholder="Re-enter the password"
                                         minlength="8"
@@ -224,6 +267,11 @@
                                         <i class="bi bi-eye"></i>
                                     </button>
                                 </div>
+                                {% if form.password_confirm.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {{ form.password_confirm.errors.0 }}
+                                </div>
+                                {% endif %}
                             </div>
 
                         </div>
@@ -235,9 +283,8 @@
                             Cancel
                         </a>
 
-                        <!-- Frontend only -->
                         <button
-                            type="button"
+                            type="submit"
                             class="btn btn-primary account-primary-action">
                             <i class="bi bi-person-check me-2"></i>
                             Register account
