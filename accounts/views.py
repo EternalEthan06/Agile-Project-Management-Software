@@ -1,9 +1,10 @@
+from django.contrib import messages
 from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import EmailLoginForm
+from .forms import AdminRegisterAccountForm, EmailLoginForm, ResetPasswordForm
 
 
 def login_view(request):
@@ -33,23 +34,38 @@ def logout_view(request):
 
 def reset_password_ui(request):
     """
-    US-11 frontend interface.
-
-    The backend developer will connect the secure password-reset
-    functionality later.
+    US-11: Password reset for users.
+    Validates user email, updates password securely, and redirects to login.
     """
-    return render(request, "accounts/reset_password.html")
+    if request.method == "POST":
+        form = ResetPasswordForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(
+                request,
+                "Your password has been successfully reset. Please log in with your new password.",
+            )
+            return redirect("accounts:login")
+    else:
+        form = ResetPasswordForm()
+
+    return render(request, "accounts/reset_password.html", {"form": form})
 
 
 @login_required
 def user_accounts_ui(request):
     """
-    US-27 frontend interface.
-
-    Existing Django users are supplied to the account-list template.
+    US-27: View user accounts for administration.
+    Only accessible by staff/admin users.
     """
-    User = get_user_model()
+    if not request.user.is_staff and not request.user.is_superuser:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to view user accounts.",
+        )
+        return redirect("backlog:product_backlog")
 
+    User = get_user_model()
     users = User.objects.all().order_by(
         "first_name",
         "last_name",
@@ -66,8 +82,26 @@ def user_accounts_ui(request):
 @login_required
 def register_account_ui(request):
     """
-    US-33 frontend interface.
-
-    Account creation will be connected by the backend developer.
+    US-33: Registering new accounts for admin role.
+    Only accessible by staff/admin users.
     """
-    return render(request, "accounts/register_account.html")
+    if not request.user.is_staff and not request.user.is_superuser:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to register new accounts.",
+        )
+        return redirect("backlog:product_backlog")
+
+    if request.method == "POST":
+        form = AdminRegisterAccountForm(request.POST)
+        if form.is_valid():
+            new_user = form.save()
+            messages.success(
+                request,
+                f"Account for @{new_user.username} has been successfully registered.",
+            )
+            return redirect("accounts:user_accounts")
+    else:
+        form = AdminRegisterAccountForm()
+
+    return render(request, "accounts/register_account.html", {"form": form})
