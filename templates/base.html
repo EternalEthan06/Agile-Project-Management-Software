@@ -41,6 +41,18 @@
             <!-- Navigation actions -->
             <div class="d-flex align-items-center gap-3 ms-auto">
                 {% if user.is_authenticated %}
+                <a href="{% url 'accounts:user_accounts' %}"
+                    class="btn btn-outline-primary d-none d-md-inline-flex align-items-center gap-2">
+                        <i class="bi bi-people"></i>
+                        Accounts
+                </a>
+
+                <a href="{% url 'accounts:reset_password' %}"
+                    class="btn btn-outline-primary d-none d-lg-inline-flex align-items-center gap-2">
+                        <i class="bi bi-key"></i>
+                        Reset password
+                </a>
+            
                 <form method="post"
                       action="{% url 'accounts:logout' %}"
                       class="mb-0">
