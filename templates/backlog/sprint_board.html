@@ -1,0 +1,1019 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sprint Board | AgileFlow{% endblock %}
+
+{% block content %}
+<section class="sprint-board-page">
+
+    <!-- Header -->
+    <div class="sprint-board-header">
+        <div>
+            <p class="sprint-board-label">AGILEFLOW</p>
+            <h1>Sprint Board</h1>
+            <p class="sprint-board-subtitle">
+                Manage tasks and track sprint progress.
+            </p>
+        </div>
+
+        <div class="sprint-board-actions">
+            <label for="sprintSelect" class="visually-hidden">
+                Select Sprint
+            </label>
+
+            <select id="sprintSelect" class="sprint-select">
+                <option value="1">Sprint 1</option>
+                <option value="2">Sprint 2</option>
+                <option value="3">Sprint 3</option>
+            </select>
+
+            <div class="view-toggle sprint-view-toggle">
+                <span id="sprintListLabel">List</span>
+
+                <label class="switch" for="sprintViewToggle">
+                    <input type="checkbox" id="sprintViewToggle">
+                    <span class="slider"></span>
+                </label>
+
+                <span id="sprintKanbanLabel" class="active">
+                    Kanban
+                </span>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Sprint Information -->
+    <div class="sprint-info-card">
+        <div>
+            <span class="sprint-info-label">Current Sprint</span>
+            <h2 id="sprintName">Sprint 1</h2>
+        </div>
+
+        <div class="sprint-info-item">
+            <span>Status</span>
+            <strong id="sprintStatus">Active</strong>
+        </div>
+
+        <div class="sprint-info-item">
+            <span>Start Date</span>
+            <strong id="sprintStartDate">01 Sep 2026</strong>
+        </div>
+
+        <div class="sprint-info-item">
+            <span>End Date</span>
+            <strong id="sprintEndDate">14 Sep 2026</strong>
+        </div>
+
+        <div class="sprint-info-goal">
+            <span>Sprint Goal</span>
+            <strong id="sprintGoal">
+                Complete the main product backlog tasks.
+            </strong>
+        </div>
+    </div>
+
+
+    <!-- Kanban View -->
+    <div id="kanbanView" class="sprint-kanban-view">
+
+        <!-- Not Started -->
+        <div class="sprint-column">
+            <div class="sprint-column-header">
+                <div>
+                    <h3>Not Started</h3>
+                    <span class="sprint-column-count" id="notStartedCount">
+                        2
+                    </span>
+                </div>
+            </div>
+
+            <div class="sprint-task-list" id="notStartedTasks">
+
+                <!-- Task 1 -->
+                <article class="sprint-task-card"
+                         data-task-id="1"
+                         data-status="not_started">
+
+                    <div class="sprint-task-top">
+                        <span class="task-type-badge story">
+                            Story
+                        </span>
+
+                        <span class="task-priority medium">
+                            Medium
+                        </span>
+                    </div>
+
+                    <h4>View Product Backlog</h4>
+
+                    <p class="sprint-task-description">
+                        Allow users to view tasks in the product backlog.
+                    </p>
+
+                    <div class="sprint-task-meta">
+                        <span>3 points</span>
+                        <span>Not Started</span>
+                    </div>
+
+                    <div class="sprint-task-footer">
+                        <span class="sprint-assignee">
+                            Unassigned
+                        </span>
+
+                        <div class="sprint-move-area">
+                            <select class="sprint-move-select"
+                                    aria-label="Move View Product Backlog task">
+                                <option value="">Move to...</option>
+                                <option value="backlog">
+                                    Product Backlog
+                                </option>
+                                <option value="sprint1">
+                                    Sprint 1
+                                </option>
+                                <option value="sprint2">
+                                    Sprint 2
+                                </option>
+                                <option value="sprint3">
+                                    Sprint 3
+                                </option>
+                            </select>
+
+                            <button type="button"
+                                    class="task-action-button"
+                                    data-action="move">
+                                Move
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="sprint-task-controls">
+
+                        <label>
+                            Status
+                            <select class="task-status-select">
+                                <option value="not_started" selected>
+                                    Not Started
+                                </option>
+                                <option value="in_progress">
+                                    In Progress
+                                </option>
+                                <option value="completed">
+                                    Completed
+                                </option>
+                            </select>
+                        </label>
+
+                        <label>
+                            Time Worked
+                            <input
+                                type="text"
+                                class="time-worked-input"
+                                value="0h 0m"
+                                placeholder="e.g. 2h 30m">
+                        </label>
+
+                    </div>
+                </article>
+
+
+                <!-- Task 2 -->
+                <article class="sprint-task-card"
+                         data-task-id="2"
+                         data-status="not_started">
+
+                    <div class="sprint-task-top">
+                        <span class="task-type-badge bug">
+                            Bug
+                        </span>
+
+                        <span class="task-priority important">
+                            Important
+                        </span>
+                    </div>
+
+                    <h4>Fix Login Validation</h4>
+
+                    <p class="sprint-task-description">
+                        Validate user login details correctly.
+                    </p>
+
+                    <div class="sprint-task-meta">
+                        <span>2 points</span>
+                        <span>Not Started</span>
+                    </div>
+
+                    <div class="sprint-task-footer">
+                        <span class="sprint-assignee">
+                            Unassigned
+                        </span>
+
+                        <div class="sprint-move-area">
+                            <select class="sprint-move-select"
+                                    aria-label="Move Fix Login Validation task">
+                                <option value="">Move to...</option>
+                                <option value="backlog">
+                                    Product Backlog
+                                </option>
+                                <option value="sprint1">
+                                    Sprint 1
+                                </option>
+                                <option value="sprint2">
+                                    Sprint 2
+                                </option>
+                                <option value="sprint3">
+                                    Sprint 3
+                                </option>
+                            </select>
+
+                            <button type="button"
+                                    class="task-action-button"
+                                    data-action="move">
+                                Move
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="sprint-task-controls">
+
+                        <label>
+                            Status
+                            <select class="task-status-select">
+                                <option value="not_started" selected>
+                                    Not Started
+                                </option>
+                                <option value="in_progress">
+                                    In Progress
+                                </option>
+                                <option value="completed">
+                                    Completed
+                                </option>
+                            </select>
+                        </label>
+
+                        <label>
+                            Time Worked
+                            <input
+                                type="text"
+                                class="time-worked-input"
+                                value="0h 0m"
+                                placeholder="e.g. 2h 30m">
+                        </label>
+
+                    </div>
+                </article>
+
+            </div>
+        </div>
+
+
+        <!-- In Progress -->
+        <div class="sprint-column">
+            <div class="sprint-column-header">
+                <div>
+                    <h3>In Progress</h3>
+                    <span class="sprint-column-count" id="inProgressCount">
+                        1
+                    </span>
+                </div>
+            </div>
+
+            <div class="sprint-task-list" id="inProgressTasks">
+
+                <!-- Task 3 -->
+                <article class="sprint-task-card"
+                         data-task-id="3"
+                         data-status="in_progress">
+
+                    <div class="sprint-task-top">
+                        <span class="task-type-badge story">
+                            Story
+                        </span>
+
+                        <span class="task-priority urgent">
+                            Urgent
+                        </span>
+                    </div>
+
+                    <h4>Create Product Backlog Task</h4>
+
+                    <p class="sprint-task-description">
+                        Create a new task and save it to the backlog.
+                    </p>
+
+                    <div class="sprint-task-meta">
+                        <span>5 points</span>
+                        <span>In Progress</span>
+                    </div>
+
+                    <div class="sprint-task-footer">
+                        <span class="sprint-assignee">
+                            Unassigned
+                        </span>
+
+                        <div class="sprint-move-area">
+                            <select class="sprint-move-select"
+                                    aria-label="Move Create Product Backlog Task">
+                                <option value="">Move to...</option>
+                                <option value="backlog">
+                                    Product Backlog
+                                </option>
+                                <option value="sprint1">
+                                    Sprint 1
+                                </option>
+                                <option value="sprint2">
+                                    Sprint 2
+                                </option>
+                                <option value="sprint3">
+                                    Sprint 3
+                                </option>
+                            </select>
+
+                            <button type="button"
+                                    class="task-action-button"
+                                    data-action="move">
+                                Move
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="sprint-task-controls">
+
+                        <label>
+                            Status
+                            <select class="task-status-select">
+                                <option value="not_started">
+                                    Not Started
+                                </option>
+                                <option value="in_progress" selected>
+                                    In Progress
+                                </option>
+                                <option value="completed">
+                                    Completed
+                                </option>
+                            </select>
+                        </label>
+
+                        <label>
+                            Time Worked
+                            <input
+                                type="text"
+                                class="time-worked-input"
+                                value="1h 30m"
+                                placeholder="e.g. 2h 30m">
+                        </label>
+
+                    </div>
+                </article>
+
+            </div>
+        </div>
+
+
+        <!-- Completed -->
+        <div class="sprint-column">
+            <div class="sprint-column-header">
+                <div>
+                    <h3>Completed</h3>
+                    <span class="sprint-column-count" id="completedCount">
+                        1
+                    </span>
+                </div>
+            </div>
+
+            <div class="sprint-task-list" id="completedTasks">
+
+                <!-- Task 4 -->
+                <article class="sprint-task-card"
+                         data-task-id="4"
+                         data-status="completed">
+
+                    <div class="sprint-task-top">
+                        <span class="task-type-badge story">
+                            Story
+                        </span>
+
+                        <span class="task-priority low">
+                            Low
+                        </span>
+                    </div>
+
+                    <h4>Logout</h4>
+
+                    <p class="sprint-task-description">
+                        Allow authenticated users to log out.
+                    </p>
+
+                    <div class="sprint-task-meta">
+                        <span>2 points</span>
+                        <span>Completed</span>
+                    </div>
+
+                    <div class="sprint-task-footer">
+                        <span class="sprint-assignee">
+                            Unassigned
+                        </span>
+
+                        <div class="sprint-move-area">
+                            <select class="sprint-move-select"
+                                    aria-label="Move Logout task">
+                                <option value="">Move to...</option>
+                                <option value="backlog">
+                                    Product Backlog
+                                </option>
+                                <option value="sprint1">
+                                    Sprint 1
+                                </option>
+                                <option value="sprint2">
+                                    Sprint 2
+                                </option>
+                                <option value="sprint3">
+                                    Sprint 3
+                                </option>
+                            </select>
+
+                            <button type="button"
+                                    class="task-action-button"
+                                    data-action="move">
+                                Move
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="sprint-task-controls">
+
+                        <label>
+                            Status
+                            <select class="task-status-select">
+                                <option value="not_started">
+                                    Not Started
+                                </option>
+                                <option value="in_progress">
+                                    In Progress
+                                </option>
+                                <option value="completed" selected>
+                                    Completed
+                                </option>
+                            </select>
+                        </label>
+
+                        <label>
+                            Time Worked
+                            <input
+                                type="text"
+                                class="time-worked-input"
+                                value="2h 0m"
+                                placeholder="e.g. 2h 30m">
+                        </label>
+
+                    </div>
+                </article>
+
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- List View -->
+    <div id="sprintListView" class="sprint-list-view" style="display: none;">
+
+        <div class="sprint-list-table-wrapper">
+
+            <table class="sprint-list-table">
+
+                <thead>
+                    <tr>
+                        <th>Task</th>
+                        <th>Type</th>
+                        <th>Priority</th>
+                        <th>Status</th>
+                        <th>Points</th>
+                        <th>Assignee</th>
+                        <th>Time Worked</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="sprintListBody">
+
+                    <tr>
+                        <td>View Product Backlog</td>
+                        <td>Story</td>
+                        <td>Medium</td>
+                        <td>Not Started</td>
+                        <td>3</td>
+                        <td>Unassigned</td>
+                        <td>0h 0m</td>
+                        <td>
+                            <button type="button"
+                                    class="task-action-button"
+                                    data-action="list-move"
+                                    data-task-id="1">
+                                Move
+                            </button>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td>Fix Login Validation</td>
+                        <td>Bug</td>
+                        <td>Important</td>
+                        <td>Not Started</td>
+                        <td>2</td>
+                        <td>Unassigned</td>
+                        <td>0h 0m</td>
+                        <td>
+                            <button type="button"
+                                    class="task-action-button"
+                                    data-action="list-move"
+                                    data-task-id="2">
+                                Move
+                            </button>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td>Create Product Backlog Task</td>
+                        <td>Story</td>
+                        <td>Urgent</td>
+                        <td>In Progress</td>
+                        <td>5</td>
+                        <td>Unassigned</td>
+                        <td>1h 30m</td>
+                        <td>
+                            <button type="button"
+                                    class="task-action-button"
+                                    data-action="list-move"
+                                    data-task-id="3">
+                                Move
+                            </button>
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td>Logout</td>
+                        <td>Story</td>
+                        <td>Low</td>
+                        <td>Completed</td>
+                        <td>2</td>
+                        <td>Unassigned</td>
+                        <td>2h 0m</td>
+                        <td>
+                            <button type="button"
+                                    class="task-action-button"
+                                    data-action="list-move"
+                                    data-task-id="4">
+                                Move
+                            </button>
+                        </td>
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}
+
+
+{% block extra_css %}
+<style>
+    .sprint-board-page {
+        max-width: 1500px;
+        margin: 0 auto;
+        padding: 20px 8px 40px;
+    }
+
+    .sprint-board-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 20px;
+        margin-bottom: 24px;
+    }
+
+    .sprint-board-label {
+        margin: 0 0 5px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: var(--accent);
+    }
+
+    .sprint-board-header h1 {
+        margin: 0;
+        color: var(--ink);
+    }
+
+    .sprint-board-subtitle {
+        margin: 7px 0 0;
+        color: var(--muted);
+    }
+
+    .sprint-board-actions {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+    }
+
+    .sprint-select {
+        min-width: 150px;
+        padding: 10px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        color: var(--ink);
+        font-weight: 600;
+    }
+
+    .sprint-view-toggle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+        font-size: 0.9rem;
+    }
+
+    .sprint-view-toggle .active {
+        color: var(--accent);
+        font-weight: 700;
+    }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 44px;
+        height: 24px;
+        margin: 0;
+    }
+
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .slider {
+        position: absolute;
+        inset: 0;
+        cursor: pointer;
+        background: var(--line);
+        border-radius: 24px;
+        transition: 0.2s;
+    }
+
+    .slider::before {
+        content: "";
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        left: 3px;
+        top: 3px;
+        background: white;
+        border-radius: 50%;
+        transition: 0.2s;
+    }
+
+    .switch input:checked + .slider {
+        background: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+        transform: translateX(20px);
+    }
+
+    .sprint-info-card {
+        display: grid;
+        grid-template-columns: 1.3fr repeat(3, 0.7fr) 1.8fr;
+        gap: 20px;
+        align-items: center;
+        margin-bottom: 24px;
+        padding: 20px;
+        background: rgba(255, 250, 245, 0.78);
+        border: 1px solid rgba(215, 195, 213, 0.8);
+        border-radius: 16px;
+        box-shadow: 0 10px 25px rgba(51, 39, 68, 0.08);
+        backdrop-filter: blur(18px);
+    }
+
+    .sprint-info-label,
+    .sprint-info-item span,
+    .sprint-info-goal span {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 0.75rem;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+    }
+
+    .sprint-info-card h2 {
+        margin: 0;
+        color: var(--ink);
+    }
+
+    .sprint-info-item strong,
+    .sprint-info-goal strong {
+        color: var(--ink);
+    }
+
+    .sprint-info-goal strong {
+        font-weight: 500;
+    }
+
+    .sprint-kanban-view {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+        align-items: start;
+    }
+
+    .sprint-column {
+        min-width: 0;
+        padding: 16px;
+        background: rgba(255, 250, 245, 0.55);
+        border: 1px solid rgba(215, 195, 213, 0.75);
+        border-radius: 16px;
+        min-height: 500px;
+    }
+
+    .sprint-column-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 14px;
+    }
+
+    .sprint-column-header h3 {
+        display: inline;
+        margin: 0;
+        color: var(--ink);
+        font-size: 1rem;
+    }
+
+    .sprint-column-count {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        min-width: 25px;
+        height: 25px;
+        margin-left: 6px;
+        padding: 0 7px;
+        border-radius: 20px;
+        background: var(--sun-lilac);
+        color: var(--ink);
+        font-size: 0.75rem;
+        font-weight: 700;
+    }
+
+    .sprint-task-list {
+        display: flex;
+        flex-direction: column;
+        gap: 13px;
+    }
+
+    .sprint-task-card {
+        padding: 16px;
+        background: rgba(255, 255, 255, 0.72);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: 0 6px 15px rgba(51, 39, 68, 0.07);
+    }
+
+    .sprint-task-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .task-type-badge,
+    .task-priority {
+        display: inline-flex;
+        align-items: center;
+        padding: 4px 8px;
+        border-radius: 999px;
+        font-size: 0.7rem;
+        font-weight: 700;
+    }
+
+    .task-type-badge.story {
+        background: rgba(197, 181, 222, 0.45);
+    }
+
+    .task-type-badge.bug {
+        background: rgba(238, 146, 141, 0.35);
+    }
+
+    .task-priority.low {
+        background: rgba(197, 181, 222, 0.3);
+    }
+
+    .task-priority.medium {
+        background: rgba(244, 237, 89, 0.4);
+    }
+
+    .task-priority.important {
+        background: rgba(255, 190, 133, 0.45);
+    }
+
+    .task-priority.urgent {
+        background: rgba(238, 146, 141, 0.45);
+    }
+
+    .sprint-task-card h4 {
+        margin: 0 0 8px;
+        color: var(--ink);
+        font-size: 1rem;
+    }
+
+    .sprint-task-description {
+        min-height: 40px;
+        margin: 0 0 12px;
+        color: var(--muted);
+        font-size: 0.84rem;
+        line-height: 1.5;
+    }
+
+    .sprint-task-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 9px 0;
+        border-top: 1px solid rgba(215, 195, 213, 0.6);
+        border-bottom: 1px solid rgba(215, 195, 213, 0.6);
+        color: var(--muted);
+        font-size: 0.78rem;
+    }
+
+    .sprint-task-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .sprint-assignee {
+        color: var(--muted);
+        font-size: 0.8rem;
+    }
+
+    .sprint-move-area {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+        justify-content: flex-end;
+    }
+
+    .sprint-move-select {
+        min-width: 130px;
+        max-width: 170px;
+        padding: 7px 9px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 0.78rem;
+    }
+
+    .task-action-button {
+        border: 0;
+        border-radius: 8px;
+        padding: 7px 11px;
+        background: var(--accent);
+        color: white;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+
+    .task-action-button:hover {
+        background: var(--accent-hover);
+    }
+
+    .sprint-task-controls {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin-top: 13px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(215, 195, 213, 0.6);
+    }
+
+    .sprint-task-controls label {
+        color: var(--muted);
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .task-status-select,
+    .time-worked-input {
+        width: 100%;
+        margin-top: 5px;
+        padding: 8px 9px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--ink);
+        font-size: 0.8rem;
+    }
+
+    .sprint-list-view {
+        overflow-x: auto;
+        padding: 4px;
+    }
+
+    .sprint-list-table-wrapper {
+        overflow: hidden;
+        min-width: 900px;
+        background: rgba(255, 250, 245, 0.75);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        box-shadow: 0 10px 25px rgba(51, 39, 68, 0.08);
+    }
+
+    .sprint-list-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .sprint-list-table th,
+    .sprint-list-table td {
+        padding: 13px 15px;
+        border-bottom: 1px solid rgba(215, 195, 213, 0.6);
+        text-align: left;
+        color: var(--ink);
+        font-size: 0.82rem;
+    }
+
+    .sprint-list-table th {
+        background: rgba(197, 181, 222, 0.2);
+        color: var(--muted);
+        font-size: 0.74rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    @media (max-width: 1100px) {
+        .sprint-info-card {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .sprint-info-goal {
+            grid-column: span 2;
+        }
+
+        .sprint-kanban-view {
+            grid-template-columns: 1fr;
+        }
+
+        .sprint-column {
+            min-height: auto;
+        }
+    }
+
+    @media (max-width: 700px) {
+        .sprint-board-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .sprint-info-card {
+            grid-template-columns: 1fr;
+        }
+
+        .sprint-info-goal {
+            grid-column: auto;
+        }
+
+        .sprint-task-footer {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .sprint-move-area {
+            width: 100%;
+            justify-content: stretch;
+        }
+
+        .sprint-move-select {
+            flex: 1;
+            max-width: none;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block extra_js %}
+<script src="{% static 'js/sprint_board.js' %}"></script>
+{% endblock %}

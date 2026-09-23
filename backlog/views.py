@@ -269,3 +269,6 @@ def edit_task(request, task_id):
         },
     )
 
+@login_required
+def sprint_board(request):
+    return render(request, "backlog/sprint_board.html")
