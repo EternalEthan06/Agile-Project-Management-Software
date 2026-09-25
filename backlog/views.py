@@ -1,9 +1,9 @@
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from .forms import TaskCreateForm, TaskEditForm
+from .forms import SprintCreateForm, TaskCreateForm, TaskEditForm
 from django.db.models import Sum, Q, Case, When, Value, IntegerField
-from .models import Task, Tag, Sprint, TaskHistory
+from .models import Task, Tag, Sprint, SprintHistory, TaskHistory
 
 
 @login_required
@@ -268,4 +268,47 @@ def edit_task(request, task_id):
             "task": task,
         },
     )
+
+
+@login_required
+def create_sprint(request):
+    """
+    US: Create a Sprint.
+    Only accessible by staff/admin users.
+    GET displays the sprint creation form.
+    POST validates and saves the sprint with status 'Not Started' and logs SprintHistory.
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to create a sprint.",
+        )
+        return redirect("backlog:product_backlog")
+
+    if request.method == "POST":
+        form = SprintCreateForm(request.POST)
+        if form.is_valid():
+            sprint = form.save()
+
+            # Record in SprintHistory (AC 10)
+            SprintHistory.objects.create(
+                sprint=sprint,
+                changed_by=request.user,
+                description=f"{request.user.get_full_name() or request.user.username} created sprint '{sprint.name}' with status 'Not Started'",
+            )
+
+            messages.success(
+                request,
+                f'Sprint "{sprint.name}" has been successfully created with status "Not Started".',
+            )
+            return redirect("backlog:product_backlog")
+    else:
+        form = SprintCreateForm()
+
+    return render(
+        request,
+        "backlog/create_sprint.html",
+        {"form": form},
+    )
+
 

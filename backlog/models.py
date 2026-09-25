@@ -16,17 +16,38 @@ class Tag(models.Model):
 
 class Sprint(models.Model):
     STATUS_CHOICES = [
-        ('planning', 'Planning'),
+        ('not_started', 'Not Started'),
         ('active', 'Active'),
         ('completed', 'Completed'),
+        ('planning', 'Planning'),
     ]
 
     name = models.CharField(max_length=100)
     goal = models.TextField(blank=True, default='')
-    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='planning')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='not_started')
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
+    product_owner = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='product_owner_sprints'
+    )
+    scrum_master = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='scrum_master_sprints'
+    )
+    team_members = models.ManyToManyField(
+        User,
+        blank=True,
+        related_name='sprint_teams'
+    )
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['-created_at']
@@ -38,9 +59,40 @@ class Sprint(models.Model):
     def status_badge_class(self):
         if self.status == 'completed':
             return 'badge-sprint-completed'
-        elif self.status == 'active':
+        elif self.status in ['active', 'in_progress']:
             return 'badge-sprint-active'
         return 'badge-sprint-planning'
+
+
+class SprintHistory(models.Model):
+    """
+    Records changes and audit log entries made to a Sprint.
+    Satisfies AC: Sprint creation is recorded in sprint history.
+    """
+    sprint = models.ForeignKey(
+        Sprint,
+        on_delete=models.CASCADE,
+        related_name='history'
+    )
+    changed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='sprint_changes'
+    )
+    description = models.CharField(
+        max_length=255,
+        help_text="Human-readable summary, e.g. 'Admin created sprint Sprint 1'"
+    )
+    timestamp = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-timestamp']
+        verbose_name_plural = 'Sprint histories'
+
+    def __str__(self):
+        return f"{self.timestamp:%Y-%m-%d %H:%M} — {self.description}"
 
 
 class Task(models.Model):
