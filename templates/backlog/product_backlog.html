@@ -221,6 +221,27 @@
                     Create new sprint
                 </a>
                 {% endif %}
+
+                {% if editable_sprints %}
+                <div class="dropdown">
+                    <button class="btn btn-outline-primary dropdown-toggle"
+                            type="button"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false">
+                        Edit sprint
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        {% for sprint in editable_sprints %}
+                        <li>
+                            <a class="dropdown-item"
+                               href="{% url 'backlog:edit_sprint' sprint.id %}">
+                                {{ sprint.name }}
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
             </div>
 
         </section>
