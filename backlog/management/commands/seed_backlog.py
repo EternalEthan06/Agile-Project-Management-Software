@@ -56,9 +56,38 @@ class Command(BaseCommand):
             tag_objs[tag_name] = t
 
         # 3. Create Sprints matching mockup
-        sprint1, _ = Sprint.objects.get_or_create(name='Sprint 1', defaults={'status': 'completed', 'goal': 'Project Inception & Planning'})
-        sprint2, _ = Sprint.objects.get_or_create(name='Sprint 2', defaults={'status': 'completed', 'goal': 'Architecture & Spikes'})
-        sprint3, _ = Sprint.objects.get_or_create(name='Sprint 3', defaults={'status': 'active', 'goal': 'Sprint 1 Walking Skeleton'})
+        sprint1, _ = Sprint.objects.get_or_create(
+            name='Sprint 1',
+            defaults={
+                'status': 'completed',
+                'goal': 'Project Inception & Planning',
+                'product_owner': user_chloe,
+                'scrum_master': user_hiromu,
+            }
+        )
+        sprint1.team_members.set([user_ethan, user_siddharth, user_yaoxing])
+
+        sprint2, _ = Sprint.objects.get_or_create(
+            name='Sprint 2',
+            defaults={
+                'status': 'completed',
+                'goal': 'Architecture & Spikes',
+                'product_owner': user_chloe,
+                'scrum_master': user_ethan,
+            }
+        )
+        sprint2.team_members.set([user_hiromu, user_siddharth, user_yaoxing])
+
+        sprint3, _ = Sprint.objects.get_or_create(
+            name='Sprint 3',
+            defaults={
+                'status': 'active',
+                'goal': 'Sprint 1 Walking Skeleton',
+                'product_owner': user_chloe,
+                'scrum_master': user_siddharth,
+            }
+        )
+        sprint3.team_members.set([user_hiromu, user_ethan, user_yaoxing])
 
         # 4. Check if tasks already exist to prevent wiping user data
         if Task.objects.exists() and not options.get('force'):
@@ -77,6 +106,7 @@ class Command(BaseCommand):
             item_type='story',
             priority='low',
             story_points=3,
+            accumulated_hours=4.5,
             stage='development',
             status='in_progress',
             assignee=user_chloe,
@@ -92,6 +122,7 @@ class Command(BaseCommand):
             item_type='story',
             priority='urgent',
             story_points=10,
+            accumulated_hours=8.0,
             stage='development',
             status='not_started',
             assignee=user_hiromu,
@@ -107,6 +138,7 @@ class Command(BaseCommand):
             item_type='story',
             priority='important',
             story_points=5,
+            accumulated_hours=3.5,
             stage='planning',
             status='not_started',
             assignee=user_ethan,
@@ -121,6 +153,7 @@ class Command(BaseCommand):
             item_type='story',
             priority='medium',
             story_points=2,
+            accumulated_hours=1.5,
             stage='development',
             status='not_started',
             assignee=user_siddharth,
@@ -135,6 +168,7 @@ class Command(BaseCommand):
             item_type='bug',
             priority='low',
             story_points=1,
+            accumulated_hours=0.5,
             stage='testing',
             status='not_started',
             assignee=user_yaoxing,
