@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib.auth import get_user_model
 
 from .models import Sprint, Task
@@ -122,6 +123,118 @@ class SprintCreateForm(forms.ModelForm):
             sprint.save()
             self.save_m2m()
         return sprint
+
+
+class SprintEditForm(forms.ModelForm):
+    """
+    Form used to edit an existing Sprint.
+    Satisfies US & Acceptance Criteria for Editing Sprint Details.
+    """
+
+    class Meta:
+        model = Sprint
+        fields = [
+            "name",
+            "start_date",
+            "end_date",
+            "product_owner",
+            "scrum_master",
+            "team_members",
+            "goal",
+            "status",
+        ]
+        widgets = {
+            "name": forms.TextInput(
+                attrs={
+                    "class": "form-control",
+                    "placeholder": "Enter sprint name",
+                }
+            ),
+            "start_date": forms.DateInput(
+                attrs={
+                    "class": "form-control",
+                    "type": "date",
+                }
+            ),
+            "end_date": forms.DateInput(
+                attrs={
+                    "class": "form-control",
+                    "type": "date",
+                }
+            ),
+            "product_owner": forms.Select(
+                attrs={"class": "form-select"}
+            ),
+            "scrum_master": forms.Select(
+                attrs={"class": "form-select"}
+            ),
+            "team_members": forms.CheckboxSelectMultiple(),
+            "goal": forms.Textarea(
+                attrs={
+                    "class": "form-control",
+                    "rows": 3,
+                    "placeholder": "Sprint goal or objectives",
+                }
+            ),
+            "status": forms.Select(
+                attrs={"class": "form-select"}
+            ),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["name"].required = True
+        self.fields["start_date"].required = True
+        self.fields["end_date"].required = True
+        self.fields["product_owner"].required = True
+        self.fields["scrum_master"].required = True
+
+        User = get_user_model()
+        user_queryset = User.objects.all().order_by("first_name", "last_name", "username")
+        self.fields["product_owner"].queryset = user_queryset
+        self.fields["scrum_master"].queryset = user_queryset
+        self.fields["team_members"].queryset = user_queryset
+
+        self.fields["product_owner"].label_from_instance = (
+            lambda obj: obj.get_full_name() or obj.username
+        )
+        self.fields["scrum_master"].label_from_instance = (
+            lambda obj: obj.get_full_name() or obj.username
+        )
+        self.fields["team_members"].label_from_instance = (
+            lambda obj: obj.get_full_name() or obj.username
+        )
+
+    def clean_name(self):
+        name = self.cleaned_data.get("name", "").strip()
+        if not name:
+            raise forms.ValidationError("Sprint name is required.")
+        return name
+
+    def clean(self):
+        cleaned_data = super().clean()
+        start_date = cleaned_data.get("start_date")
+        end_date = cleaned_data.get("end_date")
+        product_owner = cleaned_data.get("product_owner")
+        scrum_master = cleaned_data.get("scrum_master")
+
+        # Validate start date and end date
+        if start_date and end_date:
+            if end_date < start_date:
+                self.add_error(
+                    "end_date",
+                    "End date cannot be earlier than start date."
+                )
+
+        # AC: Product Owner and Scrum Master cannot become the same person
+        if product_owner and scrum_master and product_owner == scrum_master:
+            self.add_error(
+                "scrum_master",
+                "Product Owner and Scrum Master cannot be the same person."
+            )
+
+        return cleaned_data
 
 
 class TaskCreateForm(forms.ModelForm):

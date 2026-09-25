@@ -1,7 +1,7 @@
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from .forms import SprintCreateForm, TaskCreateForm, TaskEditForm
+from .forms import SprintCreateForm, SprintEditForm, TaskCreateForm, TaskEditForm
 from django.db.models import Sum, Q, Case, When, Value, IntegerField
 from .models import Task, Tag, Sprint, SprintHistory, TaskHistory
 
@@ -310,5 +310,88 @@ def create_sprint(request):
         "backlog/create_sprint.html",
         {"form": form},
     )
+
+
+@login_required
+def edit_sprint(request, sprint_id):
+    """
+    US: Edit Sprint Details.
+    Authorised users: staff/superuser, or the sprint's product owner / scrum master / team members.
+    GET: Displays the sprint edit form populated with sprint data.
+    POST: Validates and saves changes, and logs SprintHistory.
+    """
+    sprint = get_object_or_404(Sprint, pk=sprint_id)
+
+    # Authorization check
+    is_authorised = (
+        request.user.is_staff
+        or request.user.is_superuser
+        or request.user == sprint.product_owner
+        or request.user == sprint.scrum_master
+        or sprint.team_members.filter(pk=request.user.pk).exists()
+    )
+
+    if not is_authorised:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to edit this sprint.",
+        )
+        return redirect("backlog:product_backlog")
+
+    if request.method == "POST":
+        form = SprintEditForm(request.POST, instance=sprint)
+        if form.is_valid():
+            changed_fields = form.changed_data
+            sprint = form.save()
+
+            if changed_fields:
+                for field in changed_fields:
+                    field_name = field.replace("_", " ")
+
+                    if field == "team_members":
+                        members = form.cleaned_data[field]
+                        new_val = (
+                            ", ".join([m.get_full_name() or m.username for m in members])
+                            if members
+                            else "None"
+                        )
+                    elif field in ["product_owner", "scrum_master"]:
+                        user_obj = form.cleaned_data[field]
+                        new_val = (
+                            user_obj.get_full_name() or user_obj.username
+                            if user_obj
+                            else "None"
+                        )
+                    else:
+                        new_val = form.cleaned_data[field]
+
+                    if field == "name":
+                        description = f'{request.user.get_full_name() or request.user.username} edited sprint name to "{new_val}"'
+                    else:
+                        description = f'{request.user.get_full_name() or request.user.username} edited {field_name} to "{new_val}"'
+
+                    SprintHistory.objects.create(
+                        sprint=sprint,
+                        changed_by=request.user,
+                        description=description,
+                    )
+
+            messages.success(
+                request,
+                f'Sprint "{sprint.name}" was updated successfully.',
+            )
+            return redirect("backlog:product_backlog")
+    else:
+        form = SprintEditForm(instance=sprint)
+
+    return render(
+        request,
+        "backlog/edit_sprint.html",
+        {
+            "form": form,
+            "sprint": sprint,
+        },
+    )
+
 
 
