@@ -394,4 +394,101 @@ def edit_sprint(request, sprint_id):
     )
 
 
+@login_required
+def sprint_list(request):
+    """
+    US: View Available Sprints.
+    Allows authenticated users to view all sprints available in the system.
+    """
+    sprints = (
+        Sprint.objects.all()
+        .prefetch_related("team_members", "tasks", "tasks__tags")
+        .select_related("product_owner", "scrum_master")
+        .order_by("-created_at")
+    )
+
+    active_sprints = sprints.filter(status__in=["active", "in_progress"])
+    planning_sprints = sprints.filter(status__in=["planning", "not_started"])
+    completed_sprints = sprints.filter(status="completed")
+
+    context = {
+        "sprints": sprints,
+        "active_sprints": active_sprints,
+        "planning_sprints": planning_sprints,
+        "completed_sprints": completed_sprints,
+        "total_sprints": sprints.count(),
+    }
+    return render(request, "backlog/sprint_list.html", context)
+
+
+@login_required
+def sprint_detail(request, sprint_id):
+    """
+    US: View Sprint (Sprint Details & Tasks View).
+    AC 1: User can view available sprints.
+    AC 2: User can open a sprint.
+    AC 3: Sprint details are displayed (name, goal, start_date, end_date, product_owner, scrum_master, created_at).
+    AC 4: Sprint status is displayed (status, status_badge_class).
+    AC 5: Sprint team members are displayed (team_members).
+    AC 6: Sprint tasks are displayed (tasks).
+    AC 7: Sprint task information includes name, type, tags, priority, story points, assignee, accumulated hours.
+    AC 8: Admin can view sprint information without being a sprint member.
+    """
+    sprint = get_object_or_404(
+        Sprint.objects.prefetch_related(
+            "team_members",
+            "history",
+            "history__changed_by",
+        ).select_related("product_owner", "scrum_master"),
+        pk=sprint_id,
+    )
+
+    # Authorization: Admin / staff / superuser, or assigned Product Owner, Scrum Master, Team Member
+    is_authorised = (
+        request.user.is_staff
+        or request.user.is_superuser
+        or request.user == sprint.product_owner
+        or request.user == sprint.scrum_master
+        or sprint.team_members.filter(pk=request.user.pk).exists()
+    )
+
+    if not is_authorised:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to view this sprint.",
+        )
+        return redirect("backlog:product_backlog")
+
+    # Retrieve all non-deleted sprint tasks with tags and assignee pre-fetched
+    tasks = (
+        sprint.tasks.filter(is_deleted=False)
+        .prefetch_related("tags")
+        .select_related("assignee")
+        .order_by("-created_at")
+    )
+
+    # Calculate aggregate metrics for sprint work overview
+    total_tasks = tasks.count()
+    total_story_points = tasks.aggregate(total=Sum("story_points"))["total"] or 0
+    total_accumulated_hours = tasks.aggregate(total=Sum("accumulated_hours"))["total"] or 0
+    completed_tasks = tasks.filter(status="completed").count()
+    in_progress_tasks = tasks.filter(status="in_progress").count()
+    not_started_tasks = tasks.filter(status="not_started").count()
+
+    context = {
+        "sprint": sprint,
+        "tasks": tasks,
+        "team_members": sprint.team_members.all(),
+        "total_tasks": total_tasks,
+        "total_story_points": total_story_points,
+        "total_accumulated_hours": total_accumulated_hours,
+        "completed_tasks": completed_tasks,
+        "in_progress_tasks": in_progress_tasks,
+        "not_started_tasks": not_started_tasks,
+        "history": sprint.history.all(),
+    }
+    return render(request, "backlog/sprint_detail.html", context)
+
+
+
 

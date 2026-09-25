@@ -1,5 +1,6 @@
-# Generated for Sprint Creation feature (US-Create Sprint)
+# Generated for Sprint Creation and View Sprint feature
 
+import django.core.validators
 import django.db.models.deletion
 from django.conf import settings
 from django.db import migrations, models
@@ -106,5 +107,16 @@ class Migration(migrations.Migration):
                 "ordering": ["-timestamp"],
                 "verbose_name_plural": "Sprint histories",
             },
+        ),
+        migrations.AddField(
+            model_name="task",
+            name="accumulated_hours",
+            field=models.DecimalField(
+                decimal_places=2,
+                default=0.0,
+                help_text="Accumulated hours logged on this task",
+                max_digits=6,
+                validators=[django.core.validators.MinValueValidator(0)],
+            ),
         ),
     ]

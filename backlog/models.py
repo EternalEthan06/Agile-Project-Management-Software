@@ -134,6 +134,13 @@ class Task(models.Model):
         validators=[MinValueValidator(0), MaxValueValidator(10)],
         help_text="Whole number between 0 and 10"
     )
+    accumulated_hours = models.DecimalField(
+        max_digits=6,
+        decimal_places=2,
+        default=0.00,
+        validators=[MinValueValidator(0)],
+        help_text="Accumulated hours logged on this task"
+    )
     priority = models.CharField(
         max_length=20,
         choices=PRIORITY_CHOICES,

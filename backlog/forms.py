@@ -246,6 +246,7 @@ class TaskCreateForm(forms.ModelForm):
             "title",
             "item_type",
             "story_points",
+            "accumulated_hours",
             "tags",
             "priority",
             "assignee",
@@ -268,6 +269,14 @@ class TaskCreateForm(forms.ModelForm):
                     "min": 0,
                     "max": 10,
                     "step": 1,
+                }
+            ),
+            "accumulated_hours": forms.NumberInput(
+                attrs={
+                    "class": "form-control",
+                    "min": 0,
+                    "step": "0.1",
+                    "placeholder": "0.0",
                 }
             ),
             "tags": forms.CheckboxSelectMultiple,
@@ -295,9 +304,11 @@ class TaskCreateForm(forms.ModelForm):
         self.fields["description"].required = True
         self.fields["tags"].required = True
         self.fields["assignee"].required = True
+        self.fields["accumulated_hours"].required = False
 
         self.fields["item_type"].initial = "story"
         self.fields["story_points"].initial = 0
+        self.fields["accumulated_hours"].initial = 0.0
         self.fields["priority"].initial = "medium"
         self.fields["status"].initial = "not_started"
         self.fields["stage"].initial = "planning"
@@ -322,6 +333,12 @@ class TaskCreateForm(forms.ModelForm):
 
         return story_points
 
+    def clean_accumulated_hours(self):
+        hours = self.cleaned_data.get("accumulated_hours")
+        if hours is not None and hours < 0:
+            raise forms.ValidationError("Accumulated hours cannot be negative.")
+        return hours if hours is not None else 0.0
+
     def clean_attachment(self):
         attachment = self.cleaned_data.get("attachment")
 
@@ -342,6 +359,7 @@ class TaskEditForm(forms.ModelForm):
             "title",
             "item_type",
             "story_points",
+            "accumulated_hours",
             "tags",
             "priority",
             "assignee",
@@ -364,6 +382,14 @@ class TaskEditForm(forms.ModelForm):
                     "min": 0,
                     "max": 10,
                     "step": 1,
+                }
+            ),
+            "accumulated_hours": forms.NumberInput(
+                attrs={
+                    "class": "form-control",
+                    "min": 0,
+                    "step": "0.1",
+                    "placeholder": "0.0",
                 }
             ),
             "tags": forms.CheckboxSelectMultiple,
@@ -391,6 +417,7 @@ class TaskEditForm(forms.ModelForm):
         self.fields["description"].required = True
         self.fields["tags"].required = True
         self.fields["assignee"].required = True
+        self.fields["accumulated_hours"].required = False
 
     def clean_title(self):
         title = self.cleaned_data["title"].strip()
@@ -408,4 +435,10 @@ class TaskEditForm(forms.ModelForm):
                 "Story points must be a whole number from 0 to 10."
             )
 
-        return story_points    
+        return story_points
+
+    def clean_accumulated_hours(self):
+        hours = self.cleaned_data.get("accumulated_hours")
+        if hours is not None and hours < 0:
+            raise forms.ValidationError("Accumulated hours cannot be negative.")
+        return hours if hours is not None else 0.0    
