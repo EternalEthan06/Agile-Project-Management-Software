@@ -214,6 +214,13 @@
                     href="{% url 'backlog:create_task' %}">
                         Create new task
                 </a>
+
+                {% if user.is_staff or user.is_superuser %}
+                <a class="btn btn-create-task shadow-sm"
+                   href="{% url 'backlog:create_sprint' %}">
+                    Create new sprint
+                </a>
+                {% endif %}
             </div>
 
         </section>
