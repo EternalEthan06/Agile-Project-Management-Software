@@ -1,5 +1,6 @@
 from django.urls import path
 
+from . import sprint_views
 from . import views
 
 
@@ -8,7 +9,52 @@ app_name = "backlog"
 urlpatterns = [
     path("", views.product_backlog, name="product_backlog"),
     path("tasks/new/", views.create_task, name="create_task"),
-    path("tasks/<int:task_id>/", views.task_detail, name="task_detail"),
-    path("tasks/<int:task_id>/edit/", views.edit_task, name="edit_task"),
-    path("tasks/<int:task_id>/delete/", views.delete_task, name="delete_task"),
+    path(
+        "tasks/<int:task_id>/",
+        views.task_detail,
+        name="task_detail",
+    ),
+    path(
+        "tasks/<int:task_id>/edit/",
+        views.edit_task,
+        name="edit_task",
+    ),
+    path(
+        "tasks/<int:task_id>/delete/",
+        views.delete_task,
+        name="delete_task",
+    ),
+
+    # US-15
+    path(
+        "tasks/<int:task_id>/move/",
+        sprint_views.move_task_endpoint,
+        name="move_task",
+    ),
+
+    # US-16
+    path(
+        "tasks/<int:task_id>/sprint-status/",
+        sprint_views.sprint_task_status_endpoint,
+        name="sprint_task_status",
+    ),
+
+    # US-17
+    path(
+        "sprints/<int:sprint_id>/board/data/",
+        sprint_views.sprint_board_data,
+        name="sprint_board_data",
+    ),
+    path(
+        "sprints/<int:sprint_id>/board/view/",
+        sprint_views.sprint_board_view_endpoint,
+        name="sprint_board_view",
+    ),
+
+    # US-18
+    path(
+        "sprints/<int:sprint_id>/status/",
+        sprint_views.sprint_status_endpoint,
+        name="sprint_status",
+    ),
 ]
