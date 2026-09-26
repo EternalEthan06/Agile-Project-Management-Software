@@ -1798,3 +1798,14 @@ body.bg-light:has(.backlog-content)::after {
         width: 100%;
     }
 }
+
+.sprint-task-table {
+    --bs-table-bg: transparent;
+    --bs-table-color: var(--ink);
+    min-width: 760px;
+}
+
+.sprint-task-table th {
+    color: var(--muted);
+    white-space: nowrap;
+}

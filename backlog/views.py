@@ -17,9 +17,9 @@ def product_backlog(request):
     tasks = Task.objects.filter(is_deleted=False).prefetch_related('tags', 'assignee', 'sprint')
     sprints = Sprint.objects.all().order_by('created_at')
     if request.user.is_staff or request.user.is_superuser:
-        editable_sprints = sprints
+        accessible_sprints = sprints
     else:
-        editable_sprints = sprints.filter(
+        accessible_sprints = sprints.filter(
             Q(product_owner=request.user)
             | Q(scrum_master=request.user)
             | Q(team_members=request.user)
@@ -94,7 +94,7 @@ def product_backlog(request):
     context = {
         'tasks': tasks,
         'sprints': sprints,
-        'editable_sprints': editable_sprints,
+        'accessible_sprints': accessible_sprints,
         'all_tags': all_tags,
         'selected_tags': selected_tags,
         'selected_priority': selected_priority,

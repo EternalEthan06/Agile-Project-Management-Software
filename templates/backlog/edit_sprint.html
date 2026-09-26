@@ -4,8 +4,8 @@
 
 {% block content %}
 <div class="container create-task-page px-4">
-    <a href="{% url 'backlog:product_backlog' %}" class="back-link">
-        ← Product Backlog
+    <a href="{% url 'backlog:sprint_detail' sprint.id %}" class="back-link">
+        ← Sprint details
     </a>
 
     <h1 class="create-title mt-2">Edit sprint</h1>
@@ -54,7 +54,7 @@
 
         <div class="form-actions">
             <a class="btn btn-outline-secondary"
-               href="{% url 'backlog:product_backlog' %}">
+               href="{% url 'backlog:sprint_detail' sprint.id %}">
                 Cancel
             </a>
             <button type="submit" class="btn btn-create-submit">

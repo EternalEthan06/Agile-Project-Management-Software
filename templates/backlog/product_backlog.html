@@ -222,7 +222,26 @@
                 </a>
                 {% endif %}
 
-                {% if editable_sprints %}
+                {% if accessible_sprints %}
+                <div class="dropdown">
+                    <button class="btn btn-outline-primary dropdown-toggle"
+                            type="button"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false">
+                        View sprint
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        {% for sprint in accessible_sprints %}
+                        <li>
+                            <a class="dropdown-item"
+                               href="{% url 'backlog:sprint_detail' sprint.id %}">
+                                {{ sprint.name }}
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
                 <div class="dropdown">
                     <button class="btn btn-outline-primary dropdown-toggle"
                             type="button"
@@ -231,7 +250,7 @@
                         Edit sprint
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end">
-                        {% for sprint in editable_sprints %}
+                        {% for sprint in accessible_sprints %}
                         <li>
                             <a class="dropdown-item"
                                href="{% url 'backlog:edit_sprint' sprint.id %}">
