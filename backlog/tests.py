@@ -462,4 +462,18 @@ class CreateSprintTests(TestCase):
         self.assertEqual(history.changed_by, self.admin)
         self.assertIn("created sprint 'Sprint 1 - Foundation'", history.description)
         self.assertIn("Not Started", history.description)
-        self.assertIsNotNone(history.timestamp)
+        self.assertIsNotNone(history.timestamp)
+
+    # UI: Admin sees 'Create new sprint' button on backlog page, regular user does not
+    def test_create_sprint_button_visibility(self):
+        # Regular user should not see 'Create new sprint'
+        self.client.force_login(self.regular_user)
+        response = self.client.get(reverse("backlog:product_backlog"))
+        self.assertNotContains(response, "Create new sprint")
+
+        # Admin user should see 'Create new sprint'
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("backlog:product_backlog"))
+        self.assertContains(response, "Create new sprint")
+        self.assertContains(response, reverse("backlog:create_sprint"))
+
