@@ -278,6 +278,7 @@ def edit_task(request, task_id):
         },
     )
 
+<<<<<<< HEAD
 
 @login_required
 def create_sprint(request):
@@ -499,5 +500,7 @@ def sprint_detail(request, sprint_id):
     return render(request, "backlog/sprint_detail.html", context)
 
 
-
+@login_required
+def sprint_board(request):
+    return render(request, "backlog/sprint_board.html")
 
