@@ -55,38 +55,62 @@ class Command(BaseCommand):
             t, _ = Tag.objects.get_or_create(name=tag_name)
             tag_objs[tag_name] = t
 
-        # 3. Create Sprints matching mockup
+        # 3. Create Sprints matching mockup with proper required dates (US-12 compliant)
+        import datetime
+        today = datetime.date.today()
+        
         sprint1, _ = Sprint.objects.get_or_create(
             name='Sprint 1',
             defaults={
                 'status': 'completed',
+                'start_date': today - datetime.timedelta(days=28),
+                'end_date': today - datetime.timedelta(days=15),
                 'goal': 'Project Inception & Planning',
                 'product_owner': user_chloe,
                 'scrum_master': user_hiromu,
             }
         )
+        sprint1.start_date = sprint1.start_date or (today - datetime.timedelta(days=28))
+        sprint1.end_date = sprint1.end_date or (today - datetime.timedelta(days=15))
+        sprint1.product_owner = sprint1.product_owner or user_chloe
+        sprint1.scrum_master = sprint1.scrum_master or user_hiromu
+        sprint1.save()
         sprint1.team_members.set([user_ethan, user_siddharth, user_yaoxing])
 
         sprint2, _ = Sprint.objects.get_or_create(
             name='Sprint 2',
             defaults={
                 'status': 'completed',
+                'start_date': today - datetime.timedelta(days=14),
+                'end_date': today - datetime.timedelta(days=1),
                 'goal': 'Architecture & Spikes',
                 'product_owner': user_chloe,
                 'scrum_master': user_ethan,
             }
         )
+        sprint2.start_date = sprint2.start_date or (today - datetime.timedelta(days=14))
+        sprint2.end_date = sprint2.end_date or (today - datetime.timedelta(days=1))
+        sprint2.product_owner = sprint2.product_owner or user_chloe
+        sprint2.scrum_master = sprint2.scrum_master or user_ethan
+        sprint2.save()
         sprint2.team_members.set([user_hiromu, user_siddharth, user_yaoxing])
 
         sprint3, _ = Sprint.objects.get_or_create(
             name='Sprint 3',
             defaults={
                 'status': 'active',
-                'goal': 'Sprint 1 Walking Skeleton',
+                'start_date': today,
+                'end_date': today + datetime.timedelta(days=13),
+                'goal': 'Sprint 2 Core Features & Testing',
                 'product_owner': user_chloe,
                 'scrum_master': user_siddharth,
             }
         )
+        sprint3.start_date = sprint3.start_date or today
+        sprint3.end_date = sprint3.end_date or (today + datetime.timedelta(days=13))
+        sprint3.product_owner = sprint3.product_owner or user_chloe
+        sprint3.scrum_master = sprint3.scrum_master or user_siddharth
+        sprint3.save()
         sprint3.team_members.set([user_hiromu, user_ethan, user_yaoxing])
 
         # 4. Check if tasks already exist to prevent wiping user data
