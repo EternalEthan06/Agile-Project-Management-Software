@@ -278,8 +278,6 @@ def edit_task(request, task_id):
         },
     )
 
-<<<<<<< HEAD
-
 @login_required
 def create_sprint(request):
     """
