@@ -3,7 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from .forms import SprintCreateForm, SprintEditForm, TaskCreateForm, TaskEditForm
 from django.db.models import Sum, Q, Case, When, Value, IntegerField
-from .models import Task, Tag, Sprint, SprintHistory, TaskHistory
+from .models import Task, Tag, Sprint, SprintHistory, TaskHistory, SprintBoardPreference
 
 
 @login_required
@@ -499,16 +499,43 @@ def sprint_detail(request, sprint_id):
 
 
 @login_required
-def sprint_board(request):
+def sprint_board(request, sprint_id=None):
     sprints = Sprint.objects.all().order_by('created_at')
-    active_sprint = sprints.filter(status='active').first() or sprints.first()
+    
+    if sprint_id:
+        current_sprint = get_object_or_404(Sprint, pk=sprint_id)
+    else:
+        current_sprint = sprints.filter(status='active').first() or sprints.first()
+    
+    sprint_tasks = []
+    not_started_tasks = []
+    in_progress_tasks = []
+    completed_tasks = []
+    
+    if current_sprint:
+        sprint_tasks = current_sprint.tasks.filter(is_deleted=False).select_related('assignee').prefetch_related('tags').order_by('-created_at')
+        not_started_tasks = sprint_tasks.filter(status='not_started')
+        in_progress_tasks = sprint_tasks.filter(status='in_progress')
+        completed_tasks = sprint_tasks.filter(status='completed')
+        
+    preference = None
+    if current_sprint:
+        preference = SprintBoardPreference.objects.filter(user=request.user, sprint=current_sprint).first()
+    view_mode = preference.view_mode if preference else 'kanban'
+    
     return render(
         request,
         "backlog/sprint_board.html",
         {
             "sprints": sprints,
-            "active_sprint": active_sprint,
+            "current_sprint": current_sprint,
+            "sprint_tasks": sprint_tasks,
+            "not_started_tasks": not_started_tasks,
+            "in_progress_tasks": in_progress_tasks,
+            "completed_tasks": completed_tasks,
+            "view_mode": view_mode,
         },
     )
+
 
 

@@ -1,9 +1,15 @@
 /**
- * AgileFlow Backlog Client Interactivity
+ * AgileFlow Backlog Client Interactivity (US15-18)
  * FIT2101 - Project Pulse
+ * Handles:
+ * - Sort dropdown auto-submit
+ * - List <-> Card view toggle
+ * - Drag & Drop backlog tasks into Active Sprint in the left sidebar (US-15)
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || getCookie('csrftoken');
+
     // 1. Sort Dropdown Auto Submit
     const sortDropdown = document.getElementById('sortSelect');
     const filterForm = document.getElementById('filterForm');
@@ -29,12 +35,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (labelCard) labelCard.classList.toggle('active', isCardView);
         };
 
-        // Restore the choice after sorting, filtering, or returning from a task.
         let savedView = 'list';
         try {
             savedView = sessionStorage.getItem(viewStorageKey) || 'list';
         } catch {
-            // The toggle still works when browser storage is unavailable.
+            // Storage unavailable
         }
         applyView(savedView === 'card');
 
@@ -43,8 +48,102 @@ document.addEventListener('DOMContentLoaded', () => {
             try {
                 sessionStorage.setItem(viewStorageKey, viewToggle.checked ? 'card' : 'list');
             } catch {
-                // Storage restrictions must not prevent switching views.
+                // Storage restrictions
             }
         });
+    }
+
+    // 3. Drag & Drop Backlog Tasks into Sprints (US-15)
+    let draggedTaskId = null;
+
+    document.querySelectorAll('.backlog-task-row, .task-card').forEach((taskEl) => {
+        taskEl.addEventListener('dragstart', (e) => {
+            draggedTaskId = taskEl.dataset.taskId;
+            taskEl.classList.add('is-dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', draggedTaskId);
+
+            // Highlight active sprint cards
+            document.querySelectorAll('.sprint-item-card[data-status="active"]').forEach((card) => {
+                card.classList.add('sprint-drop-active');
+            });
+        });
+
+        taskEl.addEventListener('dragend', () => {
+            taskEl.classList.remove('is-dragging');
+            document.querySelectorAll('.sprint-item-card').forEach((card) => {
+                card.classList.remove('sprint-drop-active', 'sprint-drop-hover');
+            });
+            draggedTaskId = null;
+        });
+    });
+
+    document.querySelectorAll('.sprint-item-card').forEach((sprintCard) => {
+        sprintCard.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            sprintCard.classList.add('sprint-drop-hover');
+        });
+
+        sprintCard.addEventListener('dragleave', (e) => {
+            if (!sprintCard.contains(e.relatedTarget)) {
+                sprintCard.classList.remove('sprint-drop-hover');
+            }
+        });
+
+        sprintCard.addEventListener('drop', (e) => {
+            e.preventDefault();
+            sprintCard.classList.remove('sprint-drop-hover', 'sprint-drop-active');
+
+            const taskId = draggedTaskId || e.dataTransfer.getData('text/plain');
+            const sprintId = sprintCard.dataset.sprintId;
+            const sprintStatus = sprintCard.dataset.status;
+
+            if (!taskId || !sprintId) return;
+
+            if (sprintStatus !== 'active') {
+                alert('Tasks can only be moved into an active Sprint. Only one active sprint is allowed at a time.');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('sprint_id', sprintId);
+
+            fetch(`/tasks/${taskId}/move/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                },
+                body: formData,
+            })
+                .then((res) => res.json())
+                .then((data) => {
+                    if (data.ok) {
+                        // Reload or dynamically update
+                        window.location.reload();
+                    } else {
+                        alert('Could not move task: ' + (data.errors?.sprint_id || 'Validation error'));
+                    }
+                })
+                .catch((err) => {
+                    console.error('Move task request failed:', err);
+                    alert('Network error moving task.');
+                });
+        });
+    });
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === name + '=') {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
     }
 });

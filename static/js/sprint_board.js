@@ -1,413 +1,177 @@
+/**
+ * AgileFlow Sprint Board Interactivity (US15-18)
+ * Handles:
+ * - Kanban drag-and-drop between columns (Not Started, Active, Completed)
+ * - List view task status menu dropdown updates
+ * - Kanban / List view toggle switch with saved preference
+ */
+
 document.addEventListener('DOMContentLoaded', () => {
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || getCookie('csrftoken');
 
-    /* =========================================
-       US-17: Kanban / List View Toggle
-       ========================================= */
-
+    /* =========================================================
+       1. View Toggle Switch (US-17: Kanban <-> List View)
+       ========================================================= */
     const viewToggle = document.getElementById('sprintViewToggle');
     const kanbanView = document.getElementById('kanbanView');
     const listView = document.getElementById('sprintListView');
 
     if (viewToggle && kanbanView && listView) {
-
-        const applyView = (isListView) => {
-            kanbanView.style.display = isListView ? 'none' : 'grid';
-            listView.style.display = isListView ? 'block' : 'none';
-        };
-
-        applyView(false);
-
         viewToggle.addEventListener('change', () => {
-            applyView(viewToggle.checked);
+            const isList = viewToggle.checked;
+            kanbanView.style.display = isList ? 'none' : 'grid';
+            listView.style.display = isList ? 'block' : 'none';
+
+            const sprintId = viewToggle.dataset.sprintId;
+            if (sprintId) {
+                const formData = new FormData();
+                formData.append('view_mode', isList ? 'list' : 'kanban');
+
+                fetch(`/sprints/${sprintId}/board/view/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': csrfToken,
+                    },
+                    body: formData,
+                }).catch((err) => console.error('Failed to save view preference:', err));
+            }
         });
     }
 
+    /* =========================================================
+       2. List View Status Selection Menu (US-16)
+       ========================================================= */
+    document.querySelectorAll('.task-status-option').forEach((button) => {
+        button.addEventListener('click', (e) => {
+            e.preventDefault();
+            const taskId = button.dataset.taskId;
+            const newStatus = button.dataset.newStatus;
 
-    /* =========================================
-       US-16: Manage Sprint Task Status
-       ========================================= */
-
-    const statusSelects =
-        document.querySelectorAll('.task-status-select');
-
-    statusSelects.forEach((select) => {
-
-        select.addEventListener('change', () => {
-
-            const newStatus = select.value;
-
-            const taskCard =
-                select.closest('.sprint-task-card');
-
-            if (!taskCard) {
-                return;
-            }
-
-            /*
-             * Update the status stored on the task card.
-             */
-            taskCard.dataset.status = newStatus;
-
-            /*
-             * Update the status text next to the story points.
-             */
-            const metaElements =
-                taskCard.querySelectorAll('.sprint-task-meta span');
-
-            if (metaElements.length >= 2) {
-                metaElements[1].textContent =
-                    formatStatus(newStatus);
-            }
-
-            /*
-             * Move the task card to the correct Kanban column.
-             */
-            moveTaskToStatusColumn(taskCard, newStatus);
-
-            /*
-             * Update the numbers shown in each column.
-             */
-            updateColumnCounts();
-
-            console.log(
-                `Task ${taskCard.dataset.taskId} status changed to ${newStatus}`
-            );
+            updateTaskStatus(taskId, newStatus, () => {
+                window.location.reload();
+            });
         });
     });
 
+    /* =========================================================
+       3. Kanban Drag and Drop (US-16)
+       ========================================================= */
+    let draggedCard = null;
 
-    /*
-     * Convert status values into readable text.
-     */
-    function formatStatus(status) {
+    // Attach drag events to all cards
+    document.querySelectorAll('.sticky-task-card').forEach((card) => {
+        card.addEventListener('dragstart', (e) => {
+            draggedCard = card;
+            card.classList.add('is-dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', card.dataset.taskId);
+        });
 
-        const statusNames = {
-            'not_started': 'Not Started',
-            'in_progress': 'In Progress',
-            'completed': 'Completed'
-        };
-
-        return statusNames[status] || status;
-    }
-
-
-    /*
-     * Move a task card to the correct Kanban column.
-     */
-    function moveTaskToStatusColumn(taskCard, status) {
-
-        const columnMap = {
-            'not_started': 'notStartedTasks',
-            'in_progress': 'inProgressTasks',
-            'completed': 'completedTasks'
-        };
-
-        const targetListId = columnMap[status];
-
-        if (!targetListId) {
-            return;
-        }
-
-        const targetList =
-            document.getElementById(targetListId);
-
-        if (!targetList) {
-            return;
-        }
-
-        targetList.appendChild(taskCard);
-    }
-
-
-    /*
-     * Update Kanban column counts.
-     */
-    function updateColumnCounts() {
-
-        const notStartedTasks =
-            document.querySelectorAll(
-                '#notStartedTasks .sprint-task-card'
-            ).length;
-
-        const inProgressTasks =
-            document.querySelectorAll(
-                '#inProgressTasks .sprint-task-card'
-            ).length;
-
-        const completedTasks =
-            document.querySelectorAll(
-                '#completedTasks .sprint-task-card'
-            ).length;
-
-        const notStartedCount =
-            document.getElementById('notStartedCount');
-
-        const inProgressCount =
-            document.getElementById('inProgressCount');
-
-        const completedCount =
-            document.getElementById('completedCount');
-
-        if (notStartedCount) {
-            notStartedCount.textContent = notStartedTasks;
-        }
-
-        if (inProgressCount) {
-            inProgressCount.textContent = inProgressTasks;
-        }
-
-        if (completedCount) {
-            completedCount.textContent = completedTasks;
-        }
-    }
-
-
-    /* =========================================
-       US-18: Manage Sprint Time Worked
-       ========================================= */
-
-    const timeInputs =
-        document.querySelectorAll('.time-worked-input');
-
-    timeInputs.forEach((input) => {
-
-        input.addEventListener('change', () => {
-
-            const taskCard =
-                input.closest('.sprint-task-card');
-
-            if (!taskCard) {
-                return;
-            }
-
-            const taskId =
-                taskCard.dataset.taskId;
-
-            const timeWorked =
-                input.value.trim();
-
-            /*
-             * Accept formats such as:
-             * 2h
-             * 30m
-             * 2h 30m
-             * 0h 0m
-             */
-            const timePattern =
-                /^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?$/i;
-
-            const match =
-                timeWorked.match(timePattern);
-
-            /*
-             * Reject empty or invalid input.
-             */
-            if (
-                !match ||
-                (!match[1] && !match[2])
-            ) {
-                alert(
-                    'Please enter time in a format such as 2h 30m.'
-                );
-
-                input.focus();
-                return;
-            }
-
-            const hours =
-                match[1] ? parseInt(match[1], 10) : 0;
-
-            const minutes =
-                match[2] ? parseInt(match[2], 10) : 0;
-
-            /*
-             * Minutes must be between 0 and 59.
-             */
-            if (minutes >= 60) {
-                alert(
-                    'Minutes must be between 0 and 59.'
-                );
-
-                input.focus();
-                return;
-            }
-
-            /*
-             * Use one consistent format.
-             */
-            const formattedTime =
-                `${hours}h ${minutes}m`;
-
-            input.value = formattedTime;
-
-            /*
-             * Update the same task in List View.
-             */
-            updateListViewTime(
-                taskId,
-                formattedTime
-            );
-
-            /*
-             * Frontend only for now.
-             * Backend integration will save this
-             * value to the database later.
-             */
-            console.log(
-                `Task ${taskId} time worked changed to ${formattedTime}`
-            );
+        card.addEventListener('dragend', () => {
+            card.classList.remove('is-dragging');
+            document.querySelectorAll('.kanban-column-box').forEach((col) => col.classList.remove('drag-over'));
+            draggedCard = null;
         });
     });
 
+    // Attach drop events to all 3 columns
+    document.querySelectorAll('.kanban-column-box').forEach((column) => {
+        column.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            column.classList.add('drag-over');
+        });
 
-    /*
-     * Update Time Worked in List View
-     * for the same task.
-     */
-    function updateListViewTime(taskId, formattedTime) {
-
-        const listRows =
-            document.querySelectorAll(
-                '#sprintListBody tr'
-            );
-
-        listRows.forEach((row) => {
-
-            const moveButton =
-                row.querySelector(
-                    '[data-action="list-move"]'
-                );
-
-            if (!moveButton) {
-                return;
+        column.addEventListener('dragleave', (e) => {
+            if (!column.contains(e.relatedTarget)) {
+                column.classList.remove('drag-over');
             }
+        });
 
-            if (moveButton.dataset.taskId === taskId) {
+        column.addEventListener('drop', (e) => {
+            e.preventDefault();
+            column.classList.remove('drag-over');
 
-                /*
-                 * Time Worked is the 7th column.
-                 */
-                const timeCell =
-                    row.children[6];
+            if (!draggedCard) return;
 
-                if (timeCell) {
-                    timeCell.textContent =
-                        formattedTime;
+            const taskId = draggedCard.dataset.taskId;
+            const targetStatus = column.dataset.status;
+            const currentStatus = draggedCard.dataset.status;
+
+            if (targetStatus === currentStatus) return;
+
+            const targetContainer = column.querySelector('.kanban-tasks-container');
+            const placeholder = targetContainer.querySelector('.empty-placeholder');
+            if (placeholder) placeholder.remove();
+
+            targetContainer.appendChild(draggedCard);
+            draggedCard.dataset.status = targetStatus;
+
+            // Update badge color inside card
+            const badge = draggedCard.querySelector('.sticky-task-meta .badge:nth-child(2)');
+            if (badge) {
+                if (targetStatus === 'completed') {
+                    badge.className = 'badge bg-success text-white rounded-pill px-2';
+                } else if (targetStatus === 'in_progress') {
+                    badge.className = 'badge bg-warning text-dark rounded-pill px-2';
+                } else {
+                    badge.className = 'badge bg-secondary text-white rounded-pill px-2';
                 }
             }
-        });
-    }
 
+            updateColumnCounts();
 
-    /* =========================================
-       US-15: Move Tasks
-       ========================================= */
-
-    const moveButtons =
-        document.querySelectorAll(
-            '[data-action="move"]'
-        );
-
-    moveButtons.forEach((button) => {
-
-        button.addEventListener('click', () => {
-
-            const taskCard =
-                button.closest('.sprint-task-card');
-
-            if (!taskCard) {
-                return;
-            }
-
-            const taskId =
-                taskCard.dataset.taskId;
-
-            const moveSelect =
-                taskCard.querySelector(
-                    '.sprint-move-select'
-                );
-
-            if (!moveSelect) {
-                return;
-            }
-
-            const destination =
-                moveSelect.value;
-
-            if (!destination) {
-                alert('Please select a destination first.');
-                return;
-            }
-
-            console.log(
-                `Task ${taskId} should move to ${destination}`
-            );
-
-            alert(
-                `Task ${taskId} will be moved to ${formatDestination(destination)}.`
-            );
+            // Send AJAX update
+            updateTaskStatus(taskId, targetStatus);
         });
     });
 
+    function updateTaskStatus(taskId, newStatus, callback) {
+        const formData = new FormData();
+        formData.append('status', newStatus);
 
-    /*
-     * Convert destination value into readable text.
-     */
-    function formatDestination(destination) {
-
-        const destinationNames = {
-            'backlog': 'Product Backlog',
-            'sprint1': 'Sprint 1',
-            'sprint2': 'Sprint 2',
-            'sprint3': 'Sprint 3'
-        };
-
-        return destinationNames[destination] || destination;
+        fetch(`/tasks/${taskId}/sprint-status/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+            },
+            body: formData,
+        })
+            .then((res) => res.json())
+            .then((data) => {
+                if (!data.ok) {
+                    alert('Could not update task status: ' + (data.errors?.task || data.errors?.status || 'Unknown error'));
+                    window.location.reload();
+                } else if (callback) {
+                    callback(data);
+                }
+            })
+            .catch((err) => {
+                console.error('Task status update failed:', err);
+                if (callback) callback();
+            });
     }
 
-
-    /* =========================================
-       US-15: Move button in List View
-       ========================================= */
-
-    const listMoveButtons =
-        document.querySelectorAll(
-            '[data-action="list-move"]'
-        );
-
-    listMoveButtons.forEach((button) => {
-
-        button.addEventListener('click', () => {
-
-            const taskId =
-                button.dataset.taskId;
-
-            alert(
-                `Move options for Task ${taskId} are ready for backend integration.`
-            );
-
-            console.log(
-                `List view: move task ${taskId}`
-            );
-        });
-    });
-
-
-    /* =========================================
-       Sprint Selector
-       ========================================= */
-
-    const sprintSelect =
-        document.getElementById('sprintSelect');
-
-    if (sprintSelect) {
-
-        sprintSelect.addEventListener('change', () => {
-
-            console.log(
-                `Selected sprint: ${sprintSelect.value}`
-            );
+    function updateColumnCounts() {
+        document.querySelectorAll('.kanban-column-box').forEach((col) => {
+            const count = col.querySelectorAll('.sticky-task-card').length;
+            const badge = col.querySelector('.column-count');
+            if (badge) badge.textContent = count;
         });
     }
 
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === name + '=') {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
 });

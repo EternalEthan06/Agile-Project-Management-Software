@@ -1809,3 +1809,260 @@ body.bg-light:has(.backlog-content)::after {
     color: var(--muted);
     white-space: nowrap;
 }
+
+/* =========================================================
+   Sprint Board Wireframe & Interactive Styling (US15-18)
+   ========================================================= */
+
+.sprint-board-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem;
+}
+
+.sprint-board-header-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.sprint-main-title {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 0.2rem;
+}
+
+.sprint-sub-title {
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 0.15rem;
+}
+
+.sprint-instruction-text {
+    font-size: 0.95rem;
+    color: #4b5563;
+    margin-bottom: 0;
+}
+
+/* View Toggle Switch (Wireframe Style) */
+.list-view-toggle-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: #ffffff;
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.04);
+}
+
+.list-view-toggle-label {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #1f2937;
+    margin-bottom: 0;
+}
+
+.form-switch .form-check-input.list-toggle-input {
+    width: 2.75rem;
+    height: 1.5rem;
+    cursor: pointer;
+}
+
+.form-switch .form-check-input.list-toggle-input:checked {
+    background-color: #22c55e;
+    border-color: #22c55e;
+}
+
+/* Kanban 3-Column Board (Wireframe Boxed Columns) */
+.kanban-columns-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-top: 1rem;
+}
+
+@media (max-width: 992px) {
+    .kanban-columns-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.kanban-column-box {
+    background: #ffffff;
+    border: 1.5px solid #374151;
+    border-radius: 8px;
+    padding: 1.25rem 1rem;
+    min-height: 520px;
+    display: flex;
+    flex-direction: column;
+    transition: all 0.2s ease;
+}
+
+.kanban-column-box.drag-over {
+    background-color: #f0fdf4;
+    border: 2px dashed #16a34a;
+    box-shadow: 0 0 15px rgba(34, 197, 94, 0.2);
+}
+
+.kanban-column-heading {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #111827;
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.kanban-tasks-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+/* Sticky Note Style Task Card (Wireframe Style) */
+.sticky-task-card {
+    background-color: #cbf78a;
+    border: 1px solid #a3e635;
+    border-radius: 6px;
+    padding: 1rem 1.1rem;
+    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.08);
+    cursor: grab;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    user-select: none;
+    position: relative;
+    text-decoration: none;
+    display: block;
+    color: #1f2937;
+}
+
+.sticky-task-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+    color: #111827;
+}
+
+.sticky-task-card.is-dragging {
+    opacity: 0.45;
+    transform: scale(0.98);
+}
+
+.sticky-task-title {
+    font-weight: 700;
+    font-size: 1rem;
+    color: #111827;
+    margin-bottom: 0.35rem;
+}
+
+.sticky-task-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+    color: #374151;
+    margin-top: 0.5rem;
+}
+
+/* List View (Wireframe Styled List) */
+.sprint-list-view-container {
+    background: #ffffff;
+    border: 1.5px solid #d1d5db;
+    border-radius: 8px;
+    padding: 1.5rem;
+    margin-top: 1rem;
+}
+
+.sprint-list-header-row {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 1.05rem;
+    color: #111827;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid #e5e7eb;
+    margin-bottom: 1rem;
+}
+
+.sprint-list-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.9rem 1.25rem;
+    border: 1.5px solid #374151;
+    border-radius: 8px;
+    margin-bottom: 0.85rem;
+    background: #ffffff;
+    transition: background-color 0.15s ease;
+}
+
+.sprint-list-item-row:hover {
+    background-color: #f9fafb;
+}
+
+.sprint-list-item-title {
+    font-weight: 700;
+    font-size: 1rem;
+    color: #111827;
+    text-decoration: none;
+}
+
+.sprint-list-item-title:hover {
+    color: #2563eb;
+}
+
+/* Pill Status Dropdowns (Wireframe Style) */
+.status-pill-btn {
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 0.4rem 1rem;
+    border-radius: 9999px;
+    border: 1.5px solid transparent;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.status-pill-not-started {
+    background-color: #cbd5e1;
+    color: #1e293b;
+    border-color: #94a3b8;
+}
+
+.status-pill-active {
+    background-color: #f59e0b;
+    color: #ffffff;
+    border-color: #d97706;
+}
+
+.status-pill-completed {
+    background-color: #22c55e;
+    color: #ffffff;
+    border-color: #16a34a;
+}
+
+/* Backlog to Sprint Dragging */
+.task-card-item[draggable="true"] {
+    cursor: grab;
+}
+
+.sprint-item-card.sprint-drop-active {
+    border: 2px dashed #f59e0b;
+    background: #fffbeb;
+}
+
+.sprint-item-card.sprint-drop-hover {
+    border: 2px solid #22c55e;
+    background: #f0fdf4;
+    transform: scale(1.02);
+}
