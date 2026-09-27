@@ -40,7 +40,7 @@
 
             {% if user.is_staff or user.is_superuser %}
             <a href="{% url 'backlog:create_sprint' %}" class="btn btn-add-sprint d-block text-center text-decoration-none mb-3">
-                Add new sprint
+                Create new sprint
             </a>
             {% endif %}
 
@@ -255,62 +255,14 @@
                     {% endfor %}
                 </div>
             </div>
-
             <!-- ========================================================= -->
-            <!-- BOTTOM ACTION BAR: Create New Task      -->
+            <!-- BOTTOM ACTION BAR: Create New Task                        -->
             <!-- ========================================================= -->
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mt-4 pt-2">
+            <div class="mt-4 pt-2">
                 <a class="btn btn-create-task shadow-sm"
-                    href="{% url 'backlog:create_task' %}">
-                        Create new task
+                   href="{% url 'backlog:create_task' %}">
+                    Create new task
                 </a>
-
-                {% if user.is_staff or user.is_superuser %}
-                <a class="btn btn-create-task shadow-sm"
-                   href="{% url 'backlog:create_sprint' %}">
-                    Create new sprint
-                </a>
-                {% endif %}
-
-                {% if accessible_sprints %}
-                <div class="dropdown">
-                    <button class="btn btn-outline-primary dropdown-toggle"
-                            type="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false">
-                        View sprint
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        {% for sprint in accessible_sprints %}
-                        <li>
-                            <a class="dropdown-item"
-                               href="{% url 'backlog:sprint_detail' sprint.id %}">
-                                {{ sprint.name }}
-                            </a>
-                        </li>
-                        {% endfor %}
-                    </ul>
-                </div>
-
-                <div class="dropdown">
-                    <button class="btn btn-outline-primary dropdown-toggle"
-                            type="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false">
-                        Edit sprint
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        {% for sprint in accessible_sprints %}
-                        <li>
-                            <a class="dropdown-item"
-                               href="{% url 'backlog:edit_sprint' sprint.id %}">
-                                {{ sprint.name }}
-                            </a>
-                        </li>
-                        {% endfor %}
-                    </ul>
-                </div>
-                {% endif %}
             </div>
 
         </section>
