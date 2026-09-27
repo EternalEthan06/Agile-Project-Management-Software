@@ -1,5 +1,6 @@
 from django.urls import path
 
+from . import sprint_views
 from . import views
 
 
@@ -15,4 +16,17 @@ urlpatterns = [
     path("sprints/new/", views.create_sprint, name="create_sprint"),
     path("sprints/<int:sprint_id>/", views.sprint_detail, name="sprint_detail"),
     path("sprints/<int:sprint_id>/edit/", views.edit_sprint, name="edit_sprint"),
-]
+
+    # US-15
+    path("tasks/<int:task_id>/move/", sprint_views.move_task_endpoint, name="move_task"),
+
+    # US-16
+    path("tasks/<int:task_id>/sprint-status/", sprint_views.sprint_task_status_endpoint, name="sprint_task_status"),
+
+    # US-17
+    path("sprints/<int:sprint_id>/board/data/", sprint_views.sprint_board_data, name="sprint_board_data"),
+    path("sprints/<int:sprint_id>/board/view/", sprint_views.sprint_board_view_endpoint, name="sprint_board_view"),
+
+    # US-18
+    path("sprints/<int:sprint_id>/status/", sprint_views.sprint_status_endpoint, name="sprint_status"),
+]

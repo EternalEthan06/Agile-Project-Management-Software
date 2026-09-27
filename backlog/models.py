@@ -1,7 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
-
+from django.db.models import Q
 
 class Tag(models.Model):
     name = models.CharField(max_length=50, unique=True)
@@ -51,6 +51,13 @@ class Sprint(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['status'],
+                condition=Q(status='active'),
+                name='backlog_single_active_sprint',
+            ),
+        ]
 
     def __str__(self):
         return self.name
@@ -216,3 +223,42 @@ class TaskHistory(models.Model):
 
     def __str__(self):
         return f"{self.timestamp:%Y-%m-%d %H:%M} — {self.description}"
+
+class SprintBoardPreference(models.Model):
+    """Stores each user's preferred layout for an individual Sprint board."""
+
+    VIEW_KANBAN = "kanban"
+    VIEW_LIST = "list"
+
+    VIEW_CHOICES = [
+        (VIEW_KANBAN, "Kanban"),
+        (VIEW_LIST, "List"),
+    ]
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="sprint_board_preferences",
+    )
+    sprint = models.ForeignKey(
+        Sprint,
+        on_delete=models.CASCADE,
+        related_name="board_preferences",
+    )
+    view_mode = models.CharField(
+        max_length=10,
+        choices=VIEW_CHOICES,
+        default=VIEW_KANBAN,
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "sprint"],
+                name="backlog_unique_user_sprint_view",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} - {self.sprint} - {self.view_mode}"
