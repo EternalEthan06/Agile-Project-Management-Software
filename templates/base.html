@@ -41,24 +41,6 @@
             <!-- Navigation actions -->
             <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
                 {% if user.is_authenticated %}
-                <a href="{% url 'backlog:product_backlog' %}"
-                   class="btn btn-outline-primary d-inline-flex align-items-center gap-2">
-                    <i class="bi bi-list-task"></i>
-                    Backlog
-                </a>
-
-                <a href="{% url 'backlog:sprint_board' %}"
-                   class="btn btn-outline-primary d-inline-flex align-items-center gap-2">
-                    <i class="bi bi-kanban"></i>
-                    Sprint Board
-                </a>
-
-                <a href="{% url 'backlog:sprint_list' %}"
-                   class="btn btn-outline-primary d-none d-sm-inline-flex align-items-center gap-2">
-                    <i class="bi bi-clock-history"></i>
-                    Sprints
-                </a>
-
                 <a href="{% url 'accounts:user_accounts' %}"
                    class="btn btn-outline-primary d-none d-md-inline-flex align-items-center gap-2">
                     <i class="bi bi-people"></i>

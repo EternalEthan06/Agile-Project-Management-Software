@@ -7,6 +7,12 @@
 <div class="sprint-board-container">
     {% csrf_token %}
 
+    <div class="mb-3">
+        <a href="{% url 'backlog:product_backlog' %}" class="back-link d-inline-block">
+            ← Back to Product Backlog
+        </a>
+    </div>
+
     <!-- Top Sprint Selection & Controls -->
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
         <div class="d-flex align-items-center gap-2">

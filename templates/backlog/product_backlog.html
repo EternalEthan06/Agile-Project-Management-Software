@@ -16,7 +16,7 @@
             <div class="sprint-list-container mb-3" id="sprintsSidebarList">
                 {% for sprint in sprints %}
                 <div class="sprint-item-card" data-sprint-id="{{ sprint.id }}" data-status="{{ sprint.status }}">
-                    <a href="{% url 'backlog:sprint_detail' sprint.id %}" class="sprint-name text-decoration-none">
+                    <a href="{% url 'backlog:sprint_board_detail' sprint.id %}" class="sprint-name text-decoration-none">
                         {{ sprint.name }}
                     </a>
                     {% if sprint.status == 'completed' %}
