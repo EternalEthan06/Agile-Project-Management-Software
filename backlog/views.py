@@ -500,5 +500,15 @@ def sprint_detail(request, sprint_id):
 
 @login_required
 def sprint_board(request):
-    return render(request, "backlog/sprint_board.html")
+    sprints = Sprint.objects.all().order_by('created_at')
+    active_sprint = sprints.filter(status='active').first() or sprints.first()
+    return render(
+        request,
+        "backlog/sprint_board.html",
+        {
+            "sprints": sprints,
+            "active_sprint": active_sprint,
+        },
+    )
+
 

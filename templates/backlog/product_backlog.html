@@ -6,7 +6,51 @@
 {% block content %}
 <div class="container-fluid px-4">
     <div class="backlog-layout">
-        
+        <!-- ========================================================= -->
+        <!-- LEFT SIDEBAR: Sprints Panel                               -->
+        <!-- ========================================================= -->
+        <aside class="sprints-sidebar">
+            <h2 class="sidebar-title">Sprints</h2>
+            <p class="sidebar-subtitle">Click to show more</p>
+
+            <div class="sprint-list-container mb-3" id="sprintsSidebarList">
+                {% for sprint in sprints %}
+                <div class="sprint-item-card" data-sprint-id="{{ sprint.id }}" data-status="{{ sprint.status }}">
+                    <a href="{% url 'backlog:sprint_detail' sprint.id %}" class="sprint-name text-decoration-none">
+                        {{ sprint.name }}
+                    </a>
+                    {% if sprint.status == 'completed' %}
+                        <span class="badge-sprint-completed">
+                            Completed <i class="bi bi-chevron-down"></i>
+                        </span>
+                    {% elif sprint.status == 'active' or sprint.status == 'in_progress' %}
+                        <span class="badge-sprint-active">
+                            Active <i class="bi bi-chevron-down"></i>
+                        </span>
+                    {% else %}
+                        <span class="badge-sprint-planning">
+                            Planning
+                        </span>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <p class="text-muted fs-7">No sprints yet.</p>
+                {% endfor %}
+            </div>
+
+            {% if user.is_staff or user.is_superuser %}
+            <a href="{% url 'backlog:create_sprint' %}" class="btn btn-add-sprint d-block text-center text-decoration-none mb-3">
+                Add new sprint
+            </a>
+            {% endif %}
+
+            <!-- Sticky Note Constraint -->
+            <div class="sticky-note">
+                <div class="fw-semibold mb-1">• Can only have one active sprint at a time</div>
+                <small class="text-muted">Ethan Tiang</small>
+            </div>
+        </aside>
+
         <!-- ========================================================= -->
         <!-- MAIN WORKSPACE: Product Backlog View (List View)          -->
         <!-- ========================================================= -->
