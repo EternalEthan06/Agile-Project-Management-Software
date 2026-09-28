@@ -47,7 +47,10 @@ def reset_password_ui(request):
             )
             return redirect("accounts:login")
     else:
-        form = ResetPasswordForm()
+        initial_data = {}
+        if request.user.is_authenticated and request.user.email:
+            initial_data["email"] = request.user.email
+        form = ResetPasswordForm(initial=initial_data)
 
     return render(request, "accounts/reset_password.html", {"form": form})
 
