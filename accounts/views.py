@@ -40,12 +40,15 @@ def reset_password_ui(request):
     if request.method == "POST":
         form = ResetPasswordForm(request.POST)
         if form.is_valid():
-            form.save()
-            messages.success(
-                request,
-                "Your password has been successfully reset. Please log in with your new password.",
-            )
-            return redirect("accounts:login")
+            if request.user.is_authenticated and form.user != request.user:
+                form.add_error("email", "You can only reset your own password while logged in.")
+            else:
+                form.save()
+                messages.success(
+                    request,
+                    "Your password has been successfully reset. Please log in with your new password.",
+                )
+                return redirect("accounts:login")
     else:
         initial_data = {}
         if request.user.is_authenticated and request.user.email:
