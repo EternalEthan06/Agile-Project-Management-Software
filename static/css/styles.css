@@ -114,10 +114,9 @@ h1, h2, h3, h4, .brand-title {
     color: #1f2937;
 }
 
-/* Sprint Badges */
-.badge-sprint-completed {
-    background-color: #22c55e;
-    color: #ffffff;
+/* Sprint Badges & Dropdown */
+.sprint-status-btn {
+    border: none;
     font-weight: 600;
     font-size: 0.8rem;
     padding: 0.35rem 0.75rem;
@@ -125,27 +124,58 @@ h1, h2, h3, h4, .brand-title {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
+    cursor: pointer;
+    box-shadow: none !important;
+}
+
+.badge-sprint-completed {
+    background-color: #22c55e !important;
+    color: #ffffff !important;
+}
+.badge-sprint-completed:hover,
+.badge-sprint-completed:focus {
+    background-color: #16a34a !important;
+    color: #ffffff !important;
 }
 
 .badge-sprint-active {
-    background-color: #f59e0b;
-    color: #ffffff;
-    font-weight: 600;
-    font-size: 0.8rem;
-    padding: 0.35rem 0.75rem;
-    border-radius: 6px;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
+    background-color: #f59e0b !important;
+    color: #ffffff !important;
+}
+.badge-sprint-active:hover,
+.badge-sprint-active:focus {
+    background-color: #d97706 !important;
+    color: #ffffff !important;
 }
 
 .badge-sprint-planning {
-    background-color: #6b7280;
-    color: #ffffff;
-    font-weight: 600;
-    font-size: 0.8rem;
-    padding: 0.35rem 0.75rem;
-    border-radius: 6px;
+    background-color: #64748b !important;
+    color: #ffffff !important;
+}
+.badge-sprint-planning:hover,
+.badge-sprint-planning:focus {
+    background-color: #475569 !important;
+    color: #ffffff !important;
+}
+
+.sprint-status-dropdown .dropdown-menu {
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    padding: 0.35rem;
+    min-width: 140px;
+}
+
+.sprint-status-dropdown .dropdown-item {
+    font-size: 0.82rem;
+    font-weight: 500;
+    padding: 0.4rem 0.75rem;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+}
+
+.sprint-status-dropdown .dropdown-item:hover {
+    background-color: #f1f5f9;
 }
 
 .btn-add-sprint {

@@ -132,6 +132,50 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
+    // 4. Sprint Status Dropdown Handler (US-18)
+    document.querySelectorAll('.sprint-status-option').forEach((optionBtn) => {
+        optionBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const sprintId = optionBtn.dataset.sprintId;
+            const newStatus = optionBtn.dataset.status;
+            const sprintCard = optionBtn.closest('.sprint-item-card');
+            const dropdownBtn = sprintCard?.querySelector('.sprint-status-btn');
+
+            if (!sprintId || !newStatus || !dropdownBtn) return;
+
+            const currentStatus = sprintCard.dataset.status;
+            if (currentStatus === newStatus) return;
+
+            const formData = new FormData();
+            formData.append('status', newStatus);
+
+            fetch(`/sprints/${sprintId}/status/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                },
+                body: formData,
+            })
+                .then(async (res) => {
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) {
+                        const errorMsg = data.errors?.status?.[0] || data.errors?.non_field_errors?.[0] || 'Unable to update sprint status.';
+                        alert(errorMsg);
+                        return;
+                    }
+
+                    // Reload page so sprint list and active sprint constraints update cleanly
+                    window.location.reload();
+                })
+                .catch((err) => {
+                    console.error('Sprint status update error:', err);
+                    alert('Network error updating sprint status.');
+                });
+        });
+    });
+
     function getCookie(name) {
         let cookieValue = null;
         if (document.cookie && document.cookie !== '') {

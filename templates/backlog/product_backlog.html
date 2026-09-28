@@ -19,19 +19,22 @@
                     <a href="{% url 'backlog:sprint_board_detail' sprint.id %}" class="sprint-name text-decoration-none">
                         {{ sprint.name }}
                     </a>
-                    {% if sprint.status == 'completed' %}
-                        <span class="badge-sprint-completed">
-                            Completed <i class="bi bi-chevron-down"></i>
-                        </span>
-                    {% elif sprint.status == 'active' or sprint.status == 'in_progress' %}
-                        <span class="badge-sprint-active">
-                            Active <i class="bi bi-chevron-down"></i>
-                        </span>
-                    {% else %}
-                        <span class="badge-sprint-planning">
-                            Planning
-                        </span>
-                    {% endif %}
+                    <div class="dropdown sprint-status-dropdown">
+                        <button class="btn sprint-status-btn dropdown-toggle {% if sprint.status == 'completed' %}badge-sprint-completed{% elif sprint.status == 'active' or sprint.status == 'in_progress' %}badge-sprint-active{% else %}badge-sprint-planning{% endif %}" 
+                                type="button" 
+                                id="sprintStatusDropdown{{ sprint.id }}" 
+                                data-bs-toggle="dropdown" 
+                                aria-expanded="false">
+                            {% if sprint.status == 'completed' %}Completed
+                            {% elif sprint.status == 'active' or sprint.status == 'in_progress' %}Active
+                            {% else %}Planning{% endif %}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="sprintStatusDropdown{{ sprint.id }}">
+                            <li><button class="dropdown-item sprint-status-option" type="button" data-sprint-id="{{ sprint.id }}" data-status="planning"><span class="badge bg-secondary me-2">&bull;</span>Planning</button></li>
+                            <li><button class="dropdown-item sprint-status-option" type="button" data-sprint-id="{{ sprint.id }}" data-status="active"><span class="badge bg-warning text-dark me-2">&bull;</span>Active</button></li>
+                            <li><button class="dropdown-item sprint-status-option" type="button" data-sprint-id="{{ sprint.id }}" data-status="completed"><span class="badge bg-success me-2">&bull;</span>Completed</button></li>
+                        </ul>
+                    </div>
                 </div>
                 {% empty %}
                 <p class="text-muted fs-7">No sprints yet.</p>
