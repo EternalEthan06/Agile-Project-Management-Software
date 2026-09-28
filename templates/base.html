@@ -41,11 +41,13 @@
             <!-- Navigation actions -->
             <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
                 {% if user.is_authenticated %}
+                {% if user.is_staff or user.is_superuser %}
                 <a href="{% url 'accounts:user_accounts' %}"
                    class="btn btn-outline-primary d-none d-md-inline-flex align-items-center gap-2">
                     <i class="bi bi-people"></i>
                     Accounts
                 </a>
+                {% endif %}
 
                 <a href="{% url 'accounts:reset_password' %}"
                    class="btn btn-outline-primary d-none d-lg-inline-flex align-items-center gap-2">
