@@ -563,5 +563,39 @@ def sprint_board(request, sprint_id=None):
         },
     )
 
-
-
+@login_required
+def assign_sprint_role(request, sprint_id, role):
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    if request.method == "POST":
+        sprint = get_object_or_404(Sprint, pk=sprint_id)
+        user_id = request.POST.get('user_id')
+        if not user_id:
+            messages.error(request, "Please select a user.")
+            return redirect('backlog:product_backlog')
+        selected_user = get_object_or_404(User, pk=user_id)
+        if role == 'scrum_master':
+            if sprint.product_owner == selected_user:
+                messages.error(request, "You cannot be both the Scrum Master and Product Owner.")
+            else:
+                sprint.scrum_master = selected_user
+                sprint.save(update_fields=['scrum_master', 'updated_at'])
+                SprintHistory.objects.create(
+                    sprint=sprint,
+                    changed_by=request.user,
+                    description=f"{request.user.get_full_name() or request.user.username} assigned {selected_user.get_full_name() or selected_user.username} as Scrum Master"
+                )
+                messages.success(request, f"{selected_user.get_full_name() or selected_user.username} is now the Scrum Master.")
+        elif role == 'product_owner':
+            if sprint.scrum_master == selected_user:
+                messages.error(request, "You cannot be both the Scrum Master and Product Owner.")
+            else:
+                sprint.product_owner = selected_user
+                sprint.save(update_fields=['product_owner', 'updated_at'])
+                SprintHistory.objects.create(
+                    sprint=sprint,
+                    changed_by=request.user,
+                    description=f"{request.user.get_full_name() or request.user.username} assigned {selected_user.get_full_name() or selected_user.username} as Product Owner"
+                )
+                messages.success(request, f"{selected_user.get_full_name() or selected_user.username} is now the Product Owner.")
+        return redirect('backlog:product_backlog')

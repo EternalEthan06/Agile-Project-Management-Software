@@ -19,6 +19,7 @@ urlpatterns = [
     path("sprints/new/", views.create_sprint, name="create_sprint"),
     path("sprints/<int:sprint_id>/", views.sprint_detail, name="sprint_detail"),
     path("sprints/<int:sprint_id>/edit/", views.edit_sprint, name="edit_sprint"),
+    path("sprints/<int:sprint_id>/assign/<str:role>/", views.assign_sprint_role, name="assign_sprint_role"),
 
     # US-15
     path("tasks/<int:task_id>/move/", sprint_views.move_task_endpoint, name="move_task"),

@@ -108,8 +108,6 @@ class SprintEditForm(forms.ModelForm):
             "name",
             "start_date",
             "end_date",
-            "product_owner",
-            "scrum_master",
             "team_members",
             "goal",
             "status",
@@ -133,12 +131,7 @@ class SprintEditForm(forms.ModelForm):
                     "type": "date",
                 }
             ),
-            "product_owner": forms.Select(
-                attrs={"class": "form-select"}
-            ),
-            "scrum_master": forms.Select(
-                attrs={"class": "form-select"}
-            ),
+
             "team_members": forms.CheckboxSelectMultiple(),
             "goal": forms.Textarea(
                 attrs={
@@ -158,21 +151,11 @@ class SprintEditForm(forms.ModelForm):
         self.fields["name"].required = True
         self.fields["start_date"].required = True
         self.fields["end_date"].required = True
-        self.fields["product_owner"].required = True
-        self.fields["scrum_master"].required = True
 
         User = get_user_model()
         user_queryset = User.objects.all().order_by("first_name", "last_name", "username")
-        self.fields["product_owner"].queryset = user_queryset
-        self.fields["scrum_master"].queryset = user_queryset
         self.fields["team_members"].queryset = user_queryset
 
-        self.fields["product_owner"].label_from_instance = (
-            lambda obj: obj.get_full_name() or obj.username
-        )
-        self.fields["scrum_master"].label_from_instance = (
-            lambda obj: obj.get_full_name() or obj.username
-        )
         self.fields["team_members"].label_from_instance = (
             lambda obj: obj.get_full_name() or obj.username
         )
@@ -187,8 +170,6 @@ class SprintEditForm(forms.ModelForm):
         cleaned_data = super().clean()
         start_date = cleaned_data.get("start_date")
         end_date = cleaned_data.get("end_date")
-        product_owner = cleaned_data.get("product_owner")
-        scrum_master = cleaned_data.get("scrum_master")
 
         # Validate start date and end date
         if start_date and end_date:
@@ -197,13 +178,6 @@ class SprintEditForm(forms.ModelForm):
                     "end_date",
                     "End date cannot be earlier than start date."
                 )
-
-        # AC: Product Owner and Scrum Master cannot become the same person
-        if product_owner and scrum_master and product_owner == scrum_master:
-            self.add_error(
-                "scrum_master",
-                "Product Owner and Scrum Master cannot be the same person."
-            )
 
         return cleaned_data
 
