@@ -42,11 +42,11 @@ def move_task(*, task_id, sprint_id, changed_by):
                 }
             ) from error
 
-        if target_sprint.status == 'completed':
+        if target_sprint.status != 'active':
             raise ValidationError(
                 {
                     'sprint_id': (
-                        'Tasks cannot be moved into a completed Sprint.'
+                        'Tasks can only be moved into an active Sprint.'
                     )
                 }
             )
