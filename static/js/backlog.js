@@ -23,15 +23,15 @@ document.addEventListener('DOMContentLoaded', () => {
     // 2. View Toggle Switch (List <-> Card)
     const viewToggle = document.getElementById('viewToggle');
     const labelCard = document.getElementById('viewLabelCard');
-    const listViewContainer = document.getElementById('listViewContainer');
-    const cardViewContainer = document.getElementById('cardViewContainer');
+    const listViewContainers = document.querySelectorAll('.list-view-container');
+    const cardViewContainers = document.querySelectorAll('.card-view-container');
 
-    if (viewToggle && listViewContainer && cardViewContainer) {
+    if (viewToggle) {
         const viewStorageKey = 'agileflow.backlog.view';
         const applyView = (isCardView) => {
             viewToggle.checked = isCardView;
-            listViewContainer.style.display = isCardView ? 'none' : 'block';
-            cardViewContainer.style.display = isCardView ? 'block' : 'none';
+            listViewContainers.forEach(container => container.style.display = isCardView ? 'none' : 'block');
+            cardViewContainers.forEach(container => container.style.display = isCardView ? 'block' : 'none');
             if (labelCard) labelCard.classList.toggle('active', isCardView);
         };
 

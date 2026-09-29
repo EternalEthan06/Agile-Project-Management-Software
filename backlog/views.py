@@ -91,8 +91,14 @@ def product_backlog(request):
 
     all_tags = Tag.objects.all()
 
+    product_tasks = [t for t in tasks if t.sprint_id is None]
+    
+    for sprint in sprints:
+        sprint.filtered_tasks = [t for t in tasks if t.sprint_id == sprint.id]
+
     context = {
         'tasks': tasks,
+        'product_tasks': product_tasks,
         'sprints': sprints,
         'accessible_sprints': accessible_sprints,
         'all_tags': all_tags,
@@ -277,6 +283,28 @@ def edit_task(request, task_id):
             "task": task,
         },
     )
+
+@login_required
+def update_task_status(request, task_id):
+    """
+    US: Update Task Status from backlog list view.
+    """
+    if request.method == "POST":
+        task = get_object_or_404(Task, pk=task_id, is_deleted=False)
+        new_status = request.POST.get('status')
+        if new_status in dict(Task.STATUS_CHOICES):
+            task.status = new_status
+            task.save(update_fields=['status', 'updated_at'])
+            
+            TaskHistory.objects.create(
+                task=task,
+                changed_by=request.user,
+                description=f"{request.user.get_full_name() or request.user.username} updated status to '{task.get_status_display()}'"
+            )
+            
+            messages.success(request, f'Status of "{task.title}" updated to {task.get_status_display()}.')
+            
+    return redirect('backlog:product_backlog')
 
 @login_required
 def create_sprint(request):
