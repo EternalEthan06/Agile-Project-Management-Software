@@ -21,8 +21,8 @@
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm fs-7">
                     {% if user.is_staff or user.is_superuser %}
-                        <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' sprint.id %}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
-                        <li><a class="dropdown-item py-2" href="#"><i class="bi bi-kanban me-2 text-muted"></i>View Sprint Board</a></li>
+                        <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
+                        <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Sprint Board</a></li>
                     {% else %}
                         <li>
                             <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#scrumMasterModal{{ sprint.id }}">
@@ -34,7 +34,7 @@
                                 <i class="bi bi-person-check me-2 text-muted"></i>Select Product Owner
                             </button>
                         </li>
-                        <li><a class="dropdown-item py-2" href="#"><i class="bi bi-kanban me-2 text-muted"></i>View Sprint Board</a></li>
+                        <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Sprint Board</a></li>
                     {% endif %}
                 </ul>
             </div>

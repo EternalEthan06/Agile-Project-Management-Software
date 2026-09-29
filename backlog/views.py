@@ -372,6 +372,8 @@ def edit_sprint(request, sprint_id):
         )
         return redirect("backlog:product_backlog")
 
+    next_url = request.GET.get('next') or request.POST.get('next')
+
     if request.method == "POST":
         form = SprintEditForm(request.POST, instance=sprint)
         if form.is_valid():
@@ -414,6 +416,8 @@ def edit_sprint(request, sprint_id):
                 request,
                 f'Sprint "{sprint.name}" was updated successfully.',
             )
+            if next_url and next_url.startswith('/'):
+                return redirect(next_url)
             return redirect("backlog:product_backlog")
     else:
         form = SprintEditForm(instance=sprint)
@@ -424,6 +428,7 @@ def edit_sprint(request, sprint_id):
         {
             "form": form,
             "sprint": sprint,
+            "next_url": next_url,
         },
     )
 

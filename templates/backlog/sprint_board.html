@@ -39,7 +39,7 @@
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm fs-7">
                     {% if user.is_staff or user.is_superuser %}
-                        <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' current_sprint.id %}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
+                        <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' current_sprint.id %}?next={{ request.path|urlencode }}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
                         <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_detail' current_sprint.id %}"><i class="bi bi-info-circle me-2 text-muted"></i>Sprint Details</a></li>
                     {% else %}
                         <li>
@@ -124,17 +124,7 @@
             </p>
         </div>
 
-        <!-- Wireframe List View Toggle Switch -->
-        <div class="list-view-toggle-wrapper">
-            <span class="list-view-toggle-label">List View</span>
-            <div class="form-check form-switch mb-0">
-                <input class="form-check-input list-toggle-input"
-                       type="checkbox"
-                       id="sprintViewToggle"
-                       {% if view_mode == 'list' %}checked{% endif %}
-                       data-sprint-id="{{ current_sprint.id|default:'' }}">
-            </div>
-        </div>
+
     </div>
 
     {% if not current_sprint %}
@@ -153,7 +143,7 @@
     <!-- ========================================================= -->
     <!-- 1. KANBAN BOARD VIEW (3 Wireframe Columns: Not Started, Active, Completed) -->
     <!-- ========================================================= -->
-    <div id="kanbanView" class="kanban-columns-grid" {% if view_mode == 'list' %}style="display: none;"{% endif %}>
+    <div id="kanbanView" class="kanban-columns-grid">
         
         <!-- Column 1: Not Started -->
         <div class="kanban-column-box" data-status="not_started" id="column-not-started">
@@ -266,80 +256,6 @@
     </div>
 
 
-    <!-- ========================================================= -->
-    <!-- 2. LIST VIEW (Matching Wireframe List with Status Menu)   -->
-    <!-- ========================================================= -->
-    <div id="sprintListView" class="sprint-list-view-container" {% if view_mode != 'list' %}style="display: none;"{% endif %}>
-        <div class="sprint-list-header-row">
-            <div style="flex: 2;">Tasks</div>
-            <div style="flex: 3;">Description</div>
-            <div style="flex: 1.5; text-align: right;">Task Status Selection Menu</div>
-        </div>
-
-        <div class="sprint-list-body" id="sprintListBody">
-            {% for task in sprint_tasks %}
-            <div class="sprint-list-item-row" data-task-id="{{ task.id }}" data-status="{{ task.status }}">
-                <div style="flex: 2;">
-                    <a href="{% url 'backlog:task_detail' task.id %}" class="sprint-list-item-title">
-                        {{ task.title }}
-                    </a>
-                    <div class="text-muted fs-8 mt-1">
-                        <span class="badge bg-dark text-white">{{ task.story_points }} pts</span>
-                        <span class="text-capitalize ms-1 text-muted">{{ task.item_type }}</span>
-                    </div>
-                </div>
-
-                <div style="flex: 3;" class="text-muted fs-7 pe-3">
-                    {{ task.description|default:"No description provided."|truncatechars:120 }}
-                </div>
-
-                <div style="flex: 1.5; text-align: right;">
-                    <div class="dropdown d-inline-block">
-                        <button class="status-pill-btn dropdown-toggle {% if task.status == 'completed' %}status-pill-completed{% elif task.status == 'in_progress' %}status-pill-active{% else %}status-pill-not-started{% endif %}"
-                                type="button"
-                                data-bs-toggle="dropdown"
-                                aria-expanded="false"
-                                id="statusBtn_{{ task.id }}">
-                            <span class="status-label">
-                                {% if task.status == 'completed' %}Completed{% elif task.status == 'in_progress' %}Active{% else %}Not Started{% endif %}
-                            </span>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                            <li>
-                                <button class="dropdown-item d-flex align-items-center gap-2 task-status-option"
-                                        type="button"
-                                        data-task-id="{{ task.id }}"
-                                        data-new-status="not_started">
-                                    <span class="badge bg-secondary">Not Started</span>
-                                </button>
-                            </li>
-                            <li>
-                                <button class="dropdown-item d-flex align-items-center gap-2 task-status-option"
-                                        type="button"
-                                        data-task-id="{{ task.id }}"
-                                        data-new-status="in_progress">
-                                    <span class="badge bg-warning text-dark">Active</span>
-                                </button>
-                            </li>
-                            <li>
-                                <button class="dropdown-item d-flex align-items-center gap-2 task-status-option"
-                                        type="button"
-                                        data-task-id="{{ task.id }}"
-                                        data-new-status="completed">
-                                    <span class="badge bg-success">Completed</span>
-                                </button>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-            {% empty %}
-            <div class="text-center text-muted p-5">
-                <p>No tasks assigned to this sprint.</p>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
 
     {% endif %}
 </div>

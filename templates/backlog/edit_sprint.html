@@ -4,15 +4,18 @@
 
 {% block content %}
 <div class="container create-task-page px-4">
-    <a href="{% url 'backlog:sprint_detail' sprint.id %}" class="back-link">
-        ← Sprint details
+    <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'backlog:sprint_detail' sprint.id %}{% endif %}" class="back-link">
+        ← Back
     </a>
 
     <h1 class="create-title mt-2">Edit sprint</h1>
     <p class="text-muted">Update {{ sprint.name }} and its team details.</p>
 
-    <form method="post" class="task-form-card shadow-sm" novalidate>
+    <form method="post" class="task-form-card shadow-sm" action="{% if next_url %}?next={{ next_url|urlencode }}{% endif %}" novalidate>
         {% csrf_token %}
+        {% if next_url %}
+        <input type="hidden" name="next" value="{{ next_url }}">
+        {% endif %}
 
         {% if form.non_field_errors %}
         <div class="alert alert-danger m-4">
@@ -54,7 +57,7 @@
 
         <div class="form-actions">
             <a class="btn btn-outline-secondary"
-               href="{% url 'backlog:sprint_detail' sprint.id %}">
+               href="{% if next_url %}{{ next_url }}{% else %}{% url 'backlog:sprint_detail' sprint.id %}{% endif %}">
                 Cancel
             </a>
             <button type="submit" class="btn btn-create-submit">
