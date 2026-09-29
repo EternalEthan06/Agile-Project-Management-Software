@@ -29,7 +29,7 @@
             
             <!-- Backlog Top Controls Toolbar -->
             <form method="GET" action="{% url 'backlog:product_backlog' %}" id="filterForm">
-                <div class="backlog-header">
+                <div class="d-flex justify-content-between align-items-start mb-2">
                     <div>
                         <h1 class="backlog-title">Product 1 Backlog</h1>
                         <div class="text-muted fs-7 mt-1">
@@ -40,7 +40,14 @@
                         </div>
                     </div>
 
-                    <div class="controls-toolbar">
+                    <!-- Deleted Tasks Link at top right at same height with title -->
+                    <div class="pt-1">
+                        <a href="{% url 'backlog:deleted_tasks' %}" class="text-decoration-underline fw-bold fs-6" style="color: #4b3f72 !important;">Deleted Tasks</a>
+                    </div>
+                </div>
+
+                <div class="backlog-header justify-content-end mb-3">
+                    <div class="controls-toolbar ms-auto">
                         <!-- Sort Dropdown -->
                         <div class="d-flex align-items-center gap-2">
                             <label for="sortSelect" class="fw-bold text-dark mb-0 fs-7">Sort by:</label>
@@ -98,11 +105,6 @@
                                 </span>
                             </label>
                         </div>
-
-                        <!-- Deleted Tasks Link -->
-                        <a href="{% url 'backlog:deleted_tasks' %}" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1 fs-7 fw-medium" title="View Deleted Tasks">
-                            <i class="bi bi-trash3"></i> Deleted Tasks
-                        </a>
                     </div>
                 </div>
             </form>
@@ -385,11 +387,6 @@
                         <a class="btn btn-create-task shadow-sm w-100 text-center" href="{% url 'backlog:create_task' %}">
                             Create new task
                         </a>
-                        <div class="text-center mt-2">
-                            <a href="{% url 'backlog:deleted_tasks' %}" class="text-primary text-decoration-underline fs-7 fw-medium d-inline-flex align-items-center gap-1">
-                                Deleted Tasks
-                            </a>
-                        </div>
                     </div>
                     </div> <!-- End of scrollable area -->
                 </div>
