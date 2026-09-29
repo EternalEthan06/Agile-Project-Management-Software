@@ -29,17 +29,36 @@
         </div>
 
         {% if current_sprint %}
-        <div class="d-flex align-items-center gap-2">
-            <span class="badge {% if current_sprint.status == 'completed' %}bg-success{% elif current_sprint.status == 'active' %}bg-warning text-dark{% else %}bg-secondary{% endif %} fs-7 px-3 py-2">
-                Sprint Status: {{ current_sprint.get_status_display }}
+        <div class="d-flex align-items-center gap-3">
+            <span class="badge {{ current_sprint.status_badge_class }} rounded-pill px-3 py-2 fs-7 shadow-sm border">
+                {{ current_sprint.get_status_display }}
             </span>
-            <a href="{% url 'backlog:edit_sprint' current_sprint.id %}" class="btn btn-sm btn-outline-primary">
-                <i class="bi bi-pencil-square me-1"></i> Edit Sprint
-            </a>
-            <a href="{% url 'backlog:sprint_detail' current_sprint.id %}" class="btn btn-sm btn-outline-primary">
-                <i class="bi bi-info-circle me-1"></i> Sprint Details
-            </a>
+            <div class="dropdown">
+                <button class="btn btn-light rounded-circle shadow-sm border d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; padding: 0;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Sprint Options">
+                    <i class="bi bi-three-dots-vertical text-dark fs-5"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm fs-7">
+                    {% if user.is_staff or user.is_superuser %}
+                        <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' current_sprint.id %}?next={{ request.path|urlencode }}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
+                        <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_detail' current_sprint.id %}"><i class="bi bi-info-circle me-2 text-muted"></i>Sprint Details</a></li>
+                    {% else %}
+                        <li>
+                            <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#scrumMasterModal{{ current_sprint.id }}">
+                                <i class="bi bi-person-badge me-2 text-muted"></i>Select Scrum Master
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#productOwnerModal{{ current_sprint.id }}">
+                                <i class="bi bi-person-check me-2 text-muted"></i>Select Product Owner
+                            </button>
+                        </li>
+                        <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_detail' current_sprint.id %}"><i class="bi bi-info-circle me-2 text-muted"></i>Sprint Details</a></li>
+                    {% endif %}
+                </ul>
+            </div>
         </div>
+
+
         {% endif %}
     </div>
 
@@ -55,17 +74,7 @@
             </p>
         </div>
 
-        <!-- Wireframe List View Toggle Switch -->
-        <div class="list-view-toggle-wrapper">
-            <span class="list-view-toggle-label">List View</span>
-            <div class="form-check form-switch mb-0">
-                <input class="form-check-input list-toggle-input"
-                       type="checkbox"
-                       id="sprintViewToggle"
-                       {% if view_mode == 'list' %}checked{% endif %}
-                       data-sprint-id="{{ current_sprint.id|default:'' }}">
-            </div>
-        </div>
+
     </div>
 
     {% if not current_sprint %}
@@ -84,7 +93,7 @@
     <!-- ========================================================= -->
     <!-- 1. KANBAN BOARD VIEW (3 Wireframe Columns: Not Started, Active, Completed) -->
     <!-- ========================================================= -->
-    <div id="kanbanView" class="kanban-columns-grid" {% if view_mode == 'list' %}style="display: none;"{% endif %}>
+    <div id="kanbanView" class="kanban-columns-grid">
         
         <!-- Column 1: Not Started -->
         <div class="kanban-column-box" data-status="not_started" id="column-not-started">
@@ -196,86 +205,210 @@
 
     </div>
 
-
     <!-- ========================================================= -->
-    <!-- 2. LIST VIEW (Matching Wireframe List with Status Menu)   -->
+    <!-- 2. SPRINT BURNDOWN CHART (UI Only) -->
     <!-- ========================================================= -->
-    <div id="sprintListView" class="sprint-list-view-container" {% if view_mode != 'list' %}style="display: none;"{% endif %}>
-        <div class="sprint-list-header-row">
-            <div style="flex: 2;">Tasks</div>
-            <div style="flex: 3;">Description</div>
-            <div style="flex: 1.5; text-align: right;">Task Status Selection Menu</div>
-        </div>
-
-        <div class="sprint-list-body" id="sprintListBody">
-            {% for task in sprint_tasks %}
-            <div class="sprint-list-item-row" data-task-id="{{ task.id }}" data-status="{{ task.status }}">
-                <div style="flex: 2;">
-                    <a href="{% url 'backlog:task_detail' task.id %}" class="sprint-list-item-title">
-                        {{ task.title }}
-                    </a>
-                    <div class="text-muted fs-8 mt-1">
-                        <span class="badge bg-dark text-white">{{ task.story_points }} pts</span>
-                        <span class="text-capitalize ms-1 text-muted">{{ task.item_type }}</span>
-                    </div>
-                </div>
-
-                <div style="flex: 3;" class="text-muted fs-7 pe-3">
-                    {{ task.description|default:"No description provided."|truncatechars:120 }}
-                </div>
-
-                <div style="flex: 1.5; text-align: right;">
-                    <div class="dropdown d-inline-block">
-                        <button class="status-pill-btn dropdown-toggle {% if task.status == 'completed' %}status-pill-completed{% elif task.status == 'in_progress' %}status-pill-active{% else %}status-pill-not-started{% endif %}"
-                                type="button"
-                                data-bs-toggle="dropdown"
-                                aria-expanded="false"
-                                id="statusBtn_{{ task.id }}">
-                            <span class="status-label">
-                                {% if task.status == 'completed' %}Completed{% elif task.status == 'in_progress' %}Active{% else %}Not Started{% endif %}
-                            </span>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                            <li>
-                                <button class="dropdown-item d-flex align-items-center gap-2 task-status-option"
-                                        type="button"
-                                        data-task-id="{{ task.id }}"
-                                        data-new-status="not_started">
-                                    <span class="badge bg-secondary">Not Started</span>
-                                </button>
-                            </li>
-                            <li>
-                                <button class="dropdown-item d-flex align-items-center gap-2 task-status-option"
-                                        type="button"
-                                        data-task-id="{{ task.id }}"
-                                        data-new-status="in_progress">
-                                    <span class="badge bg-warning text-dark">Active</span>
-                                </button>
-                            </li>
-                            <li>
-                                <button class="dropdown-item d-flex align-items-center gap-2 task-status-option"
-                                        type="button"
-                                        data-task-id="{{ task.id }}"
-                                        data-new-status="completed">
-                                    <span class="badge bg-success">Completed</span>
-                                </button>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
+    <div class="mt-5 mb-4">
+        <h2 class="fs-4 fw-bold text-dark mb-3">Burndown Chart</h2>
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <div class="position-relative" style="height: 400px; width: 100%;">
+                <canvas id="burndownChart"></canvas>
             </div>
-            {% empty %}
-            <div class="text-center text-muted p-5">
-                <p>No tasks assigned to this sprint.</p>
+            <div class="mt-4 p-3 bg-light border border-light-subtle rounded-3 text-secondary" style="font-size: 0.85rem;">
+                <i class="bi bi-info-circle me-1"></i>
+                <strong class="text-dark">Percentage of work left:</strong> Calculated by taking the completed tasks' total story points divided by the total story points of the entire sprint.
             </div>
-            {% endfor %}
         </div>
     </div>
 
+
+
     {% endif %}
 </div>
+</div>
+
+{% if current_sprint %}
+<!-- Scrum Master Modal -->
+<div class="modal fade" id="scrumMasterModal{{ current_sprint.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fs-6 fw-bold">Select Scrum Master</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form action="{% url 'backlog:assign_sprint_role' current_sprint.id 'scrum_master' %}" method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <select name="user_id" class="form-select shadow-none">
+                            <option value="" disabled selected>Choose a team member...</option>
+                            {% for member in current_sprint.team_members.all %}
+                                {% if not member.is_superuser and member != current_sprint.product_owner %}
+                                    <option value="{{ member.id }}" {% if current_sprint.scrum_master == member %}selected{% endif %}>{{ member.get_full_name|default:member.username }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 shadow-sm">Confirm</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Product Owner Modal -->
+<div class="modal fade" id="productOwnerModal{{ current_sprint.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fs-6 fw-bold">Select Product Owner</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form action="{% url 'backlog:assign_sprint_role' current_sprint.id 'product_owner' %}" method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <select name="user_id" class="form-select shadow-none">
+                            <option value="" disabled selected>Choose a team member...</option>
+                            {% for member in current_sprint.team_members.all %}
+                                {% if not member.is_superuser and member != current_sprint.scrum_master %}
+                                    <option value="{{ member.id }}" {% if current_sprint.product_owner == member %}selected{% endif %}>{{ member.get_full_name|default:member.username }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 shadow-sm">Confirm</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const ctx = document.getElementById('burndownChart');
+        if (ctx) {
+            const labels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+            const idealVelocity = [100, 88.8, 77.7, 66.6, 55.5, 44.4, 33.3, 22.2, 11.1, 0];
+            const actualVelocity = [100, 90, 85, 70, 65, 55, 40, 35, 20, 0];
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Ideal Velocity',
+                            data: idealVelocity,
+                            borderColor: '#9ca3af', // Gray dashed
+                            backgroundColor: '#9ca3af',
+                            borderDash: [5, 5],
+                            tension: 0,
+                            pointRadius: 0,
+                            pointHoverRadius: 4,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Actual Velocity',
+                            data: actualVelocity,
+                            borderColor: '#2563eb', // Theme primary blue
+                            backgroundColor: '#2563eb',
+                            tension: 0,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: 'end',
+                            labels: {
+                                usePointStyle: true,
+                                boxWidth: 8,
+                                font: {
+                                    family: "'Inter', sans-serif"
+                                }
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                            titleColor: '#1f2937',
+                            bodyColor: '#4b5563',
+                            borderColor: '#e5e7eb',
+                            borderWidth: 1,
+                            padding: 12,
+                            boxPadding: 4,
+                            bodyFont: {
+                                family: "'Inter', sans-serif"
+                            },
+                            titleFont: {
+                                family: "'Inter', sans-serif",
+                                weight: 'bold'
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Day',
+                                color: '#6b7280',
+                                font: {
+                                    family: "'Inter', sans-serif",
+                                    weight: '500'
+                                }
+                            },
+                            grid: {
+                                color: '#f3f4f6',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#6b7280'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Remaining Work (%)',
+                                color: '#6b7280',
+                                font: {
+                                    family: "'Inter', sans-serif",
+                                    weight: '500'
+                                }
+                            },
+                            min: 0,
+                            max: 100,
+                            ticks: {
+                                stepSize: 20,
+                                color: '#6b7280'
+                            },
+                            grid: {
+                                color: '#e5e7eb',
+                                drawBorder: false,
+                                borderDash: [4, 4]
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>
 <script src="{% static 'js/sprint_board.js' %}"></script>
 {% endblock %}

@@ -91,8 +91,14 @@ def product_backlog(request):
 
     all_tags = Tag.objects.all()
 
+    product_tasks = [t for t in tasks if t.sprint_id is None]
+    
+    for sprint in sprints:
+        sprint.filtered_tasks = [t for t in tasks if t.sprint_id == sprint.id]
+
     context = {
         'tasks': tasks,
+        'product_tasks': product_tasks,
         'sprints': sprints,
         'accessible_sprints': accessible_sprints,
         'all_tags': all_tags,
@@ -279,6 +285,26 @@ def edit_task(request, task_id):
     )
 
 @login_required
+def update_task_status(request, task_id):
+    """
+    US: Update Task Status from backlog list view.
+    """
+    if request.method == "POST":
+        task = get_object_or_404(Task, pk=task_id, is_deleted=False)
+        new_status = request.POST.get('status')
+        if new_status in dict(Task.STATUS_CHOICES):
+            task.status = new_status
+            task.save(update_fields=['status', 'updated_at'])
+            
+            TaskHistory.objects.create(
+                task=task,
+                changed_by=request.user,
+                description=f"{request.user.get_full_name() or request.user.username} updated status to '{task.get_status_display()}'"
+            )
+            
+    return redirect('backlog:product_backlog')
+
+@login_required
 def create_sprint(request):
     """
     US: Create a Sprint.
@@ -346,6 +372,8 @@ def edit_sprint(request, sprint_id):
         )
         return redirect("backlog:product_backlog")
 
+    next_url = request.GET.get('next') or request.POST.get('next')
+
     if request.method == "POST":
         form = SprintEditForm(request.POST, instance=sprint)
         if form.is_valid():
@@ -388,6 +416,8 @@ def edit_sprint(request, sprint_id):
                 request,
                 f'Sprint "{sprint.name}" was updated successfully.',
             )
+            if next_url and next_url.startswith('/'):
+                return redirect(next_url)
             return redirect("backlog:product_backlog")
     else:
         form = SprintEditForm(instance=sprint)
@@ -398,6 +428,7 @@ def edit_sprint(request, sprint_id):
         {
             "form": form,
             "sprint": sprint,
+            "next_url": next_url,
         },
     )
 
@@ -537,5 +568,39 @@ def sprint_board(request, sprint_id=None):
         },
     )
 
-
-
+@login_required
+def assign_sprint_role(request, sprint_id, role):
+    from django.contrib.auth import get_user_model
+    User = get_user_model()
+    if request.method == "POST":
+        sprint = get_object_or_404(Sprint, pk=sprint_id)
+        user_id = request.POST.get('user_id')
+        if not user_id:
+            messages.error(request, "Please select a user.")
+            return redirect('backlog:product_backlog')
+        selected_user = get_object_or_404(User, pk=user_id)
+        if role == 'scrum_master':
+            if sprint.product_owner == selected_user:
+                messages.error(request, "You cannot be both the Scrum Master and Product Owner.")
+            else:
+                sprint.scrum_master = selected_user
+                sprint.save(update_fields=['scrum_master', 'updated_at'])
+                SprintHistory.objects.create(
+                    sprint=sprint,
+                    changed_by=request.user,
+                    description=f"{request.user.get_full_name() or request.user.username} assigned {selected_user.get_full_name() or selected_user.username} as Scrum Master"
+                )
+                messages.success(request, f"{selected_user.get_full_name() or selected_user.username} is now the Scrum Master.")
+        elif role == 'product_owner':
+            if sprint.scrum_master == selected_user:
+                messages.error(request, "You cannot be both the Scrum Master and Product Owner.")
+            else:
+                sprint.product_owner = selected_user
+                sprint.save(update_fields=['product_owner', 'updated_at'])
+                SprintHistory.objects.create(
+                    sprint=sprint,
+                    changed_by=request.user,
+                    description=f"{request.user.get_full_name() or request.user.username} assigned {selected_user.get_full_name() or selected_user.username} as Product Owner"
+                )
+                messages.success(request, f"{selected_user.get_full_name() or selected_user.username} is now the Product Owner.")
+        return redirect('backlog:product_backlog')

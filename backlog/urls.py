@@ -14,10 +14,12 @@ urlpatterns = [
     path("tasks/<int:task_id>/", views.task_detail, name="task_detail"),
     path("tasks/<int:task_id>/edit/", views.edit_task, name="edit_task"),
     path("tasks/<int:task_id>/delete/", views.delete_task, name="delete_task"),
+    path("tasks/<int:task_id>/update-status/", views.update_task_status, name="update_task_status"),
     path("sprints/", views.sprint_list, name="sprint_list"),
     path("sprints/new/", views.create_sprint, name="create_sprint"),
     path("sprints/<int:sprint_id>/", views.sprint_detail, name="sprint_detail"),
     path("sprints/<int:sprint_id>/edit/", views.edit_sprint, name="edit_sprint"),
+    path("sprints/<int:sprint_id>/assign/<str:role>/", views.assign_sprint_role, name="assign_sprint_role"),
 
     # US-15
     path("tasks/<int:task_id>/move/", sprint_views.move_task_endpoint, name="move_task"),
