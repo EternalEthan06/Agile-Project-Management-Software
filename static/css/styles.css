@@ -896,8 +896,8 @@ label:has(input:checked) {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 1.5rem;
-    padding: 0.75rem 0;
+    gap: 1rem;
+    padding: 0.6rem 0;
     border-bottom: 1px solid #f3f4f6;
     font-size: 0.9rem;
 }
@@ -911,14 +911,11 @@ label:has(input:checked) {
     font-weight: 500;
     white-space: nowrap;
     flex-shrink: 0;
-    min-width: 175px;
-    text-align: left;
 }
 
 .history-description {
-    color: #1f2937;
+    color: #374151;
     text-align: left;
-    flex-grow: 1;
 }
 
 /* Detail page action buttons */
