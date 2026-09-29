@@ -56,9 +56,9 @@ class SprintCreateForm(forms.ModelForm):
         self.fields["start_date"].required = True
         self.fields["end_date"].required = True
 
-        # Query all registered users for role selection
+        # Query all registered users for role selection (exclude admins)
         User = get_user_model()
-        user_queryset = User.objects.all().order_by("first_name", "last_name", "username")
+        user_queryset = User.objects.filter(is_superuser=False).order_by("first_name", "last_name", "username")
         self.fields["team_members"].queryset = user_queryset
 
         self.fields["team_members"].label_from_instance = (
@@ -153,7 +153,7 @@ class SprintEditForm(forms.ModelForm):
         self.fields["end_date"].required = True
 
         User = get_user_model()
-        user_queryset = User.objects.all().order_by("first_name", "last_name", "username")
+        user_queryset = User.objects.filter(is_superuser=False).order_by("first_name", "last_name", "username")
         self.fields["team_members"].queryset = user_queryset
 
         self.fields["team_members"].label_from_instance = (
@@ -259,6 +259,10 @@ class TaskCreateForm(forms.ModelForm):
         self.fields["stage"].initial = "planning"
 
         self.fields["assignee"].empty_label = "Choose an assignee"
+        
+        User = get_user_model()
+        user_queryset = User.objects.filter(is_superuser=False).order_by("first_name", "last_name", "username")
+        self.fields["assignee"].queryset = user_queryset
 
     def clean_title(self):
         title = self.cleaned_data["title"].strip()
@@ -363,6 +367,10 @@ class TaskEditForm(forms.ModelForm):
         self.fields["tags"].required = True
         self.fields["assignee"].required = True
         self.fields["accumulated_hours"].required = False
+
+        User = get_user_model()
+        user_queryset = User.objects.filter(is_superuser=False).order_by("first_name", "last_name", "username")
+        self.fields["assignee"].queryset = user_queryset
 
     def clean_title(self):
         title = self.cleaned_data["title"].strip()

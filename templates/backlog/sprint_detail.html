@@ -41,57 +41,6 @@
         </div>
     </div>
 
-    <!-- Scrum Master Modal -->
-    <div class="modal fade" id="scrumMasterModal{{ sprint.id }}" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-sm">
-            <div class="modal-content border-0 shadow">
-                <div class="modal-header border-bottom-0 pb-0">
-                    <h5 class="modal-title fs-6 fw-bold">Select Scrum Master</h5>
-                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <form action="{% url 'backlog:assign_sprint_role' sprint.id 'scrum_master' %}" method="POST">
-                        {% csrf_token %}
-                        <div class="mb-3">
-                            <select name="user_id" class="form-select shadow-none">
-                                <option value="" disabled selected>Choose a team member...</option>
-                                {% for member in sprint.team_members.all %}
-                                <option value="{{ member.id }}" {% if sprint.scrum_master == member %}selected{% endif %}>{{ member.get_full_name|default:member.username }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <button type="submit" class="btn btn-primary w-100 shadow-sm">Confirm</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Product Owner Modal -->
-    <div class="modal fade" id="productOwnerModal{{ sprint.id }}" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-sm">
-            <div class="modal-content border-0 shadow">
-                <div class="modal-header border-bottom-0 pb-0">
-                    <h5 class="modal-title fs-6 fw-bold">Select Product Owner</h5>
-                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <form action="{% url 'backlog:assign_sprint_role' sprint.id 'product_owner' %}" method="POST">
-                        {% csrf_token %}
-                        <div class="mb-3">
-                            <select name="user_id" class="form-select shadow-none">
-                                <option value="" disabled selected>Choose a team member...</option>
-                                {% for member in sprint.team_members.all %}
-                                <option value="{{ member.id }}" {% if sprint.product_owner == member %}selected{% endif %}>{{ member.get_full_name|default:member.username }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <button type="submit" class="btn btn-primary w-100 shadow-sm">Confirm</button>
-                    </form>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <div class="row g-4 mb-4">
         <div class="col-lg-7">
@@ -216,5 +165,61 @@
         <p class="text-muted mb-0">No history recorded yet.</p>
         {% endfor %}
     </section>
+</div>
+
+<!-- Scrum Master Modal -->
+<div class="modal fade" id="scrumMasterModal{{ sprint.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fs-6 fw-bold">Select Scrum Master</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form action="{% url 'backlog:assign_sprint_role' sprint.id 'scrum_master' %}" method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <select name="user_id" class="form-select shadow-none">
+                            <option value="" disabled selected>Choose a team member...</option>
+                            {% for member in sprint.team_members.all %}
+                                {% if not member.is_superuser and member != sprint.product_owner %}
+                                    <option value="{{ member.id }}" {% if sprint.scrum_master == member %}selected{% endif %}>{{ member.get_full_name|default:member.username }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 shadow-sm">Confirm</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Product Owner Modal -->
+<div class="modal fade" id="productOwnerModal{{ sprint.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fs-6 fw-bold">Select Product Owner</h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form action="{% url 'backlog:assign_sprint_role' sprint.id 'product_owner' %}" method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <select name="user_id" class="form-select shadow-none">
+                            <option value="" disabled selected>Choose a team member...</option>
+                            {% for member in sprint.team_members.all %}
+                                {% if not member.is_superuser and member != sprint.scrum_master %}
+                                    <option value="{{ member.id }}" {% if sprint.product_owner == member %}selected{% endif %}>{{ member.get_full_name|default:member.username }}</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 shadow-sm">Confirm</button>
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
