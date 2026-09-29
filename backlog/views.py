@@ -302,8 +302,6 @@ def update_task_status(request, task_id):
                 description=f"{request.user.get_full_name() or request.user.username} updated status to '{task.get_status_display()}'"
             )
             
-            messages.success(request, f'Status of "{task.title}" updated to {task.get_status_display()}.')
-            
     return redirect('backlog:product_backlog')
 
 @login_required

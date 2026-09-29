@@ -11,6 +11,14 @@
     .sprint-header:hover {
         background-color: #f1f5f9 !important;
     }
+    .dropzone {
+        transition: background-color 0.2s, outline 0.2s;
+    }
+    .dropzone.sprint-drop-hover {
+        background-color: #f8fafc !important;
+        outline: 2px dashed #0d6efd !important;
+        outline-offset: -2px;
+    }
 </style>
 <div class="container-fluid px-4">
     <div class="backlog-layout">
@@ -104,9 +112,9 @@
                     <div class="flex-grow-1 overflow-y-auto pe-2 pb-5" style="scrollbar-width: thin;">
                     {% if sprints %}
                         {% for sprint in sprints %}
-                        <div class="sprint-backlog-container mb-3 border rounded shadow-sm bg-white overflow-hidden">
+                        <div class="sprint-backlog-container mb-3 border rounded shadow-sm bg-white overflow-hidden dropzone" data-sprint-id="{{ sprint.id }}" data-status="{{ sprint.status }}">
                             <!-- Collapsible Header -->
-                            <div class="sprint-header d-flex justify-content-between align-items-center p-2 border-bottom bg-light user-select-none" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#sprintCollapse{{ sprint.id }}" aria-expanded="true">
+                            <div class="sprint-header d-flex justify-content-between align-items-center p-2 border-bottom bg-light user-select-none" style="cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#sprintCollapse{{ sprint.id }}" aria-expanded="{% if sprint.status == 'active' %}true{% else %}false{% endif %}">
                                 <div class="d-flex align-items-center gap-2">
                                     <i class="bi bi-chevron-down text-muted ms-1" style="transition: transform 0.2s; font-size: 0.95rem;"></i>
                                     <a href="{% url 'backlog:sprint_board_detail' sprint.id %}" class="fs-6 mb-0 fw-bold text-decoration-none text-dark" onclick="event.stopPropagation();">
@@ -120,7 +128,7 @@
                             </div>
                             
                             <!-- Collapsible Body -->
-                            <div class="collapse show" id="sprintCollapse{{ sprint.id }}">
+                            <div class="collapse {% if sprint.status == 'active' %}show{% endif %}" id="sprintCollapse{{ sprint.id }}">
                                 <div class="p-2 pt-3">
                             
                             <!-- LIST VIEW -->
@@ -136,7 +144,7 @@
 
                                     <div class="backlog-items-wrapper">
                                         {% for task in sprint.filtered_tasks %}
-                                        <div class="backlog-task-row bg-white border rounded shadow-sm mb-2" style="grid-template-columns: 1fr 100px 90px 45px 120px;">
+                                        <div class="backlog-task-row bg-white border rounded shadow-sm mb-2" style="grid-template-columns: 1fr 100px 90px 45px 120px;" draggable="true" data-task-id="{{ task.id }}">
                                             <a href="{% url 'backlog:task_detail' task.id %}" class="task-name-box border-0 text-decoration-none shadow-none align-items-center" style="min-width: 0;" title="{{ task.title }}">
                                                 <div class="d-flex align-items-center gap-2 w-100" style="min-width: 0;">
                                                     {% if task.item_type == 'bug' %}
@@ -190,7 +198,7 @@
                             <div class="card-view-container" style="display: none;">
                                 <div class="card-view-grid" style="grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));">
                                     {% for task in sprint.filtered_tasks %}
-                                    <div class="task-card priority-card-{{ task.priority }} text-decoration-none">
+                                    <div class="task-card priority-card-{{ task.priority }} text-decoration-none" draggable="true" data-task-id="{{ task.id }}">
                                         <div class="task-card-header">
                                             {% if task.item_type == 'bug' %}
                                                 <span class="task-card-type-badge task-card-type-bug"><i class="bi bi-bug-fill"></i> Bug</span>
@@ -246,7 +254,7 @@
                 <!-- ========================================================= -->
                 <!-- RIGHT COLUMN: Product Backlog                             -->
                 <!-- ========================================================= -->
-                <div class="col-lg-6 ps-lg-3 pe-0 mb-4 d-flex flex-column h-100">
+                <div class="col-lg-6 ps-lg-3 pe-0 mb-4 d-flex flex-column h-100 dropzone" id="product-backlog-dropzone">
                     <h2 class="sidebar-title mb-3 border-bottom pb-2 flex-shrink-0">Product Backlog</h2>
 
                     <div class="flex-grow-1 overflow-y-auto pe-2 pb-5" style="scrollbar-width: thin;">
@@ -263,7 +271,7 @@
 
                             <div class="backlog-items-wrapper">
                                 {% for task in product_tasks %}
-                                <div class="backlog-task-row bg-white border rounded shadow-sm mb-2" style="grid-template-columns: 1fr 100px 90px 45px;">
+                                <div class="backlog-task-row bg-white border rounded shadow-sm mb-2" style="grid-template-columns: 1fr 100px 90px 45px;" draggable="true" data-task-id="{{ task.id }}">
                                     <a href="{% url 'backlog:task_detail' task.id %}" class="task-name-box border-0 text-decoration-none shadow-none align-items-center" style="min-width: 0;" title="{{ task.title }}">
                                         <div class="d-flex align-items-center gap-2 w-100" style="min-width: 0;">
                                             {% if task.item_type == 'bug' %}
@@ -304,11 +312,10 @@
                         </div>
                     </div>
 
-                    <!-- CARD VIEW -->
                     <div class="card-view-container" style="display: none;">
                         <div class="card-view-grid" style="grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));">
                             {% for task in product_tasks %}
-                            <div class="task-card priority-card-{{ task.priority }} text-decoration-none">
+                            <div class="task-card priority-card-{{ task.priority }} text-decoration-none" draggable="true" data-task-id="{{ task.id }}">
                                 <div class="task-card-header">
                                     {% if task.item_type == 'bug' %}
                                         <span class="task-card-type-badge task-card-type-bug"><i class="bi bi-bug-fill"></i> Bug</span>

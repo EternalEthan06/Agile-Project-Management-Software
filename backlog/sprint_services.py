@@ -42,26 +42,36 @@ def move_task(*, task_id, sprint_id, changed_by):
                 }
             ) from error
 
-        if target_sprint.status != 'active':
+        if target_sprint.status == 'completed':
             raise ValidationError(
                 {
                     'sprint_id': (
-                        'Tasks can only be moved into an active Sprint.'
+                        'Tasks cannot be moved into a completed Sprint.'
                     )
                 }
             )
+
+    if old_sprint and old_sprint.status == 'completed':
+        raise ValidationError(
+            {
+                'task': (
+                    'Tasks cannot be moved out of a completed Sprint.'
+                )
+            }
+        )
 
     if old_sprint == target_sprint:
         return task, False
 
     task.sprint = target_sprint
+    
+    update_fields = ['sprint', 'updated_at']
 
-    task.save(
-        update_fields=[
-            'sprint',
-            'updated_at',
-        ]
-    )
+    if target_sprint is not None:
+        task.status = 'not_started'
+        update_fields.append('status')
+
+    task.save(update_fields=update_fields)
 
     old_location = (
         old_sprint.name
@@ -80,13 +90,17 @@ def move_task(*, task_id, sprint_id, changed_by):
         or changed_by.username
     )
 
+    description = (
+        f'{actor} moved {task.title} '
+        f'from {old_location} to {new_location}'
+    )
+    if target_sprint is not None:
+        description += ' and status was set to "Not Started"'
+
     TaskHistory.objects.create(
         task=task,
         changed_by=changed_by,
-        description=(
-            f'{actor} moved {task.title} '
-            f'from {old_location} to {new_location}'
-        ),
+        description=description,
     )
 
     return task, True
