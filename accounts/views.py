@@ -32,22 +32,25 @@ def logout_view(request):
     return redirect("accounts:login")
 
 
+@login_required
 def reset_password_ui(request):
     """
-    US-11: Password reset for users.
-    Validates user email, updates password securely, and redirects to login.
+    US-11: Password reset for logged-in users.
+    Validates user email matches current account, enforces 8-20 character
+    alphanumeric complexity, updates password securely, and redirects to login.
     """
     if request.method == "POST":
-        form = ResetPasswordForm(request.POST)
+        form = ResetPasswordForm(request.POST, current_user=request.user)
         if form.is_valid():
             form.save()
+            logout(request)
             messages.success(
                 request,
                 "Your password has been successfully reset. Please log in with your new password.",
             )
             return redirect("accounts:login")
     else:
-        form = ResetPasswordForm()
+        form = ResetPasswordForm(current_user=request.user)
 
     return render(request, "accounts/reset_password.html", {"form": form})
 
