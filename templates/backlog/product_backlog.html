@@ -116,7 +116,7 @@
                             <!-- Collapsible Header -->
                             <div class="sprint-header d-flex justify-content-between align-items-center p-2 border-bottom bg-light rounded-top user-select-none" style="cursor: pointer;" onclick="toggleSprintCollapse(event, 'sprintCollapse{{ sprint.id }}')" aria-expanded="{% if sprint.status == 'active' %}true{% else %}false{% endif %}">
                                 <div class="d-flex align-items-center gap-2">
-                                    <i class="bi bi-chevron-down text-muted ms-1" style="transition: transform 0.2s; font-size: 0.95rem;"></i>
+                                    <i class="bi bi-chevron-down text-muted ms-1 sprint-chevron" style="transition: transform 0.2s; font-size: 0.95rem; {% if sprint.status != 'active' %}transform: rotate(-90deg);{% endif %}"></i>
                                     <a href="{% url 'backlog:sprint_detail' sprint.id %}" class="fs-6 mb-0 fw-bold text-decoration-none text-dark">
                                         {{ sprint.name }}
                                     </a>
@@ -399,6 +399,32 @@ function toggleSprintCollapse(event, targetId) {
         }
     }
 }
+
+document.addEventListener('DOMContentLoaded', function() {
+    var collapseElements = document.querySelectorAll('.collapse');
+    collapseElements.forEach(function(collapseEl) {
+        collapseEl.addEventListener('show.bs.collapse', function (e) {
+            if (e.target === collapseEl) {
+                var sprintId = collapseEl.id.replace('sprintCollapse', '');
+                var container = document.querySelector('.sprint-backlog-container[data-sprint-id="' + sprintId + '"]');
+                if (container) {
+                    var icon = container.querySelector('.sprint-chevron');
+                    if (icon) icon.style.transform = 'rotate(0deg)';
+                }
+            }
+        });
+        collapseEl.addEventListener('hide.bs.collapse', function (e) {
+            if (e.target === collapseEl) {
+                var sprintId = collapseEl.id.replace('sprintCollapse', '');
+                var container = document.querySelector('.sprint-backlog-container[data-sprint-id="' + sprintId + '"]');
+                if (container) {
+                    var icon = container.querySelector('.sprint-chevron');
+                    if (icon) icon.style.transform = 'rotate(-90deg)';
+                }
+            }
+        });
+    });
+});
 </script>
 
 <!-- Modals outside layout constraints -->
