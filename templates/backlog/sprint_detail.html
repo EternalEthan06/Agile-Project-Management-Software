@@ -155,15 +155,17 @@
     </section>
 
     <section class="detail-panel" aria-labelledby="sprint-history-heading">
-        <h2 class="detail-panel-heading" id="sprint-history-heading"><i class="bi bi-journal-text me-2 text-secondary"></i>History</h2>
+        <h2 class="detail-panel-heading fs-5 mb-3 fw-bold text-dark border-bottom pb-2" id="sprint-history-heading"><i class="bi bi-journal-text me-2 text-secondary"></i>History</h2>
         {% for entry in history %}
-        <div class="history-entry position-relative ps-3 mb-3" style="border-left: 2px solid #cbd5e1;">
-            <span class="history-timestamp text-muted d-block mb-1 fs-8">
-                <i class="bi bi-calendar3 me-1"></i>{{ entry.timestamp|date:"j M Y, g:i A" }}
-            </span>
-            <span class="history-description text-dark fw-medium fs-7">{{ entry.description }}</span>
+        <div class="history-entry position-relative ps-3" style="border-left: 2px solid #cbd5e1;">
+            <div class="d-flex align-items-center gap-3 text-start flex-grow-1">
+                <span class="history-timestamp text-muted fs-8">
+                    <i class="bi bi-calendar3 me-1"></i>{{ entry.timestamp|date:"j M Y, g:i A" }}
+                </span>
+                <span class="history-description text-dark fw-medium fs-7 text-start flex-grow-1">{{ entry.description }}</span>
+            </div>
             {% if entry.changed_by %}
-            <span class="history-author text-muted d-block mt-1 fs-8">
+            <span class="history-author text-muted fs-8 text-nowrap ms-auto">
                 <i class="bi bi-person me-1"></i>Author: {{ entry.changed_by.get_full_name|default:entry.changed_by.username }}
             </span>
             {% endif %}
