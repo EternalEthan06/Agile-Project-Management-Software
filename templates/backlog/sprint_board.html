@@ -205,6 +205,22 @@
 
     </div>
 
+    <!-- ========================================================= -->
+    <!-- 2. SPRINT BURNDOWN CHART (UI Only) -->
+    <!-- ========================================================= -->
+    <div class="mt-5 mb-4">
+        <h2 class="fs-4 fw-bold text-dark mb-3">Burndown Chart</h2>
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <div class="position-relative" style="height: 400px; width: 100%;">
+                <canvas id="burndownChart"></canvas>
+            </div>
+            <div class="mt-4 p-3 bg-light border border-light-subtle rounded-3 text-secondary" style="font-size: 0.85rem;">
+                <i class="bi bi-info-circle me-1"></i>
+                <strong class="text-dark">Percentage of work left:</strong> Calculated by taking the completed tasks' total story points divided by the total story points of the entire sprint.
+            </div>
+        </div>
+    </div>
+
 
 
     {% endif %}
@@ -271,5 +287,128 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const ctx = document.getElementById('burndownChart');
+        if (ctx) {
+            const labels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+            const idealVelocity = [100, 88.8, 77.7, 66.6, 55.5, 44.4, 33.3, 22.2, 11.1, 0];
+            const actualVelocity = [100, 90, 85, 70, 65, 55, 40, 35, 20, 0];
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Ideal Velocity',
+                            data: idealVelocity,
+                            borderColor: '#9ca3af', // Gray dashed
+                            backgroundColor: '#9ca3af',
+                            borderDash: [5, 5],
+                            tension: 0,
+                            pointRadius: 0,
+                            pointHoverRadius: 4,
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Actual Velocity',
+                            data: actualVelocity,
+                            borderColor: '#2563eb', // Theme primary blue
+                            backgroundColor: '#2563eb',
+                            tension: 0,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: 'end',
+                            labels: {
+                                usePointStyle: true,
+                                boxWidth: 8,
+                                font: {
+                                    family: "'Inter', sans-serif"
+                                }
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                            titleColor: '#1f2937',
+                            bodyColor: '#4b5563',
+                            borderColor: '#e5e7eb',
+                            borderWidth: 1,
+                            padding: 12,
+                            boxPadding: 4,
+                            bodyFont: {
+                                family: "'Inter', sans-serif"
+                            },
+                            titleFont: {
+                                family: "'Inter', sans-serif",
+                                weight: 'bold'
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Day',
+                                color: '#6b7280',
+                                font: {
+                                    family: "'Inter', sans-serif",
+                                    weight: '500'
+                                }
+                            },
+                            grid: {
+                                color: '#f3f4f6',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#6b7280'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'Remaining Work (%)',
+                                color: '#6b7280',
+                                font: {
+                                    family: "'Inter', sans-serif",
+                                    weight: '500'
+                                }
+                            },
+                            min: 0,
+                            max: 100,
+                            ticks: {
+                                stepSize: 20,
+                                color: '#6b7280'
+                            },
+                            grid: {
+                                color: '#e5e7eb',
+                                drawBorder: false,
+                                borderDash: [4, 4]
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    });
+</script>
 <script src="{% static 'js/sprint_board.js' %}"></script>
 {% endblock %}
