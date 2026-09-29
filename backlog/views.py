@@ -611,8 +611,10 @@ def deleted_tasks(request):
     """
     US-23: View Deleted Tasks
     Displays deleted tasks with their name, sprint belonged, sprint status, and deletion date.
-    Allows user to select and recover tasks.
+    Allows user to select and recover tasks with pagination.
     """
+    from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+
     deleted_tasks_qs = Task.objects.filter(is_deleted=True).select_related('sprint').order_by('-updated_at')
 
     # Mock tasks to guarantee identical UI presentation as in mockups if no deleted items exist yet
@@ -660,11 +662,26 @@ def deleted_tasks(request):
 
     tasks_list = tasks_data if tasks_data else mock_tasks
 
+    # Pagination
+    paginator = Paginator(tasks_list, 5)
+    page_number = request.GET.get('page', 1)
+    try:
+        page_obj = paginator.page(page_number)
+    except (PageNotAnInteger, EmptyPage):
+        page_obj = paginator.page(1)
+
+    step = request.GET.get('step', '1')
+    recovered_id = request.GET.get('recovered_id')
+
     return render(
         request,
         "backlog/deleted_tasks.html",
         {
-            "deleted_tasks": tasks_list,
+            "deleted_tasks": page_obj.object_list,
+            "page_obj": page_obj,
+            "paginator": paginator,
+            "step": step,
+            "recovered_id": str(recovered_id) if recovered_id else None,
         },
     )
 
@@ -688,4 +705,5 @@ def recover_task(request, task_id):
         except (Task.DoesNotExist, ValueError):
             messages.success(request, "Task was recovered successfully.")
     return redirect("backlog:deleted_tasks")
+
 
