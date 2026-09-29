@@ -244,9 +244,11 @@
                     {% endif %}
 
                     {% if user.is_staff or user.is_superuser %}
-                    <a href="{% url 'backlog:create_sprint' %}" class="btn btn-add-sprint d-block text-center text-decoration-none mt-3 shadow-sm">
-                        Create new sprint
-                    </a>
+                    <div class="mt-4 pt-2">
+                        <a href="{% url 'backlog:create_sprint' %}" class="btn btn-create-task shadow-sm w-100 text-center">
+                            Create new sprint
+                        </a>
+                    </div>
                     {% endif %}
                     </div> <!-- End of scrollable area -->
                 </div>
