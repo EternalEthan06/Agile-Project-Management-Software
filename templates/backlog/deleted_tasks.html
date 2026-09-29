@@ -1,0 +1,249 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Deleted Tasks | AgileFlow{% endblock %}
+
+{% block content %}
+<style>
+    .deleted-tasks-container {
+        max-width: 1100px;
+        margin: 0 auto;
+        min-height: calc(100vh - 180px);
+        display: flex;
+        flex-direction: column;
+    }
+    .deleted-tasks-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        padding: 2rem;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+    }
+    .deleted-tasks-title {
+        font-size: 1.85rem;
+        font-weight: 700;
+        color: #0f172a;
+        letter-spacing: -0.02em;
+        margin-bottom: 1.5rem;
+    }
+    .deleted-tasks-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    .deleted-tasks-table th {
+        font-weight: 600;
+        font-size: 0.95rem;
+        color: #1e293b;
+        border-bottom: 2px solid #0f172a;
+        padding: 0.85rem 1rem;
+        text-align: left;
+    }
+    .deleted-tasks-table td {
+        font-size: 0.92rem;
+        color: #334155;
+        border-bottom: 1px solid #cbd5e1;
+        padding: 1rem 1rem;
+        vertical-align: middle;
+        transition: background-color 0.15s ease;
+    }
+    .deleted-tasks-table tbody tr {
+        cursor: pointer;
+        user-select: none;
+    }
+    .deleted-tasks-table tbody tr:hover td {
+        background-color: #f8fafc;
+    }
+    .deleted-tasks-table tbody tr.selected td {
+        background-color: #e0f2fe !important;
+        color: #0369a1;
+        font-weight: 500;
+    }
+    .recover-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        margin-right: 0.5rem;
+        color: #0f172a;
+        vertical-align: middle;
+    }
+    .custom-pagination {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 2rem;
+        color: #94a3b8;
+        font-size: 0.95rem;
+        font-weight: 500;
+    }
+    .custom-pagination a, .custom-pagination span {
+        color: #94a3b8;
+        text-decoration: none;
+        padding: 0.2rem 0.4rem;
+        cursor: pointer;
+    }
+    .custom-pagination .active-page {
+        color: #0f172a;
+        font-weight: 700;
+    }
+    .btn-recover-action {
+        min-width: 130px;
+        padding: 0.55rem 1.4rem;
+        font-size: 0.92rem;
+        font-weight: 600;
+        border-radius: 6px;
+        border: 1px solid #94a3b8;
+        background-color: #ffffff;
+        color: #1e293b;
+        transition: all 0.2s ease;
+    }
+    .btn-recover-action:hover {
+        background-color: #f1f5f9;
+        border-color: #64748b;
+    }
+    .btn-recover-action.ok-state {
+        background-color: #0f172a;
+        color: #ffffff;
+        border-color: #0f172a;
+    }
+    .btn-recover-action.ok-state:hover {
+        background-color: #1e293b;
+    }
+</style>
+
+<div class="container-fluid px-4 py-3 deleted-tasks-container">
+    
+    <!-- Back to backlog Link -->
+    <div class="mb-3">
+        <a href="{% url 'backlog:product_backlog' %}" class="text-decoration-none text-muted d-inline-flex align-items-center gap-2 fs-7 fw-medium">
+            <i class="bi bi-arrow-left"></i>
+            Back to backlog
+        </a>
+    </div>
+
+    <!-- Main Deleted Tasks Container Card -->
+    <div class="deleted-tasks-card">
+        <h1 class="deleted-tasks-title">Deleted Tasks</h1>
+
+        <div class="table-responsive flex-grow-1">
+            <table class="deleted-tasks-table" id="deletedTasksTable">
+                <thead>
+                    <tr>
+                        <th style="width: 30%;">Task Name</th>
+                        <th style="width: 25%;">Last Sprint Belonged</th>
+                        <th style="width: 20%;">Sprint Status</th>
+                        <th style="width: 25%;">Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in deleted_tasks %}
+                    <tr class="deleted-task-row" data-task-id="{{ task.id }}" data-task-title="{{ task.title }}">
+                        <td class="task-name-cell">
+                            <span class="recover-icon-container d-none">
+                                <i class="bi bi-arrow-repeat recover-icon"></i>
+                            </span>
+                            <span class="task-title-label">{{ task.title }}</span>
+                        </td>
+                        <td>{{ task.sprint_name }}</td>
+                        <td>
+                            <span class="badge {{ task.sprint_status_class }} py-1 px-2 fs-8 rounded-pill">
+                                {{ task.sprint_status }}
+                            </span>
+                        </td>
+                        <td>{{ task.formatted_date }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4" class="text-center py-5 text-muted">
+                            <i class="bi bi-trash3 fs-2 d-block mb-2 text-secondary"></i>
+                            No deleted tasks found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination matching mockup: << < 1 2 3 > >> -->
+        <div class="custom-pagination">
+            <span>&lt;&lt;</span>
+            <span>&lt;</span>
+            <span class="active-page">1</span>
+            <span>2</span>
+            <span>3</span>
+            <span>&gt;</span>
+            <span>&gt;&gt;</span>
+        </div>
+
+        <!-- Bottom Action Bar (Recover Task / Ok Button) -->
+        <div class="d-flex justify-content-end mt-4 pt-3 border-top">
+            <form id="recoverForm" method="POST" action="" class="m-0">
+                {% csrf_token %}
+                <button type="button" id="recoverActionBtn" class="btn-recover-action shadow-sm" disabled>
+                    Recover Task
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const rows = document.querySelectorAll('.deleted-task-row');
+    const actionBtn = document.getElementById('recoverActionBtn');
+    const recoverForm = document.getElementById('recoverForm');
+    let selectedRow = null;
+    let isRecoveredState = false;
+
+    // Row selection handler
+    rows.forEach(function (row) {
+        row.addEventListener('click', function () {
+            if (isRecoveredState) return; // Prevent row switching after recover has been clicked
+
+            rows.forEach(r => r.classList.remove('selected'));
+            row.classList.add('selected');
+            selectedRow = row;
+            actionBtn.removeAttribute('disabled');
+        });
+    });
+
+    // Button click handler
+    actionBtn.addEventListener('click', function () {
+        if (!isRecoveredState) {
+            if (!selectedRow) return;
+
+            // Show recovery icon on the selected task row
+            const iconContainer = selectedRow.querySelector('.recover-icon-container');
+            if (iconContainer) {
+                iconContainer.classList.remove('d-none');
+            }
+
+            // Update button state to "Ok"
+            actionBtn.textContent = 'Ok';
+            actionBtn.classList.add('ok-state');
+            isRecoveredState = true;
+
+            // If real task, submit backend form if needed in background
+            const taskId = selectedRow.getAttribute('data-task-id');
+            if (taskId && !taskId.startsWith('mock')) {
+                recoverForm.action = `/backlog/tasks/${taskId}/recover/`;
+            }
+        } else {
+            // "Ok" clicked -> Return to product backlog or submit recovery
+            const taskId = selectedRow ? selectedRow.getAttribute('data-task-id') : null;
+            if (taskId && !taskId.startsWith('mock')) {
+                recoverForm.action = `/backlog/tasks/${taskId}/recover/`;
+                recoverForm.submit();
+            } else {
+                window.location.href = "{% url 'backlog:product_backlog' %}";
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

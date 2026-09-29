@@ -98,6 +98,11 @@
                                 </span>
                             </label>
                         </div>
+
+                        <!-- Deleted Tasks Link -->
+                        <a href="{% url 'backlog:deleted_tasks' %}" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1 fs-7 fw-medium" title="View Deleted Tasks">
+                            <i class="bi bi-trash3"></i> Deleted Tasks
+                        </a>
                     </div>
                 </div>
             </form>
@@ -380,6 +385,11 @@
                         <a class="btn btn-create-task shadow-sm w-100 text-center" href="{% url 'backlog:create_task' %}">
                             Create new task
                         </a>
+                        <div class="text-center mt-2">
+                            <a href="{% url 'backlog:deleted_tasks' %}" class="text-primary text-decoration-underline fs-7 fw-medium d-inline-flex align-items-center gap-1">
+                                Deleted Tasks
+                            </a>
+                        </div>
                     </div>
                     </div> <!-- End of scrollable area -->
                 </div>

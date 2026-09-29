@@ -33,4 +33,9 @@ urlpatterns = [
 
     # US-18
     path("sprints/<int:sprint_id>/status/", sprint_views.sprint_status_endpoint, name="sprint_status"),
+
+    # US-23
+    path("deleted-tasks/", views.deleted_tasks, name="deleted_tasks"),
+    path("tasks/<int:task_id>/recover/", views.recover_task, name="recover_task"),
 ]
+
