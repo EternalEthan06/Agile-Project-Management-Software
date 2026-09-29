@@ -16,11 +16,16 @@ urlpatterns = [
         name="reset_password",
     ),
 
-    # US-27
+    # US-27 & Admin User Management
     path(
         "accounts/",
         views.user_accounts_ui,
         name="user_accounts",
+    ),
+    path(
+        "accounts/<int:user_id>/reset-password/",
+        views.admin_reset_user_password,
+        name="admin_reset_user_password",
     ),
 
     # US-33
