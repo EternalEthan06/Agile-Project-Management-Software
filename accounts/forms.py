@@ -120,14 +120,12 @@ class AdminRegisterAccountForm(forms.Form):
     password = forms.CharField(
         strip=False,
         min_length=8,
-        max_length=20,
         required=True,
         error_messages={"required": "Temporary password is required."},
     )
     password_confirm = forms.CharField(
         strip=False,
         min_length=8,
-        max_length=20,
         required=True,
         error_messages={"required": "Please confirm the password."},
     )
@@ -203,14 +201,12 @@ class ResetPasswordForm(forms.Form):
     new_password = forms.CharField(
         strip=False,
         min_length=8,
-        max_length=20,
         required=True,
         error_messages={"required": "New password is required."},
     )
     confirm_password = forms.CharField(
         strip=False,
         min_length=8,
-        max_length=20,
         required=True,
         error_messages={"required": "Please confirm the new password."},
     )
