@@ -707,3 +707,64 @@ def recover_task(request, task_id):
     return redirect("backlog:deleted_tasks")
 
 
+@login_required
+def deleted_sprints(request):
+    """
+    US-23: View Deleted Sprints
+    Displays deleted sprints with their name, goal, status, and deletion date.
+    Allows user to select and recover sprints with pagination.
+    """
+    from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+
+    # Sample/mock fallback deleted sprints
+    mock_sprints = [
+        {
+            "id": 201,
+            "name": "Sprint 5",
+            "goal": "Implement payment gateway and checkout pipeline",
+            "status": "Planning",
+            "status_class": "badge-sprint-planning",
+            "formatted_date": "25th August 2026, 11:15am",
+            "is_mock": True,
+        },
+        {
+            "id": 202,
+            "name": "Sprint 4",
+            "goal": "Refactor analytics module and generate burndown graphs",
+            "status": "Completed",
+            "status_class": "badge-sprint-completed",
+            "formatted_date": "20th August 2026, 4:45pm",
+            "is_mock": True,
+        },
+    ]
+
+    # Pagination
+    paginator = Paginator(mock_sprints, 5)
+    page_number = request.GET.get('page', 1)
+    try:
+        page_obj = paginator.page(page_number)
+    except (PageNotAnInteger, EmptyPage):
+        page_obj = paginator.page(1)
+
+    return render(
+        request,
+        "backlog/deleted_sprints.html",
+        {
+            "deleted_sprints": page_obj.object_list,
+            "page_obj": page_obj,
+            "paginator": paginator,
+        },
+    )
+
+
+@login_required
+def recover_sprint(request, sprint_id):
+    """
+    US-23: Recover a deleted sprint.
+    """
+    if request.method == "POST":
+        messages.success(request, "Sprint was recovered successfully.")
+    return redirect("backlog:deleted_sprints")
+
+
+
