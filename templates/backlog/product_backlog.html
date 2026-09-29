@@ -135,6 +135,11 @@
                                             {% if user.is_staff or user.is_superuser %}
                                                 <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
                                                 <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Sprint Board</a></li>
+                                                <li>
+                                                    <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#sprintHistoryModal{{ sprint.id }}">
+                                                        <i class="bi bi-clock-history me-2 text-muted"></i>View Sprint History
+                                                    </button>
+                                                </li>
                                             {% else %}
                                                 <li>
                                                     <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#scrumMasterModal{{ sprint.id }}">
@@ -147,6 +152,11 @@
                                                     </button>
                                                 </li>
                                                 <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Sprint Board</a></li>
+                                                <li>
+                                                    <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#sprintHistoryModal{{ sprint.id }}">
+                                                        <i class="bi bi-clock-history me-2 text-muted"></i>View Sprint History
+                                                    </button>
+                                                </li>
                                             {% endif %}
                                         </ul>
                                     </div>
@@ -486,6 +496,61 @@ document.addEventListener('DOMContentLoaded', function() {
                         </div>
                         <button type="submit" class="btn btn-primary w-100 shadow-sm">Confirm</button>
                     </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sprint History Modal -->
+    <div class="modal fade" id="sprintHistoryModal{{ sprint.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header border-bottom px-4 py-3 bg-light rounded-top-4">
+                    <h5 class="modal-title fs-5 fw-bold text-dark d-flex align-items-center gap-2">
+                        <i class="bi bi-clock-history text-primary"></i>
+                        {{ sprint.name }} History
+                    </h5>
+                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    {% if sprint.history.all %}
+                        <div class="d-flex flex-column gap-3">
+                            {% for entry in sprint.history.all %}
+                            <div class="history-entry position-relative ps-3 py-1" style="border-left: 2px solid #cbd5e1;">
+                                <div class="history-timestamp text-muted d-block mb-1" style="font-size: 0.75rem;">
+                                    <i class="bi bi-calendar3 me-1"></i>
+                                    {{ entry.timestamp|date:"j M Y, g:i A" }}
+                                </div>
+                                <div class="history-description text-dark fw-medium" style="font-size: 0.875rem;">
+                                    {{ entry.description }}
+                                </div>
+                                {% if entry.changed_by %}
+                                <div class="history-author text-muted mt-1" style="font-size: 0.75rem;">
+                                    <i class="bi bi-person me-1"></i>Author: {{ entry.changed_by.get_full_name|default:entry.changed_by.username }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="d-flex flex-column gap-3">
+                            <div class="history-entry position-relative ps-3 py-1" style="border-left: 2px solid #cbd5e1;">
+                                <div class="history-timestamp text-muted d-block mb-1" style="font-size: 0.75rem;">
+                                    <i class="bi bi-calendar3 me-1"></i>
+                                    {{ sprint.created_at|date:"j M Y, g:i A"|default:"19 Aug 2026, 10:07 AM" }}
+                                </div>
+                                <div class="history-description text-dark fw-medium" style="font-size: 0.875rem;">
+                                    Sprint created
+                                </div>
+                                <div class="history-author text-muted mt-1" style="font-size: 0.75rem;">
+                                    <i class="bi bi-person me-1"></i>Author: {{ sprint.product_owner.get_full_name|default:"Admin" }}
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="modal-footer border-top px-4 py-2 bg-light rounded-bottom-4">
+                    <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4 fw-medium" data-bs-dismiss="modal">Close</button>
                 </div>
             </div>
         </div>
