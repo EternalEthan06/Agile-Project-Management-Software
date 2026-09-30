@@ -90,8 +90,6 @@ class EditSprintTests(TestCase):
             "name": "Sprint 1 - Renamed",
             "start_date": (self.today + timedelta(days=2)).strftime("%Y-%m-%d"),
             "end_date": (self.end_date + timedelta(days=7)).strftime("%Y-%m-%d"),
-            "product_owner": self.new_po_user.id,
-            "scrum_master": self.new_sm_user.id,
             "team_members": [self.member1.id, self.new_member.id],
             "goal": "Updated sprint goal.",
             "status": "active",
@@ -151,30 +149,6 @@ class EditSprintTests(TestCase):
         self.assertEqual(self.sprint.start_date, new_start)
         self.assertEqual(self.sprint.end_date, new_end)
 
-    # AC: Product Owner can be changed
-    def test_product_owner_can_be_changed(self):
-        self.client.force_login(self.admin)
-        data = self.valid_edit_data.copy()
-        data["product_owner"] = self.new_po_user.id
-
-        response = self.client.post(self.url, data)
-        self.assertRedirects(response, reverse("backlog:product_backlog"))
-
-        self.sprint.refresh_from_db()
-        self.assertEqual(self.sprint.product_owner, self.new_po_user)
-
-    # AC: Scrum Master can be changed
-    def test_scrum_master_can_be_changed(self):
-        self.client.force_login(self.admin)
-        data = self.valid_edit_data.copy()
-        data["scrum_master"] = self.new_sm_user.id
-
-        response = self.client.post(self.url, data)
-        self.assertRedirects(response, reverse("backlog:product_backlog"))
-
-        self.sprint.refresh_from_db()
-        self.assertEqual(self.sprint.scrum_master, self.new_sm_user)
-
     # AC: Team members can be changed
     def test_team_members_can_be_changed(self):
         self.client.force_login(self.admin)
@@ -189,25 +163,7 @@ class EditSprintTests(TestCase):
         self.assertEqual(team_members, [self.new_member])
         self.assertNotIn(self.member1, team_members)
 
-    # AC: Product Owner and Scrum Master cannot become the same person
-    def test_product_owner_and_scrum_master_cannot_become_same_person(self):
-        self.client.force_login(self.admin)
-        invalid_data = self.valid_edit_data.copy()
-        invalid_data["scrum_master"] = invalid_data["product_owner"]
 
-        response = self.client.post(self.url, invalid_data)
-        self.assertEqual(response.status_code, 200)
-
-        form = response.context["form"]
-        self.assertIn("scrum_master", form.errors)
-        self.assertIn(
-            "Product Owner and Scrum Master cannot be the same person.",
-            form.errors["scrum_master"],
-        )
-
-        # Sprint in database should remain unchanged
-        self.sprint.refresh_from_db()
-        self.assertEqual(self.sprint.name, "Sprint 1 - Original")
 
     # AC: Changes are recorded in sprint history
     def test_changes_are_recorded_in_sprint_history(self):

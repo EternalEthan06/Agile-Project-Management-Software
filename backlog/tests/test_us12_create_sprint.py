@@ -59,8 +59,6 @@ class CreateSprintTests(TestCase):
             "name": "Sprint 1 - Foundation",
             "start_date": self.today.strftime("%Y-%m-%d"),
             "end_date": self.two_weeks_later.strftime("%Y-%m-%d"),
-            "product_owner": self.po_user.id,
-            "scrum_master": self.sm_user.id,
             "team_members": [self.dev1.id],
             "goal": "Build foundation features and sprint setup.",
         }
@@ -98,29 +96,14 @@ class CreateSprintTests(TestCase):
         sprint = Sprint.objects.get(name="Sprint 1 - Foundation")
         self.assertEqual(sprint.start_date, self.today)
         self.assertEqual(sprint.end_date, self.two_weeks_later)
-        self.assertEqual(sprint.product_owner, self.po_user)
-        self.assertEqual(sprint.scrum_master, self.sm_user)
+        self.assertIsNone(sprint.product_owner)
+        self.assertIsNone(sprint.scrum_master)
         self.assertIn(self.dev1, sprint.team_members.all())
         self.assertEqual(sprint.goal, "Build foundation features and sprint setup.")
         # AC: Newly created sprint has status Not Started
         self.assertEqual(sprint.status, "not_started")
 
-    # AC: Product Owner and Scrum Master cannot be the same person
-    def test_product_owner_and_scrum_master_cannot_be_same_person(self):
-        self.client.force_login(self.admin)
-        invalid_data = self.valid_data.copy()
-        invalid_data["scrum_master"] = self.po_user.id  # Same as product owner
 
-        response = self.client.post(self.url, invalid_data)
-        self.assertEqual(response.status_code, 200)
-
-        form = response.context["form"]
-        self.assertIn("scrum_master", form.errors)
-        self.assertIn(
-            "Product Owner and Scrum Master cannot be the same person.",
-            form.errors["scrum_master"],
-        )
-        self.assertEqual(Sprint.objects.count(), 0)
 
     # AC: End date cannot be earlier than start date
     def test_end_date_before_start_date_fails_validation(self):
@@ -146,8 +129,6 @@ class CreateSprintTests(TestCase):
             "name": "",
             "start_date": "",
             "end_date": "",
-            "product_owner": "",
-            "scrum_master": "",
         }
 
         response = self.client.post(self.url, invalid_data)
@@ -157,8 +138,6 @@ class CreateSprintTests(TestCase):
         self.assertIn("name", form.errors)
         self.assertIn("start_date", form.errors)
         self.assertIn("end_date", form.errors)
-        self.assertIn("product_owner", form.errors)
-        self.assertIn("scrum_master", form.errors)
         self.assertEqual(Sprint.objects.count(), 0)
 
     # AC: Sprint creation is recorded in sprint history

@@ -51,6 +51,7 @@ class SprintHistoryAdmin(admin.ModelAdmin):
 
 @admin.register(Task)
 class TaskAdmin(admin.ModelAdmin):
+    readonly_fields = ('accumulated_hours',)
     list_display = (
         'title',
         'item_type',

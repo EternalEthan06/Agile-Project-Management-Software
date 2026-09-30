@@ -1,13 +1,16 @@
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
+from django.contrib import messages
 from django.views.decorators.http import require_GET, require_POST
+from .burndown import build_sprint_burndown
 
 from .models import (
     Sprint,
     SprintBoardPreference,
     Task,
+    TaskWorkSession,
 )
 
 from .sprint_forms import (
@@ -15,6 +18,7 @@ from .sprint_forms import (
     SprintBoardViewForm,
     SprintStatusForm,
     SprintTaskStatusForm,
+    WorkSessionForm,
 )
 
 from .sprint_services import (
@@ -22,6 +26,7 @@ from .sprint_services import (
     change_sprint_task_status,
     move_task,
     save_board_preference,
+    save_work_session,
 )
 
 
@@ -33,6 +38,52 @@ def _form_errors(form):
         ]
         for field, errors in form.errors.items()
     }
+
+
+@login_required
+@require_POST
+def record_task_time(request, task_id):
+    return _save_task_time(request, task_id)
+
+
+@login_required
+@require_POST
+def edit_task_time(request, task_id, session_id):
+    """US-20: Edit only the logged-in member's own time entry."""
+    return _save_task_time(request, task_id, session_id)
+
+
+def _save_task_time(request, task_id, session_id=None):
+    from .views import render_task_detail
+
+    task = get_object_or_404(Task.objects.select_related("sprint"), pk=task_id, is_deleted=False)
+    editing_session = None
+    if session_id is not None:
+        editing_session = get_object_or_404(TaskWorkSession, pk=session_id, task=task, user=request.user)
+    is_edit = session_id is not None
+    form = WorkSessionForm(request.POST, auto_id="edit_%s" if is_edit else "record_%s")
+    status = 400
+    if form.is_valid():
+        try:
+            save_work_session(
+                task_id=task.pk, user=request.user, session_id=session_id,
+                started_at=form.cleaned_data["started_at"], ended_at=form.cleaned_data["ended_at"],
+            )
+        except (Task.DoesNotExist, TaskWorkSession.DoesNotExist):
+            # A task/entry may disappear between initial lookup and the transaction.
+            from django.http import Http404
+            raise Http404("The task or work session no longer exists.")
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, "Work session updated." if is_edit else "Work session recorded.")
+            return redirect("backlog:task_detail", task_id=task.pk)
+    task.refresh_from_db()
+    return render_task_detail(
+        request, task, editing_session=editing_session,
+        open_time_modal="editTimeModal" if is_edit else "recordTimeModal", status=status,
+        **({"edit_time_form": form} if is_edit else {"time_form": form}),
+    )
 
 
 def _validation_errors(error):
@@ -55,6 +106,7 @@ def _task_payload(task):
         'status': task.status,
         'status_label': task.get_status_display(),
         'sprint_id': task.sprint_id,
+        'accumulated_hours': str(task.accumulated_hours),
         'assignee': (
             task.assignee.get_full_name()
             or task.assignee.username
@@ -282,6 +334,13 @@ def sprint_board_data(request, sprint_id):
             'tasks_by_status': grouped_tasks,
         }
     )
+
+
+@login_required
+@require_GET
+def sprint_burndown_data(request, sprint_id):
+    sprint = get_object_or_404(Sprint, pk=sprint_id)
+    return JsonResponse({"ok": True, "burndown": build_sprint_burndown(sprint)})
 
 
 @login_required

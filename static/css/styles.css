@@ -914,8 +914,8 @@ label:has(input:checked) {
 }
 
 .history-description {
-    color: #6b7280;
-    text-align: right;
+    color: #374151;
+    text-align: left;
 }
 
 /* Detail page action buttons */

@@ -1,11 +1,18 @@
-from django.core.exceptions import ValidationError
+from datetime import timedelta
+from decimal import Decimal, ROUND_HALF_UP
+
+from django.contrib.auth import get_user_model
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import DurationField, ExpressionWrapper, F, Sum
+from django.utils import timezone
 
 from .models import (
     Sprint,
     SprintBoardPreference,
     Task,
     TaskHistory,
+    TaskWorkSession,
 )
 
 
@@ -51,17 +58,27 @@ def move_task(*, task_id, sprint_id, changed_by):
                 }
             )
 
+    if old_sprint and old_sprint.status == 'completed':
+        raise ValidationError(
+            {
+                'task': (
+                    'Tasks cannot be moved out of a completed Sprint.'
+                )
+            }
+        )
+
     if old_sprint == target_sprint:
         return task, False
 
     task.sprint = target_sprint
+    
+    update_fields = ['sprint', 'updated_at']
 
-    task.save(
-        update_fields=[
-            'sprint',
-            'updated_at',
-        ]
-    )
+    if target_sprint is not None:
+        task.status = 'not_started'
+        update_fields.append('status')
+
+    task.save(update_fields=update_fields)
 
     old_location = (
         old_sprint.name
@@ -80,13 +97,17 @@ def move_task(*, task_id, sprint_id, changed_by):
         or changed_by.username
     )
 
+    description = (
+        f'{actor} moved {task.title} '
+        f'from {old_location} to {new_location}'
+    )
+    if target_sprint is not None:
+        description += ' and status was set to "Not Started"'
+
     TaskHistory.objects.create(
         task=task,
         changed_by=changed_by,
-        description=(
-            f'{actor} moved {task.title} '
-            f'from {old_location} to {new_location}'
-        ),
+        description=description,
     )
 
     return task, True
@@ -296,3 +317,104 @@ def change_sprint_status(*, sprint_id, status):
         ) from error
 
     return sprint, True
+
+
+def work_time_unavailable_reason(task, user, *, editing=False):
+    """Shared by the UI and service; hiding a button alone is not authorization."""
+    if task.is_deleted or not task.sprint_id:
+        return "Time can only be recorded for a Sprint task."
+    if task.sprint.status != "active":
+        return "Time can only be recorded in an active Sprint."
+    if task.status == "completed":
+        return "Completed tasks cannot receive new or edited time entries."
+    if not task.sprint.team_members.filter(pk=user.pk).exists():
+        return "Only a Sprint team member can record or edit time."
+    if not editing and task.assignee_id != user.pk:
+        return "Only a Sprint member assigned to this task can record time."
+    return ""
+
+
+def _work_session_total(task):
+    interval = ExpressionWrapper(F("ended_at") - F("started_at"), output_field=DurationField())
+    return task.work_sessions.aggregate(total=Sum(interval))["total"] or timedelta()
+
+
+def _duration_hours(duration):
+    return (Decimal(str(duration.total_seconds())) / Decimal("3600")).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP,
+    )
+
+
+@transaction.atomic
+def save_work_session(*, task_id, user, started_at, ended_at, session_id=None):
+    """Validate and save a work interval together with the task's accumulated total."""
+    # Serialize this user's writes across ALL tasks, including when no entry exists yet.
+    get_user_model().objects.select_for_update().get(pk=user.pk)
+    task = Task.objects.select_for_update().get(pk=task_id, is_deleted=False)
+    if task.sprint_id:
+        # Re-read/lock the Sprint so a concurrent status change cannot bypass validation.
+        task.sprint = Sprint.objects.select_for_update().get(pk=task.sprint_id)
+    is_edit = session_id is not None
+    reason = work_time_unavailable_reason(task, user, editing=is_edit)
+    if reason:
+        if task.sprint_id and not is_edit and task.assignee_id != user.pk:
+            raise PermissionDenied(reason)
+        if task.sprint_id and not task.sprint.team_members.filter(pk=user.pk).exists():
+            raise PermissionDenied(reason)
+        raise ValidationError(reason)
+    if ended_at <= started_at:
+        raise ValidationError("End date and time must be after start date and time.")
+
+    entry = TaskWorkSession(task=task, user=user)
+    previous_duration = timedelta()
+    previous_interval = None
+    if is_edit:
+        # Scope edits to both the requested task and the authenticated owner.
+        entry = TaskWorkSession.objects.select_for_update().get(
+            pk=session_id, task=task, user=user,
+        )
+        previous_duration = entry.duration
+        if entry.started_at == started_at and entry.ended_at == ended_at:
+            return entry  # No actual change: do not create a misleading history entry.
+        previous_interval = _work_session_interval_label(entry)
+
+    overlaps = TaskWorkSession.objects.filter(
+        user=user, started_at__lt=ended_at, ended_at__gt=started_at,
+    )
+    if entry.pk:
+        overlaps = overlaps.exclude(pk=entry.pk)
+    if overlaps.exists():
+        raise ValidationError("This interval overlaps another of your work sessions (including on other tasks).")
+
+    previous_total = _work_session_total(task)
+    # Preserve legacy aggregate hours, whose individual timestamps are unavailable.
+    legacy_hours = task.accumulated_hours - _duration_hours(previous_total)
+    new_duration = ended_at - started_at
+    total_hours = legacy_hours + _duration_hours(previous_total - previous_duration + new_duration)
+    if total_hours > Decimal("9999.99"):
+        raise ValidationError("Total task time cannot exceed 9999.99 hours.")
+
+    entry.started_at = started_at
+    entry.ended_at = ended_at
+    entry.save()
+    task.accumulated_hours = total_hours
+    task.save(update_fields=["accumulated_hours", "updated_at"])
+    if is_edit:
+        # Commit the timestamps, accumulated total and audit history together (US-20).
+        TaskHistory.objects.create(
+            task=task,
+            changed_by=user,
+            is_time_entry_change=True,
+            description=(
+                f"Edited work session #{entry.pk}: {previous_interval} to "
+                f"{_work_session_interval_label(entry)} "
+                f"({timezone.get_current_timezone_name()})."
+            ),
+        )
+    return entry
+
+
+def _work_session_interval_label(entry):
+    start = timezone.localtime(entry.started_at).strftime("%Y-%m-%d %H:%M")
+    end = timezone.localtime(entry.ended_at).strftime("%Y-%m-%d %H:%M")
+    return f"{start} - {end} ({entry.duration_label})"

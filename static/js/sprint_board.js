@@ -9,49 +9,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || getCookie('csrftoken');
 
-    /* =========================================================
-       1. View Toggle Switch (US-17: Kanban <-> List View)
-       ========================================================= */
-    const viewToggle = document.getElementById('sprintViewToggle');
-    const kanbanView = document.getElementById('kanbanView');
-    const listView = document.getElementById('sprintListView');
 
-    if (viewToggle && kanbanView && listView) {
-        viewToggle.addEventListener('change', () => {
-            const isList = viewToggle.checked;
-            kanbanView.style.display = isList ? 'none' : 'grid';
-            listView.style.display = isList ? 'block' : 'none';
-
-            const sprintId = viewToggle.dataset.sprintId;
-            if (sprintId) {
-                const formData = new FormData();
-                formData.append('view_mode', isList ? 'list' : 'kanban');
-
-                fetch(`/sprints/${sprintId}/board/view/`, {
-                    method: 'POST',
-                    headers: {
-                        'X-CSRFToken': csrfToken,
-                    },
-                    body: formData,
-                }).catch((err) => console.error('Failed to save view preference:', err));
-            }
-        });
-    }
-
-    /* =========================================================
-       2. List View Status Selection Menu (US-16)
-       ========================================================= */
-    document.querySelectorAll('.task-status-option').forEach((button) => {
-        button.addEventListener('click', (e) => {
-            e.preventDefault();
-            const taskId = button.dataset.taskId;
-            const newStatus = button.dataset.newStatus;
-
-            updateTaskStatus(taskId, newStatus, () => {
-                window.location.reload();
-            });
-        });
-    });
 
     /* =========================================================
        3. Kanban Drag and Drop (US-16)
@@ -142,13 +100,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!data.ok) {
                     alert('Could not update task status: ' + (data.errors?.task || data.errors?.status || 'Unknown error'));
                     window.location.reload();
-                } else if (callback) {
-                    callback(data);
+                } else {
+                    document.dispatchEvent(new CustomEvent('sprint-task-status-changed', { detail: data }));
+                    if (callback) callback(data);
                 }
             })
             .catch((err) => {
                 console.error('Task status update failed:', err);
-                if (callback) callback();
+                window.location.reload();
             });
     }
 

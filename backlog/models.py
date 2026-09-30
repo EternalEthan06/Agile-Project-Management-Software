@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db.models import Q
+from django.utils import timezone
 
 class Tag(models.Model):
     name = models.CharField(max_length=50, unique=True)
@@ -25,6 +26,7 @@ class Sprint(models.Model):
     name = models.CharField(max_length=100)
     goal = models.TextField(blank=True, default='')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='not_started')
+    is_deleted = models.BooleanField(default=False)
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     product_owner = models.ForeignKey(
@@ -69,6 +71,26 @@ class Sprint(models.Model):
         elif self.status in ['active', 'in_progress']:
             return 'badge-sprint-active'
         return 'badge-sprint-planning'
+
+
+class SprintBurndownSnapshot(models.Model):
+    """The latest measured workload for one Sprint on one local calendar day."""
+
+    sprint = models.ForeignKey(Sprint, on_delete=models.CASCADE, related_name="burndown_snapshots")
+    date = models.DateField(default=timezone.localdate)
+    total_story_points = models.PositiveIntegerField()
+    remaining_story_points = models.PositiveIntegerField()
+    measured_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["date"]
+        constraints = [
+            models.UniqueConstraint(fields=["sprint", "date"], name="unique_sprint_burndown_day"),
+            models.CheckConstraint(
+                condition=Q(remaining_story_points__lte=models.F("total_story_points")),
+                name="burndown_remaining_lte_total",
+            ),
+        ]
 
 
 class SprintHistory(models.Model):
@@ -216,6 +238,10 @@ class TaskHistory(models.Model):
         max_length=255,
         help_text="Human-readable summary, e.g. 'Angela created Task 1'"
     )
+    is_time_entry_change = models.BooleanField(
+        default=False,
+        help_text="Time-entry changes are only shown to the member who made them.",
+    )
     timestamp = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -223,6 +249,40 @@ class TaskHistory(models.Model):
 
     def __str__(self):
         return f"{self.timestamp:%Y-%m-%d %H:%M} — {self.description}"
+
+
+class TaskWorkSession(models.Model):
+    """One member's work interval; duration is derived from its timestamps."""
+
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="work_sessions")
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="work_sessions")
+    started_at = models.DateTimeField()
+    ended_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-started_at", "-pk"]
+        indexes = [models.Index(fields=["user", "started_at"], name="work_session_user_start")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(ended_at__gt=models.F("started_at")),
+                name="work_session_positive_duration",
+            ),
+        ]
+
+    @property
+    def duration(self):
+        return self.ended_at - self.started_at
+
+    @property
+    def duration_label(self):
+        hours, minutes = divmod(int(self.duration.total_seconds()) // 60, 60)
+        return f"{hours}h {minutes:02d}m"
+
+    def __str__(self):
+        return f"{self.user} — {self.task} ({self.duration_label})"
+
 
 class SprintBoardPreference(models.Model):
     """Stores each user's preferred layout for an individual Sprint board."""
