@@ -23,6 +23,16 @@
                     {% if user.is_staff or user.is_superuser %}
                         <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
                         <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Sprint Board</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="POST" action="{% url 'backlog:delete_sprint' sprint.id %}"
+                                  onsubmit="return confirm('Move this sprint to Deleted Sprints?');">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item py-2 text-danger w-100 text-start">
+                                    <i class="bi bi-trash me-2"></i>Delete Sprint
+                                </button>
+                            </form>
+                        </li>
                     {% else %}
                         <li>
                             <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#scrumMasterModal{{ sprint.id }}">

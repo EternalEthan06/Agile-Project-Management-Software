@@ -161,7 +161,10 @@
                 </thead>
                 <tbody>
                     {% for sprint in deleted_sprints %}
-                    <tr class="deleted-sprint-row" data-sprint-id="{{ sprint.id }}" data-sprint-title="{{ sprint.name }}">
+                    <tr class="deleted-sprint-row"
+                        data-sprint-id="{{ sprint.id }}"
+                        data-sprint-title="{{ sprint.name }}"
+                        data-recover-url="{% url 'backlog:recover_sprint' sprint.id %}">
                         <td class="sprint-name-cell">
                             <div class="d-flex align-items-center">
                                 <!-- Selection Checkbox (Appears when in Recovery Mode) -->
@@ -233,6 +236,10 @@
         </div>
     </div>
 </div>
+
+<form id="sprintRecoveryTokenForm" class="d-none">
+    {% csrf_token %}
+</form>
 
 <!-- Recovery Confirmation Modal -->
 <div class="modal fade" id="recoverSprintConfirmModal" tabindex="-1" aria-labelledby="recoverSprintConfirmModalLabel" aria-hidden="true">
@@ -310,28 +317,49 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // When user confirms inside the modal
-    confirmRecoverModalBtn.addEventListener('click', function () {
-        confirmModal.hide();
-
+    confirmRecoverModalBtn.addEventListener('click', async function () {
         const checkedBoxes = Array.from(checkboxes).filter(cb => cb.checked);
-        
-        // Hide checkboxes and show recover reload icon on recovered sprints
-        checkboxWrappers.forEach(w => w.classList.add('d-none'));
 
-        checkedBoxes.forEach(function (cb) {
-            const row = cb.closest('tr');
-            if (row) {
-                const iconContainer = row.querySelector('.recover-icon-container');
-                if (iconContainer) {
-                    iconContainer.classList.remove('d-none');
-                }
+        if (checkedBoxes.length === 0) {
+            confirmModal.hide();
+            return;
+        }
+
+        const csrfToken = document.querySelector(
+            '#sprintRecoveryTokenForm [name=csrfmiddlewaretoken]'
+        ).value;
+
+        confirmRecoverModalBtn.disabled = true;
+        confirmRecoverModalBtn.textContent = 'Recovering...';
+
+        try {
+            const results = await Promise.all(
+                checkedBoxes.map(cb => {
+                    const row = cb.closest('tr');
+                    const url = row.dataset.recoverUrl;
+
+                    return fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrfToken,
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        credentials: 'same-origin'
+                    });
+                })
+            );
+
+            if (results.some(response => !response.ok)) {
+                throw new Error('Some sprints could not be recovered.');
             }
-        });
 
-        // Return to backlog after brief visual feedback
-        setTimeout(function() {
             window.location.href = "{% url 'backlog:product_backlog' %}";
-        }, 1200);
+
+        } catch (error) {
+            alert('Could not recover the selected sprints. Please try again.');
+            confirmRecoverModalBtn.disabled = false;
+            confirmRecoverModalBtn.textContent = 'Confirm & Recover';
+        }
     });
 });
 </script>

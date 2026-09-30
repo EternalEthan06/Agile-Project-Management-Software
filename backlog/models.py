@@ -25,6 +25,7 @@ class Sprint(models.Model):
     name = models.CharField(max_length=100)
     goal = models.TextField(blank=True, default='')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='not_started')
+    is_deleted = models.BooleanField(default=False)
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     product_owner = models.ForeignKey(

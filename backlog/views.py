@@ -690,57 +690,63 @@ def deleted_tasks(request):
 def recover_task(request, task_id):
     """
     US-23: Recover a deleted task.
+    Tasks belonging to completed sprints cannot be recovered.
     """
-    if request.method == "POST":
-        try:
-            task = Task.objects.get(pk=task_id, is_deleted=True)
-            task.is_deleted = False
-            task.save(update_fields=["is_deleted", "updated_at"])
-            TaskHistory.objects.create(
-                task=task,
-                changed_by=request.user,
-                description=f"{request.user.get_full_name() or request.user.username} recovered {task.title}",
+    if request.method != "POST":
+        return redirect("backlog:deleted_tasks")
+
+    try:
+        task = Task.objects.get(pk=task_id, is_deleted=True)
+
+        if task.sprint and task.sprint.status == "completed":
+            messages.error(
+                request,
+                "Tasks from completed sprints cannot be recovered."
             )
-            messages.success(request, f'"{task.title}" was recovered successfully.')
-        except (Task.DoesNotExist, ValueError):
-            messages.success(request, "Task was recovered successfully.")
+            return redirect("backlog:deleted_tasks")
+
+        task.is_deleted = False
+        task.save(update_fields=["is_deleted", "updated_at"])
+
+        TaskHistory.objects.create(
+            task=task,
+            changed_by=request.user,
+            description=(
+                f"{request.user.get_full_name() or request.user.username} "
+                f"recovered {task.title}"
+            ),
+        )
+        messages.success(
+            request,
+            f'"{task.title}" was recovered successfully.'
+        )
+
+    except Task.DoesNotExist:
+        messages.error(request, "Deleted task was not found.")
+
     return redirect("backlog:deleted_tasks")
 
 
 @login_required
 def deleted_sprints(request):
     """
-    US-23: View Deleted Sprints
-    Displays deleted sprints with their name, goal, status, and deletion date.
-    Allows user to select and recover sprints with pagination.
+    US-23: Display deleted sprints from the database.
     """
     from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 
-    # Sample/mock fallback deleted sprints
-    mock_sprints = [
-        {
-            "id": 201,
-            "name": "Sprint 5",
-            "goal": "Implement payment gateway and checkout pipeline",
-            "status": "Planning",
-            "status_class": "badge-sprint-planning",
-            "formatted_date": "25th August 2026, 11:15am",
-            "is_mock": True,
-        },
-        {
-            "id": 202,
-            "name": "Sprint 4",
-            "goal": "Refactor analytics module and generate burndown graphs",
-            "status": "Completed",
-            "status_class": "badge-sprint-completed",
-            "formatted_date": "20th August 2026, 4:45pm",
-            "is_mock": True,
-        },
-    ]
+    deleted_sprints = Sprint.objects.filter(
+        is_deleted=True
+    ).order_by("-updated_at")
 
-    # Pagination
-    paginator = Paginator(mock_sprints, 5)
-    page_number = request.GET.get('page', 1)
+    # Prepare values used by the template
+    for sprint in deleted_sprints:
+        sprint.status_class = f"badge-sprint-{sprint.status.replace('_', '-')}"
+        sprint.formatted_date = sprint.updated_at.strftime("%d %B %Y, %I:%M %p")
+        sprint.is_mock = False
+
+    paginator = Paginator(deleted_sprints, 5)
+    page_number = request.GET.get("page", 1)
+
     try:
         page_obj = paginator.page(page_number)
     except (PageNotAnInteger, EmptyPage):
@@ -762,9 +768,42 @@ def recover_sprint(request, sprint_id):
     """
     US-23: Recover a deleted sprint.
     """
-    if request.method == "POST":
-        messages.success(request, "Sprint was recovered successfully.")
+    if request.method != "POST":
+        return redirect("backlog:deleted_sprints")
+
+    try:
+        sprint = Sprint.objects.get(pk=sprint_id, is_deleted=True)
+    except Sprint.DoesNotExist:
+        messages.error(request, "Deleted sprint was not found.")
+        return redirect("backlog:deleted_sprints")
+
+    sprint.is_deleted = False
+    sprint.save(update_fields=["is_deleted", "updated_at"])
+
+    messages.success(request, f"{sprint.name} was recovered successfully.")
     return redirect("backlog:deleted_sprints")
 
 
+@login_required
+def delete_sprint(request, sprint_id):
+    """
+    US-23: Soft-delete a sprint so it can be recovered later.
+    """
+    if request.method != "POST":
+        return redirect("backlog:product_backlog")
 
+    if not (request.user.is_staff or request.user.is_superuser):
+        messages.error(request, "You do not have permission to delete this sprint.")
+        return redirect("backlog:sprint_detail", sprint_id=sprint_id)
+
+    try:
+        sprint = Sprint.objects.get(pk=sprint_id, is_deleted=False)
+    except Sprint.DoesNotExist:
+        messages.error(request, "Sprint was not found.")
+        return redirect("backlog:product_backlog")
+
+    sprint.is_deleted = True
+    sprint.save(update_fields=["is_deleted", "updated_at"])
+
+    messages.success(request, f"{sprint.name} was moved to Deleted Sprints.")
+    return redirect("backlog:product_backlog")
