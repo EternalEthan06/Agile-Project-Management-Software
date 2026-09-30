@@ -216,6 +216,10 @@ class TaskHistory(models.Model):
         max_length=255,
         help_text="Human-readable summary, e.g. 'Angela created Task 1'"
     )
+    is_time_entry_change = models.BooleanField(
+        default=False,
+        help_text="Time-entry changes are only shown to the member who made them.",
+    )
     timestamp = models.DateTimeField(auto_now_add=True)
 
     class Meta:

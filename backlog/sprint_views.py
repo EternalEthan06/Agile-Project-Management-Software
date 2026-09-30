@@ -48,6 +48,7 @@ def record_task_time(request, task_id):
 @login_required
 @require_POST
 def edit_task_time(request, task_id, session_id):
+    """US-20: Edit only the logged-in member's own time entry."""
     return _save_task_time(request, task_id, session_id)
 
 

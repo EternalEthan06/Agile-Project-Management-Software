@@ -176,9 +176,12 @@ def render_task_detail(request, task, *, time_form=None, edit_time_form=None,
     """Use the same detail page for initial display and recoverable form errors."""
     return render(request, "backlog/task_detail.html", {
         "task": task,
-        "history": task.history.all(),
+        "history": task.history.filter(
+            Q(is_time_entry_change=False) | Q(changed_by=request.user),
+        ),
         "time_entries": task.work_sessions.filter(user=request.user),
         "time_unavailable_reason": work_time_unavailable_reason(task, request.user),
+        "edit_time_unavailable_reason": work_time_unavailable_reason(task, request.user, editing=True),
         "time_form": time_form if time_form is not None else WorkSessionForm(auto_id="record_%s"),
         "edit_time_form": edit_time_form if edit_time_form is not None else WorkSessionForm(auto_id="edit_%s"),
         "editing_session": editing_session,

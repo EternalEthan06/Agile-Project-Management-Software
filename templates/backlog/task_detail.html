@@ -66,7 +66,7 @@
                                 <div class="text-primary small">Logged {{ session.duration_label }}</div>
                             </div>
                         </div>
-                        {% if not time_unavailable_reason %}
+                        {% if not edit_time_unavailable_reason %}
                         <button type="button" class="btn btn-sm btn-light border shadow-sm text-primary d-flex align-items-center gap-1 px-2" data-bs-toggle="modal" data-bs-target="#editTimeModal"
                                 data-edit-url="{% url 'backlog:edit_task_time' task.id session.id %}"
                                 data-start-date="{{ session.started_at|localtime|date:'Y-m-d' }}" data-start-time="{{ session.started_at|localtime|date:'H:i' }}"
@@ -110,7 +110,7 @@
                             {{ entry.timestamp|date:"j" }}<sup>{{ entry.timestamp|date:"S" }}</sup>
                             {{ entry.timestamp|date:"F Y, g:ia" }}
                         </span>
-                        <span class="history-description text-dark" style="font-size: 0.85rem;">{{ entry.description }}</span>
+                        <span class="history-description text-dark" style="font-size: 0.85rem;">{% if entry.is_time_entry_change %}<strong>{{ entry.changed_by.get_full_name|default:entry.changed_by.username }}</strong>: {% endif %}{{ entry.description }}</span>
                     </div>
                     {% endfor %}
                     </div>
@@ -142,8 +142,9 @@
 
 </div>
 
+<div data-open-time-modal="{{ open_time_modal }}"></div>
 {% if not time_unavailable_reason %}
-<div class="modal fade" id="recordTimeModal" tabindex="-1" aria-labelledby="recordTimeModalLabel" aria-hidden="true" data-open-time-modal="{{ open_time_modal }}">
+<div class="modal fade" id="recordTimeModal" tabindex="-1" aria-labelledby="recordTimeModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow rounded-4">
       <div class="modal-header border-bottom-0 pb-0 pt-4 px-4">
@@ -160,6 +161,8 @@
     </div>
   </div>
 </div>
+{% endif %}
+{% if not edit_time_unavailable_reason %}
 <div class="modal fade" id="editTimeModal" tabindex="-1" aria-labelledby="editTimeModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow rounded-4">
@@ -177,7 +180,8 @@
     </div>
   </div>
 </div>
-{% elif time_form.errors or edit_time_form.errors %}
+{% endif %}
+{% if time_form.errors and time_unavailable_reason or edit_time_form.errors and edit_time_unavailable_reason %}
 <div class="alert alert-danger" role="alert">{{ time_form.errors }}{{ edit_time_form.errors }}</div>
 {% endif %}
 {% endblock %}

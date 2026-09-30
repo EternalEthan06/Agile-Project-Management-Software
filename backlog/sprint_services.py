@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import DurationField, ExpressionWrapper, F, Sum
+from django.utils import timezone
 
 from .models import (
     Sprint,
@@ -318,7 +319,7 @@ def change_sprint_status(*, sprint_id, status):
     return sprint, True
 
 
-def work_time_unavailable_reason(task, user):
+def work_time_unavailable_reason(task, user, *, editing=False):
     """Shared by the UI and service; hiding a button alone is not authorization."""
     if task.is_deleted or not task.sprint_id:
         return "Time can only be recorded for a Sprint task."
@@ -326,8 +327,10 @@ def work_time_unavailable_reason(task, user):
         return "Time can only be recorded in an active Sprint."
     if task.status == "completed":
         return "Completed tasks cannot receive new or edited time entries."
-    if task.assignee_id != user.pk or not task.sprint.team_members.filter(pk=user.pk).exists():
-        return "Only a Sprint member assigned to this task can record or edit time."
+    if not task.sprint.team_members.filter(pk=user.pk).exists():
+        return "Only a Sprint team member can record or edit time."
+    if not editing and task.assignee_id != user.pk:
+        return "Only a Sprint member assigned to this task can record time."
     return ""
 
 
@@ -351,9 +354,10 @@ def save_work_session(*, task_id, user, started_at, ended_at, session_id=None):
     if task.sprint_id:
         # Re-read/lock the Sprint so a concurrent status change cannot bypass validation.
         task.sprint = Sprint.objects.select_for_update().get(pk=task.sprint_id)
-    reason = work_time_unavailable_reason(task, user)
+    is_edit = session_id is not None
+    reason = work_time_unavailable_reason(task, user, editing=is_edit)
     if reason:
-        if task.sprint_id and task.assignee_id != user.pk:
+        if task.sprint_id and not is_edit and task.assignee_id != user.pk:
             raise PermissionDenied(reason)
         if task.sprint_id and not task.sprint.team_members.filter(pk=user.pk).exists():
             raise PermissionDenied(reason)
@@ -363,12 +367,16 @@ def save_work_session(*, task_id, user, started_at, ended_at, session_id=None):
 
     entry = TaskWorkSession(task=task, user=user)
     previous_duration = timedelta()
-    if session_id is not None:
+    previous_interval = None
+    if is_edit:
         # Scope edits to both the requested task and the authenticated owner.
         entry = TaskWorkSession.objects.select_for_update().get(
             pk=session_id, task=task, user=user,
         )
         previous_duration = entry.duration
+        if entry.started_at == started_at and entry.ended_at == ended_at:
+            return entry  # No actual change: do not create a misleading history entry.
+        previous_interval = _work_session_interval_label(entry)
 
     overlaps = TaskWorkSession.objects.filter(
         user=user, started_at__lt=ended_at, ended_at__gt=started_at,
@@ -391,5 +399,22 @@ def save_work_session(*, task_id, user, started_at, ended_at, session_id=None):
     entry.save()
     task.accumulated_hours = total_hours
     task.save(update_fields=["accumulated_hours", "updated_at"])
-    # Time history lives in work_sessions, not the shared TaskHistory panel (AC 13).
+    if is_edit:
+        # Commit the timestamps, accumulated total and audit history together (US-20).
+        TaskHistory.objects.create(
+            task=task,
+            changed_by=user,
+            is_time_entry_change=True,
+            description=(
+                f"Edited work session #{entry.pk}: {previous_interval} to "
+                f"{_work_session_interval_label(entry)} "
+                f"({timezone.get_current_timezone_name()})."
+            ),
+        )
     return entry
+
+
+def _work_session_interval_label(entry):
+    start = timezone.localtime(entry.started_at).strftime("%Y-%m-%d %H:%M")
+    end = timezone.localtime(entry.ended_at).strftime("%Y-%m-%d %H:%M")
+    return f"{start} - {end} ({entry.duration_label})"
