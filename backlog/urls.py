@@ -37,4 +37,7 @@ urlpatterns = [
 
     # US-18
     path("sprints/<int:sprint_id>/status/", sprint_views.sprint_status_endpoint, name="sprint_status"),
+
+    # US-21
+    path("sprints/<int:sprint_id>/burndown/", sprint_views.sprint_burndown_data, name="sprint_burndown"),
 ]

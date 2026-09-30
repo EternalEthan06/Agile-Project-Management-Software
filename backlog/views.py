@@ -6,6 +6,7 @@ from django.db.models import Sum, Q, Case, When, Value, IntegerField
 from .models import Task, Tag, Sprint, SprintHistory, TaskHistory, SprintBoardPreference
 from .sprint_forms import WorkSessionForm
 from .sprint_services import work_time_unavailable_reason
+from .burndown import build_sprint_burndown
 from django.utils import timezone
 
 
@@ -581,6 +582,7 @@ def sprint_board(request, sprint_id=None):
             "in_progress_tasks": in_progress_tasks,
             "completed_tasks": completed_tasks,
             "view_mode": view_mode,
+            "burndown_data": build_sprint_burndown(current_sprint) if current_sprint else None,
         },
     )
 

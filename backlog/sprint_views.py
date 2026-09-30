@@ -4,6 +4,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.contrib import messages
 from django.views.decorators.http import require_GET, require_POST
+from .burndown import build_sprint_burndown
 
 from .models import (
     Sprint,
@@ -333,6 +334,13 @@ def sprint_board_data(request, sprint_id):
             'tasks_by_status': grouped_tasks,
         }
     )
+
+
+@login_required
+@require_GET
+def sprint_burndown_data(request, sprint_id):
+    sprint = get_object_or_404(Sprint, pk=sprint_id)
+    return JsonResponse({"ok": True, "burndown": build_sprint_burndown(sprint)})
 
 
 @login_required

@@ -100,13 +100,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!data.ok) {
                     alert('Could not update task status: ' + (data.errors?.task || data.errors?.status || 'Unknown error'));
                     window.location.reload();
-                } else if (callback) {
-                    callback(data);
+                } else {
+                    document.dispatchEvent(new CustomEvent('sprint-task-status-changed', { detail: data }));
+                    if (callback) callback(data);
                 }
             })
             .catch((err) => {
                 console.error('Task status update failed:', err);
-                if (callback) callback();
+                window.location.reload();
             });
     }
 
