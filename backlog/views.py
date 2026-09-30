@@ -4,6 +4,9 @@ from django.contrib.auth.decorators import login_required
 from .forms import SprintCreateForm, SprintEditForm, TaskCreateForm, TaskEditForm
 from django.db.models import Sum, Q, Case, When, Value, IntegerField
 from .models import Task, Tag, Sprint, SprintHistory, TaskHistory, SprintBoardPreference
+from .sprint_forms import WorkSessionForm
+from .sprint_services import work_time_unavailable_reason
+from django.utils import timezone
 
 
 @login_required
@@ -165,16 +168,23 @@ def task_detail(request, task_id):
         is_deleted=False
     )
 
-    history = task.history.all()
+    return render_task_detail(request, task)
 
-    return render(
-        request,
-        "backlog/task_detail.html",
-        {
-            "task": task,
-            "history": history,
-        },
-    )
+
+def render_task_detail(request, task, *, time_form=None, edit_time_form=None,
+                       editing_session=None, open_time_modal="", status=200):
+    """Use the same detail page for initial display and recoverable form errors."""
+    return render(request, "backlog/task_detail.html", {
+        "task": task,
+        "history": task.history.all(),
+        "time_entries": task.work_sessions.filter(user=request.user),
+        "time_unavailable_reason": work_time_unavailable_reason(task, request.user),
+        "time_form": time_form if time_form is not None else WorkSessionForm(auto_id="record_%s"),
+        "edit_time_form": edit_time_form if edit_time_form is not None else WorkSessionForm(auto_id="edit_%s"),
+        "editing_session": editing_session,
+        "open_time_modal": open_time_modal,
+        "time_zone": timezone.get_current_timezone_name(),
+    }, status=status)
 
 
 @login_required
@@ -236,7 +246,10 @@ def edit_task(request, task_id):
 
         if form.is_valid():
             changed_fields = form.changed_data
-            task = form.save()
+            task = form.save(commit=False)
+            # A concurrent time submission must not be overwritten by this older form instance.
+            task.save(update_fields=[field for field in form._meta.fields if field != "tags"] + ["updated_at"])
+            form.save_m2m()
 
             if changed_fields:
                 for field in changed_fields:

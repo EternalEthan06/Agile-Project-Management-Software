@@ -224,6 +224,40 @@ class TaskHistory(models.Model):
     def __str__(self):
         return f"{self.timestamp:%Y-%m-%d %H:%M} — {self.description}"
 
+
+class TaskWorkSession(models.Model):
+    """One member's work interval; duration is derived from its timestamps."""
+
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="work_sessions")
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="work_sessions")
+    started_at = models.DateTimeField()
+    ended_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-started_at", "-pk"]
+        indexes = [models.Index(fields=["user", "started_at"], name="work_session_user_start")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(ended_at__gt=models.F("started_at")),
+                name="work_session_positive_duration",
+            ),
+        ]
+
+    @property
+    def duration(self):
+        return self.ended_at - self.started_at
+
+    @property
+    def duration_label(self):
+        hours, minutes = divmod(int(self.duration.total_seconds()) // 60, 60)
+        return f"{hours}h {minutes:02d}m"
+
+    def __str__(self):
+        return f"{self.user} — {self.task} ({self.duration_label})"
+
+
 class SprintBoardPreference(models.Model):
     """Stores each user's preferred layout for an individual Sprint board."""
 

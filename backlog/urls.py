@@ -27,6 +27,10 @@ urlpatterns = [
     # US-16
     path("tasks/<int:task_id>/sprint-status/", sprint_views.sprint_task_status_endpoint, name="sprint_task_status"),
 
+    # US-19: Owner-scoped work session creation and editing.
+    path("tasks/<int:task_id>/time/", sprint_views.record_task_time, name="record_task_time"),
+    path("tasks/<int:task_id>/time/<int:session_id>/edit/", sprint_views.edit_task_time, name="edit_task_time"),
+
     # US-17
     path("sprints/<int:sprint_id>/board/data/", sprint_views.sprint_board_data, name="sprint_board_data"),
     path("sprints/<int:sprint_id>/board/view/", sprint_views.sprint_board_view_endpoint, name="sprint_board_view"),

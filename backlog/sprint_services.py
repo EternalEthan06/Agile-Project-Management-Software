@@ -1,11 +1,17 @@
-from django.core.exceptions import ValidationError
+from datetime import timedelta
+from decimal import Decimal, ROUND_HALF_UP
+
+from django.contrib.auth import get_user_model
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import DurationField, ExpressionWrapper, F, Sum
 
 from .models import (
     Sprint,
     SprintBoardPreference,
     Task,
     TaskHistory,
+    TaskWorkSession,
 )
 
 
@@ -310,3 +316,80 @@ def change_sprint_status(*, sprint_id, status):
         ) from error
 
     return sprint, True
+
+
+def work_time_unavailable_reason(task, user):
+    """Shared by the UI and service; hiding a button alone is not authorization."""
+    if task.is_deleted or not task.sprint_id:
+        return "Time can only be recorded for a Sprint task."
+    if task.sprint.status != "active":
+        return "Time can only be recorded in an active Sprint."
+    if task.status == "completed":
+        return "Completed tasks cannot receive new or edited time entries."
+    if task.assignee_id != user.pk or not task.sprint.team_members.filter(pk=user.pk).exists():
+        return "Only a Sprint member assigned to this task can record or edit time."
+    return ""
+
+
+def _work_session_total(task):
+    interval = ExpressionWrapper(F("ended_at") - F("started_at"), output_field=DurationField())
+    return task.work_sessions.aggregate(total=Sum(interval))["total"] or timedelta()
+
+
+def _duration_hours(duration):
+    return (Decimal(str(duration.total_seconds())) / Decimal("3600")).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP,
+    )
+
+
+@transaction.atomic
+def save_work_session(*, task_id, user, started_at, ended_at, session_id=None):
+    """Validate and save a work interval together with the task's accumulated total."""
+    # Serialize this user's writes across ALL tasks, including when no entry exists yet.
+    get_user_model().objects.select_for_update().get(pk=user.pk)
+    task = Task.objects.select_for_update().get(pk=task_id, is_deleted=False)
+    if task.sprint_id:
+        # Re-read/lock the Sprint so a concurrent status change cannot bypass validation.
+        task.sprint = Sprint.objects.select_for_update().get(pk=task.sprint_id)
+    reason = work_time_unavailable_reason(task, user)
+    if reason:
+        if task.sprint_id and task.assignee_id != user.pk:
+            raise PermissionDenied(reason)
+        if task.sprint_id and not task.sprint.team_members.filter(pk=user.pk).exists():
+            raise PermissionDenied(reason)
+        raise ValidationError(reason)
+    if ended_at <= started_at:
+        raise ValidationError("End date and time must be after start date and time.")
+
+    entry = TaskWorkSession(task=task, user=user)
+    previous_duration = timedelta()
+    if session_id is not None:
+        # Scope edits to both the requested task and the authenticated owner.
+        entry = TaskWorkSession.objects.select_for_update().get(
+            pk=session_id, task=task, user=user,
+        )
+        previous_duration = entry.duration
+
+    overlaps = TaskWorkSession.objects.filter(
+        user=user, started_at__lt=ended_at, ended_at__gt=started_at,
+    )
+    if entry.pk:
+        overlaps = overlaps.exclude(pk=entry.pk)
+    if overlaps.exists():
+        raise ValidationError("This interval overlaps another of your work sessions (including on other tasks).")
+
+    previous_total = _work_session_total(task)
+    # Preserve legacy aggregate hours, whose individual timestamps are unavailable.
+    legacy_hours = task.accumulated_hours - _duration_hours(previous_total)
+    new_duration = ended_at - started_at
+    total_hours = legacy_hours + _duration_hours(previous_total - previous_duration + new_duration)
+    if total_hours > Decimal("9999.99"):
+        raise ValidationError("Total task time cannot exceed 9999.99 hours.")
+
+    entry.started_at = started_at
+    entry.ended_at = ended_at
+    entry.save()
+    task.accumulated_hours = total_hours
+    task.save(update_fields=["accumulated_hours", "updated_at"])
+    # Time history lives in work_sessions, not the shared TaskHistory panel (AC 13).
+    return entry
