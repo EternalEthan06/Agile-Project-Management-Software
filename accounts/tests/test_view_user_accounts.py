@@ -89,3 +89,42 @@ class ViewUserAccountsTests(TestCase):
         # Hashed passwords should also not be rendered in the HTML
         self.assertNotContains(response, self.admin_user.password)
         self.assertNotContains(response, self.regular_user.password)
+
+    # -------------------------------------------------------------------------
+    # AC6: Admin can reset another user's password to default 'password123'.
+    # -------------------------------------------------------------------------
+    def test_admin_can_reset_user_password_to_default(self):
+        self.client.force_login(self.admin_user)
+        reset_endpoint = reverse("accounts:admin_reset_user_password", kwargs={"user_id": self.regular_user.id})
+        response = self.client.post(reset_endpoint, follow=True)
+
+        self.assertRedirects(response, self.user_accounts_url)
+        self.assertContains(
+            response,
+            "has been successfully reset to default (password123)",
+        )
+
+        self.regular_user.refresh_from_db()
+        self.assertTrue(self.regular_user.check_password("password123"))
+
+    def test_regular_user_cannot_reset_other_user_password(self):
+        self.client.force_login(self.regular_user)
+        reset_endpoint = reverse("accounts:admin_reset_user_password", kwargs={"user_id": self.admin_user.id})
+        response = self.client.post(reset_endpoint, follow=True)
+
+        self.assertRedirects(response, self.backlog_url)
+        self.assertContains(
+            response,
+            "Access denied: You do not have permission to reset user passwords.",
+        )
+
+    def test_anonymous_user_cannot_reset_password(self):
+        reset_endpoint = reverse("accounts:admin_reset_user_password", kwargs={"user_id": self.regular_user.id})
+        response = self.client.post(reset_endpoint)
+        self.assertRedirects(response, f"{reverse('accounts:login')}?next={reset_endpoint}")
+
+    def test_admin_reset_nonexistent_user_returns_404(self):
+        self.client.force_login(self.admin_user)
+        reset_endpoint = reverse("accounts:admin_reset_user_password", kwargs={"user_id": 99999})
+        response = self.client.post(reset_endpoint)
+        self.assertEqual(response.status_code, 404)

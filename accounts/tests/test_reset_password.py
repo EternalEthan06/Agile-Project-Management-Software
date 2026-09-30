@@ -21,9 +21,15 @@ class ResetPasswordTests(TestCase):
         self.backlog_url = reverse("backlog:product_backlog")
 
     # -------------------------------------------------------------------------
-    # AC1: User can access the password reset function.
+    # AC1: User can access the password reset function when logged in.
     # -------------------------------------------------------------------------
-    def test_user_can_access_password_reset_page(self):
+    def test_anonymous_user_redirected_to_login(self):
+        response = self.client.get(self.reset_url)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(self.login_url, response.url)
+
+    def test_logged_in_user_can_access_password_reset_page(self):
+        self.client.force_login(self.user)
         response = self.client.get(self.reset_url)
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "accounts/reset_password.html")
@@ -32,27 +38,114 @@ class ResetPasswordTests(TestCase):
         self.assertContains(response, 'name="confirm_password"')
 
     # -------------------------------------------------------------------------
-    # AC2: User can securely set a new password.
+    # AC2: User can only reset their own password (correct email required).
     # -------------------------------------------------------------------------
-    def test_user_can_set_new_password_securely(self):
+    def test_user_cannot_reset_with_wrong_email(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            self.reset_url,
+            {
+                "email": "different@example.com",
+                "new_password": "NewSecurePass123",
+                "confirm_password": "NewSecurePass123",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["form"],
+            "email",
+            "You can only reset your own account password. Please enter your registered email address.",
+        )
+
+    # -------------------------------------------------------------------------
+    # AC3: Password complexity requirements (8-20 chars, letters and numbers).
+    # -------------------------------------------------------------------------
+    def test_password_too_short(self):
+        self.client.force_login(self.user)
         response = self.client.post(
             self.reset_url,
             {
                 "email": "reset@example.com",
-                "new_password": "NewSecurePassword123!",
-                "confirm_password": "NewSecurePassword123!",
+                "new_password": "Pass1",
+                "confirm_password": "Pass1",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("new_password", response.context["form"].errors)
+
+    def test_password_too_long(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            self.reset_url,
+            {
+                "email": "reset@example.com",
+                "new_password": "A1" * 15,  # 30 chars
+                "confirm_password": "A1" * 15,
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("new_password", response.context["form"].errors)
+
+    def test_password_missing_number(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            self.reset_url,
+            {
+                "email": "reset@example.com",
+                "new_password": "OnlyLettersHere",
+                "confirm_password": "OnlyLettersHere",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["form"],
+            "new_password",
+            "Password must contain at least one number.",
+        )
+
+    def test_password_missing_letter(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            self.reset_url,
+            {
+                "email": "reset@example.com",
+                "new_password": "1234567890",
+                "confirm_password": "1234567890",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFormError(
+            response.context["form"],
+            "new_password",
+            "Password must contain at least one letter.",
+        )
+
+    # -------------------------------------------------------------------------
+    # AC4: User can securely set a new password and log in.
+    # -------------------------------------------------------------------------
+    def test_user_can_set_new_password_securely(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            self.reset_url,
+            {
+                "email": "reset@example.com",
+                "new_password": "NewSecurePass123",
+                "confirm_password": "NewSecurePass123",
             },
         )
         # Should redirect to login on success
         self.assertRedirects(response, self.login_url)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("NewSecurePass123"))
 
     def test_passwords_must_match(self):
+        self.client.force_login(self.user)
         response = self.client.post(
             self.reset_url,
             {
                 "email": "reset@example.com",
-                "new_password": "NewSecurePassword123!",
-                "confirm_password": "DifferentPassword123!",
+                "new_password": "NewSecurePass123",
+                "confirm_password": "DifferentPass123",
             },
         )
         self.assertEqual(response.status_code, 200)
@@ -62,42 +155,20 @@ class ResetPasswordTests(TestCase):
             "Passwords do not match.",
         )
 
-    # -------------------------------------------------------------------------
-    # AC3: The existing password is not displayed to the user.
-    # -------------------------------------------------------------------------
     def test_existing_password_is_not_displayed(self):
+        self.client.force_login(self.user)
         response = self.client.get(self.reset_url)
         self.assertNotContains(response, "OldPassword123!")
         self.assertNotContains(response, self.user.password)
 
-    # -------------------------------------------------------------------------
-    # AC4: The new password is securely stored.
-    # -------------------------------------------------------------------------
-    def test_new_password_is_securely_stored(self):
-        self.client.post(
-            self.reset_url,
-            {
-                "email": "reset@example.com",
-                "new_password": "NewSecurePassword123!",
-                "confirm_password": "NewSecurePassword123!",
-            },
-        )
-        self.user.refresh_from_db()
-        # Raw password should not be stored
-        self.assertNotEqual(self.user.password, "NewSecurePassword123!")
-        # But the hash should match the new password
-        self.assertTrue(self.user.check_password("NewSecurePassword123!"))
-
-    # -------------------------------------------------------------------------
-    # AC5: User can log in using the new password.
-    # -------------------------------------------------------------------------
     def test_user_can_login_with_new_password(self):
+        self.client.force_login(self.user)
         self.client.post(
             self.reset_url,
             {
                 "email": "reset@example.com",
-                "new_password": "NewSecurePassword123!",
-                "confirm_password": "NewSecurePassword123!",
+                "new_password": "NewSecurePass123",
+                "confirm_password": "NewSecurePass123",
             },
         )
         
@@ -117,7 +188,7 @@ class ResetPasswordTests(TestCase):
             self.login_url,
             {
                 "email": "reset@example.com",
-                "password": "NewSecurePassword123!",
+                "password": "NewSecurePass123",
             },
         )
         self.assertRedirects(login_success_response, self.backlog_url)

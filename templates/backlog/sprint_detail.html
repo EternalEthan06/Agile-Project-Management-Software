@@ -23,6 +23,16 @@
                     {% if user.is_staff or user.is_superuser %}
                         <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
                         <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Sprint Board</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form method="POST" action="{% url 'backlog:delete_sprint' sprint.id %}"
+                                  onsubmit="return confirm('Move this sprint to Deleted Sprints?');">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-item py-2 text-danger w-100 text-start">
+                                    <i class="bi bi-trash me-2"></i>Delete Sprint
+                                </button>
+                            </form>
+                        </li>
                     {% else %}
                         <li>
                             <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#scrumMasterModal{{ sprint.id }}">
@@ -155,11 +165,20 @@
     </section>
 
     <section class="detail-panel" aria-labelledby="sprint-history-heading">
-        <h2 class="detail-panel-heading" id="sprint-history-heading">History</h2>
+        <h2 class="detail-panel-heading" id="sprint-history-heading"><i class="bi bi-journal-text me-2 text-secondary"></i>History</h2>
         {% for entry in history %}
-        <div class="history-entry">
-            <span class="history-timestamp">{{ entry.timestamp|date:"j M Y, g:ia" }}</span>
-            <span class="history-description">{{ entry.description }}</span>
+        <div class="history-entry position-relative ps-3 py-2 border-bottom d-grid align-items-center" style="grid-template-columns: 220px 1fr auto; gap: 1.5rem; border-left: 2px solid #cbd5e1;">
+            <div class="history-timestamp text-muted fs-8 text-nowrap text-start">
+                <i class="bi bi-calendar3 me-1"></i>{{ entry.timestamp|date:"j M Y, g:i A" }}
+            </div>
+            <div class="history-description text-dark fw-medium fs-7 text-start" style="text-align: left !important;">
+                {{ entry.description }}
+            </div>
+            <div class="history-author text-muted fs-8 text-nowrap text-end">
+                {% if entry.changed_by %}
+                    <i class="bi bi-person me-1"></i>Author: {{ entry.changed_by.get_full_name|default:entry.changed_by.username }}
+                {% endif %}
+            </div>
         </div>
         {% empty %}
         <p class="text-muted mb-0">No history recorded yet.</p>
