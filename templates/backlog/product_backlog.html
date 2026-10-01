@@ -109,7 +109,9 @@
                 <div class="col-lg-6 ps-0 pe-lg-3 mb-4 d-flex flex-column h-100">
                     <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-shrink-0">
                         <h2 class="sidebar-title mb-0">Sprint Backlog</h2>
+                        {% if user.is_staff or user.is_superuser %}
                         <a href="{% url 'backlog:deleted_sprints' %}" class="text-decoration-underline fw-bold fs-6" style="color: #4b3f72 !important;">Deleted Sprints</a>
+                        {% endif %}
                     </div>
                     
                     <div class="flex-grow-1 overflow-y-auto pe-2 pb-5" style="scrollbar-width: thin;">
@@ -286,7 +288,9 @@
                 <div class="col-lg-6 ps-lg-3 pe-0 mb-4 d-flex flex-column h-100 dropzone" id="product-backlog-dropzone">
                     <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-shrink-0">
                         <h2 class="sidebar-title mb-0">Product Backlog</h2>
+                        {% if user.is_staff or user.is_superuser %}
                         <a href="{% url 'backlog:deleted_tasks' %}" class="text-decoration-underline fw-bold fs-6" style="color: #4b3f72 !important;">Deleted Tasks</a>
+                        {% endif %}
                     </div>
 
                     <div class="flex-grow-1 overflow-y-auto pe-2 pb-5" style="scrollbar-width: thin;">
