@@ -5,9 +5,9 @@
 {% block content %}
 <div class="container create-task-page px-4">
 
-    <a href="{% url 'backlog:task_detail' task.id %}"
+    <a href="javascript:void(0);" onclick="if(document.referrer) { window.location.href = document.referrer; } else { window.history.back(); }"
        class="back-link">
-        ← Back to Task
+        ← Back
     </a>
 
     <h1 class="create-title mt-2">Edit Task</h1>
@@ -169,7 +169,7 @@
         <div class="form-actions">
 
             <a class="btn btn-outline-secondary"
-               href="{% url 'backlog:task_detail' task.id %}">
+               href="javascript:void(0);" onclick="if(document.referrer) { window.location.href = document.referrer; } else { window.history.back(); }">
                 Cancel
             </a>
 

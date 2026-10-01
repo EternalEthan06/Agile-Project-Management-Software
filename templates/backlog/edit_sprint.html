@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="container create-task-page px-4">
-    <a href="{% if next_url %}{{ next_url }}{% else %}{% url 'backlog:sprint_detail' sprint.id %}{% endif %}" class="back-link">
+    <a href="javascript:void(0);" onclick="if(document.referrer) { window.location.href = document.referrer; } else { window.history.back(); }" class="back-link">
         ← Back
     </a>
 
@@ -57,7 +57,7 @@
 
         <div class="form-actions">
             <a class="btn btn-outline-secondary"
-               href="{% if next_url %}{{ next_url }}{% else %}{% url 'backlog:sprint_detail' sprint.id %}{% endif %}">
+               href="javascript:void(0);" onclick="if(document.referrer) { window.location.href = document.referrer; } else { window.history.back(); }">
                 Cancel
             </a>
             <button type="submit" class="btn btn-create-submit">

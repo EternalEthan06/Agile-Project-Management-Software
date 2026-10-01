@@ -8,8 +8,8 @@
     {% csrf_token %}
 
     <div class="mb-3">
-        <a href="{% url 'backlog:product_backlog' %}" class="back-link d-inline-block">
-            ← Back to Product Backlog
+        <a href="javascript:void(0);" onclick="if(document.referrer) { window.location.href = document.referrer; } else { window.history.back(); }" class="back-link d-inline-flex align-items-center gap-1 text-decoration-none text-muted fw-medium">
+            <i class="bi bi-arrow-left"></i> Back
         </a>
     </div>
 

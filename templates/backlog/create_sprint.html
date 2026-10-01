@@ -4,8 +4,8 @@
 
 {% block content %}
 <div class="container create-task-page px-4">
-    <a href="{% url 'backlog:product_backlog' %}" class="back-link">
-        ← Product Backlog
+    <a href="javascript:void(0);" onclick="if(document.referrer) { window.location.href = document.referrer; } else { window.history.back(); }" class="back-link">
+        ← Back
     </a>
 
     <h1 class="create-title mt-2">Create new sprint</h1>
@@ -58,7 +58,7 @@
 
         <div class="form-actions">
             <a class="btn btn-outline-secondary"
-               href="{% url 'backlog:product_backlog' %}">
+               href="javascript:void(0);" onclick="if(document.referrer) { window.location.href = document.referrer; } else { window.history.back(); }">
                 Cancel
             </a>
             <button type="submit" class="btn btn-create-submit">

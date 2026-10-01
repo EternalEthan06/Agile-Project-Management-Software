@@ -1,6 +1,6 @@
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from .forms import SprintCreateForm, SprintEditForm, TaskCreateForm, TaskEditForm
 from django.db.models import Sum, Q, Case, When, Value, IntegerField
 from .models import Task, Tag, Sprint, SprintHistory, TaskHistory, SprintBoardPreference
@@ -625,6 +625,7 @@ def assign_sprint_role(request, sprint_id, role):
 
 
 @login_required
+@user_passes_test(lambda u: u.is_staff or u.is_superuser)
 def deleted_tasks(request):
     """
     US-23: View Deleted Tasks
@@ -705,6 +706,7 @@ def deleted_tasks(request):
 
 
 @login_required
+@user_passes_test(lambda u: u.is_staff or u.is_superuser)
 def recover_task(request, task_id):
     """
     US-23: Recover a deleted task.
@@ -746,6 +748,7 @@ def recover_task(request, task_id):
 
 
 @login_required
+@user_passes_test(lambda u: u.is_staff or u.is_superuser)
 def deleted_sprints(request):
     """
     US-23: Display deleted sprints from the database.
@@ -782,6 +785,7 @@ def deleted_sprints(request):
 
 
 @login_required
+@user_passes_test(lambda u: u.is_staff or u.is_superuser)
 def recover_sprint(request, sprint_id):
     """
     US-23: Recover a deleted sprint.
