@@ -162,7 +162,7 @@ class US23RecoveryTests(TestCase):
         )
 
     def test_deleted_task_page_contains_selection_confirmation_and_pagination_controls(self):
-        for index in range(6):
+        for index in range(10):
             Task.objects.create(
                 title=f"Deleted {index}",
                 sprint=self.active_sprint,
@@ -177,7 +177,7 @@ class US23RecoveryTests(TestCase):
 
         self.assertEqual(
             response.context["paginator"].per_page,
-            5,
+            10,
         )
 
         self.assertGreaterEqual(
@@ -217,7 +217,7 @@ class US23RecoveryTests(TestCase):
         )
 
     def test_deleted_sprint_page_contains_selection_confirmation_and_pagination_controls(self):
-        for index in range(6):
+        for index in range(11):
             Sprint.objects.create(
                 name=f"Deleted Sprint {index}",
                 status="planning",
@@ -232,7 +232,7 @@ class US23RecoveryTests(TestCase):
 
         self.assertEqual(
             response.context["paginator"].per_page,
-            5,
+            10,
         )
 
         self.assertGreaterEqual(

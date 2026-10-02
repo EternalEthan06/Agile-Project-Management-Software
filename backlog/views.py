@@ -207,25 +207,59 @@ def delete_task(request, task_id):
 
     GET displays a confirmation page.
     POST soft-deletes the task by setting is_deleted=True.
+
+    Maximum of 50 deleted tasks can be kept for recovery.
+    Once 50 recoverable deleted tasks already exist, any further
+    deleted task is permanently removed and cannot be recovered.
     """
     task = get_object_or_404(Task, pk=task_id, is_deleted=False)
 
     if task.sprint is not None:
-        messages.error(request, f'"{task.title}" cannot be deleted because it is currently assigned to a sprint. Move it back to the Product Backlog first.')
+        messages.error(
+            request,
+            f'"{task.title}" cannot be deleted because it is currently assigned to a sprint. '
+            f'Move it back to the Product Backlog first.'
+        )
         return redirect("backlog:task_detail", task_id=task.id)
 
     if task.status == 'completed':
-        messages.error(request, f'"{task.title}" cannot be deleted because it is already completed.')
+        messages.error(
+            request,
+            f'"{task.title}" cannot be deleted because it is already completed.'
+        )
         return redirect("backlog:task_detail", task_id=task.id)
 
     if request.method == "POST":
+        recoverable_deleted_count = Task.objects.filter(
+            is_deleted=True
+        ).count()
+
+        # Maximum of 50 tasks can stay in Deleted Tasks for recovery.
+        if recoverable_deleted_count >= 50:
+            task_title = task.title
+
+            # Permanently delete the 51st task and anything after it.
+            task.delete()
+
+            messages.success(
+                request,
+                f'"{task_title}" was permanently deleted because the '
+                f'Deleted Tasks recovery limit of 50 has been reached.',
+            )
+
+            return redirect("backlog:product_backlog")
+
+        # Normal soft delete while fewer than 50 recoverable tasks exist.
         task.is_deleted = True
         task.save(update_fields=["is_deleted", "updated_at"])
 
         TaskHistory.objects.create(
             task=task,
             changed_by=request.user,
-            description=f"{request.user.get_full_name() or request.user.username} deleted {task.title}",
+            description=(
+                f"{request.user.get_full_name() or request.user.username} "
+                f"deleted {task.title}"
+            ),
         )
 
         messages.success(
@@ -707,7 +741,7 @@ def deleted_tasks(request):
     tasks_list = tasks_data if tasks_data else mock_tasks
 
     # Pagination
-    paginator = Paginator(tasks_list, 5)
+    paginator = Paginator(tasks_list, 10)
     page_number = request.GET.get('page', 1)
     try:
         page_obj = paginator.page(page_number)
@@ -790,7 +824,7 @@ def deleted_sprints(request):
         sprint.formatted_date = sprint.updated_at.strftime("%d %B %Y, %I:%M %p")
         sprint.is_mock = False
 
-    paginator = Paginator(deleted_sprints, 5)
+    paginator = Paginator(deleted_sprints, 10)
     page_number = request.GET.get("page", 1)
 
     try:
