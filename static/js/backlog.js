@@ -130,31 +130,91 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const formData = new FormData();
-            formData.append('sprint_id', sprintId);
-
-            fetch(`/tasks/${taskId}/move/`, {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': csrfToken,
-                },
-                body: formData,
-            })
-                .then((res) => res.json())
-                .then((data) => {
-                    if (data.ok) {
-                        window.location.reload();
-                    } else {
-                        const errorMsg = data.errors?.task?.[0] || data.errors?.sprint_id?.[0] || 'Validation error';
-                        alert('Could not move task: ' + errorMsg);
-                    }
-                })
-                .catch((err) => {
-                    console.error('Move task request failed:', err);
-                    alert('Network error moving task.');
-                });
+            performMoveTask(taskId, sprintId, null);
         });
     });
+
+    function performMoveTask(taskId, sprintId, assigneeAction) {
+        const activeCsrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || getCookie('csrftoken');
+        const formData = new FormData();
+        formData.append('sprint_id', sprintId);
+        if (activeCsrfToken) {
+            formData.append('csrfmiddlewaretoken', activeCsrfToken);
+        }
+        if (assigneeAction) {
+            formData.append('assignee_action', assigneeAction);
+        }
+
+        fetch(`/tasks/${taskId}/move/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': activeCsrfToken,
+            },
+            body: formData,
+        })
+            .then(async (res) => {
+                const data = await res.json().catch(() => null);
+                if (res.ok && data && data.ok) {
+                    window.location.reload();
+                    return;
+                }
+
+                if (data && data.needs_assignee_decision) {
+                    const modalEl = document.getElementById('assigneeDecisionModal');
+                    if (modalEl) {
+                        document.getElementById('assigneeModalName').textContent = data.assignee_name;
+                        document.getElementById('assigneeModalNamePrompt').textContent = data.assignee_name;
+                        document.getElementById('assigneeModalSprint').textContent = data.sprint_name;
+
+                        const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                        const btnAdd = document.getElementById('btnAddAssigneeToSprint');
+                        const btnRemove = document.getElementById('btnRemoveAssignee');
+
+                        const handleAdd = () => {
+                            cleanup();
+                            bsModal.hide();
+                            performMoveTask(taskId, sprintId, 'add_to_sprint');
+                        };
+
+                        const handleRemove = () => {
+                            cleanup();
+                            bsModal.hide();
+                            performMoveTask(taskId, sprintId, 'remove_assignee');
+                        };
+
+                        const cleanup = () => {
+                            btnAdd.removeEventListener('click', handleAdd);
+                            btnRemove.removeEventListener('click', handleRemove);
+                        };
+
+                        btnAdd.addEventListener('click', handleAdd);
+                        btnRemove.addEventListener('click', handleRemove);
+
+                        bsModal.show();
+                    } else {
+                        if (confirm(`${data.assignee_name} is not in ${data.sprint_name}.\n\nClick OK to add them to the sprint, or Cancel to remove the assignee from the task.`)) {
+                            performMoveTask(taskId, sprintId, 'add_to_sprint');
+                        } else {
+                            performMoveTask(taskId, sprintId, 'remove_assignee');
+                        }
+                    }
+                    return;
+                }
+
+                if (data && data.errors) {
+                    const errorMsg = data.errors?.task?.[0] || data.errors?.sprint_id?.[0] || data.errors?.non_field_errors?.[0] || 'Validation error';
+                    alert('Could not move task: ' + errorMsg);
+                } else if (res.status === 403) {
+                    alert('Permission denied or CSRF token expired. Please refresh the page.');
+                } else {
+                    alert('Could not move task. Please refresh the page.');
+                }
+            })
+            .catch((err) => {
+                console.error('Move task request failed:', err);
+                alert('Network error moving task.');
+            });
+    }
 
     // 4. Sprint Status Dropdown Handler (US-18)
     document.querySelectorAll('.sprint-status-option').forEach((optionBtn) => {

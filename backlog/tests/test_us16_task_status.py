@@ -31,14 +31,17 @@ class US16TaskStatusTestCase(TestCase):
             name="Sprint 1 - Active",
             status="active",
         )
+        self.active_sprint.team_members.add(self.user)
         self.completed_sprint = Sprint.objects.create(
             name="Sprint 0 - Completed",
             status="completed",
         )
+        self.completed_sprint.team_members.add(self.user)
         self.planning_sprint = Sprint.objects.create(
             name="Sprint 2 - Planning",
             status="planning",
         )
+        self.planning_sprint.team_members.add(self.user)
 
         self.sprint_task = Task.objects.create(
             title="Setup CI pipeline",

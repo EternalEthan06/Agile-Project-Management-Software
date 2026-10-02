@@ -243,7 +243,7 @@ class TaskCreateForm(forms.ModelForm):
         self.fields["title"].required = True
         self.fields["description"].required = True
         self.fields["tags"].required = True
-        self.fields["assignee"].required = True
+        self.fields["assignee"].required = False
 
         self.fields["item_type"].initial = "story"
         self.fields["story_points"].initial = 0
@@ -251,7 +251,7 @@ class TaskCreateForm(forms.ModelForm):
         self.fields["status"].initial = "not_started"
         self.fields["stage"].initial = "planning"
 
-        self.fields["assignee"].empty_label = "Choose an assignee"
+        self.fields["assignee"].empty_label = "Unassigned"
         
         User = get_user_model()
         user_queryset = User.objects.filter(is_superuser=False).order_by("first_name", "last_name", "username")
@@ -343,7 +343,8 @@ class TaskEditForm(forms.ModelForm):
         self.fields["title"].required = True
         self.fields["description"].required = True
         self.fields["tags"].required = True
-        self.fields["assignee"].required = True
+        self.fields["assignee"].required = False
+        self.fields["assignee"].empty_label = "Unassigned"
 
         User = get_user_model()
         user_queryset = User.objects.filter(is_superuser=False).order_by("first_name", "last_name", "username")
