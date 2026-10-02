@@ -176,7 +176,7 @@
 
                                     <div class="backlog-items-wrapper">
                                         {% for task in sprint.filtered_tasks %}
-                                        <div class="backlog-task-row bg-white border rounded shadow-sm mb-2" style="grid-template-columns: 1fr 100px 90px 45px 120px;" draggable="true" data-task-id="{{ task.id }}">
+                                        <div class="backlog-task-row bg-white border rounded shadow-sm mb-2" style="grid-template-columns: 1fr 100px 90px 45px 120px;" {% if sprint.can_edit %}draggable="true"{% endif %} data-task-id="{{ task.id }}">
                                             <a href="{% url 'backlog:task_detail' task.id %}" class="task-name-box border-0 text-decoration-none shadow-none align-items-center" style="min-width: 0;" title="{{ task.title }}">
                                                 <div class="d-flex align-items-center gap-2 w-100" style="min-width: 0;">
                                                     {% if task.item_type == 'bug' %}
@@ -207,6 +207,7 @@
                                             </div>
 
                                             <div class="d-flex align-items-center p-1">
+                                                {% if sprint.can_edit %}
                                                 <form action="{% url 'backlog:update_task_status' task.id %}" method="POST" class="w-100 m-0 p-0">
                                                     {% csrf_token %}
                                                     <select name="status" class="form-select form-select-sm fs-8 shadow-none border-secondary-subtle" onchange="this.form.submit()">
@@ -215,6 +216,9 @@
                                                         <option value="completed" {% if task.status == 'completed' %}selected{% endif %}>Completed</option>
                                                     </select>
                                                 </form>
+                                                {% else %}
+                                                <div class="w-100 text-center fs-8 text-secondary">{{ task.get_status_display }}</div>
+                                                {% endif %}
                                             </div>
                                         </div>
                                         {% empty %}
@@ -230,7 +234,7 @@
                             <div class="card-view-container" style="display: none;">
                                 <div class="card-view-grid" style="grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));">
                                     {% for task in sprint.filtered_tasks %}
-                                    <div class="task-card priority-card-{{ task.priority }} text-decoration-none" draggable="true" data-task-id="{{ task.id }}">
+                                    <div class="task-card priority-card-{{ task.priority }} text-decoration-none" {% if sprint.can_edit %}draggable="true"{% endif %} data-task-id="{{ task.id }}">
                                         <div class="task-card-header">
                                             {% if task.item_type == 'bug' %}
                                                 <span class="task-card-type-badge task-card-type-bug"><i class="bi bi-bug-fill"></i> Bug</span>
@@ -247,6 +251,7 @@
                                         <div class="task-card-footer mt-2 mb-2">
                                             <span class="task-card-priority-label">{{ task.get_priority_display }}</span>
                                         </div>
+                                        {% if sprint.can_edit %}
                                         <form action="{% url 'backlog:update_task_status' task.id %}" method="POST" class="w-100 m-0 p-0 border-top pt-2 mt-2">
                                             {% csrf_token %}
                                             <select name="status" class="form-select form-select-sm fs-8 shadow-none" onchange="this.form.submit()">
@@ -255,6 +260,11 @@
                                                 <option value="completed" {% if task.status == 'completed' %}selected{% endif %}>Completed</option>
                                             </select>
                                         </form>
+                                        {% else %}
+                                        <div class="w-100 m-0 p-0 border-top pt-2 mt-2 text-center fs-8 text-secondary">
+                                            Status: {{ task.get_status_display }}
+                                        </div>
+                                        {% endif %}
                                     </div>
                                     {% empty %}
                                     <div class="card text-center p-3 border-dashed mt-2 shadow-sm" style="grid-column: 1 / -1;">

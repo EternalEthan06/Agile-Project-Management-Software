@@ -126,16 +126,18 @@
 
     <!-- Action Buttons -->
     <div class="detail-actions">
+    {% if can_edit_task %}
     <a href="{% url 'backlog:edit_task' task.id %}"
        class="btn btn-edit-task">
         Edit task
     </a>
 
-    {% if task.status != 'completed' %}
+    {% if task.status != 'completed' and not task.sprint %}
     <a href="{% url 'backlog:delete_task' task.id %}"
        class="btn btn-delete-task">
         Delete task
     </a>
+    {% endif %}
     {% endif %}
     
 </div>

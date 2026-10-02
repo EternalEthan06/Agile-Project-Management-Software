@@ -99,6 +99,10 @@ def product_backlog(request):
     
     for sprint in sprints:
         sprint.filtered_tasks = [t for t in tasks if t.sprint_id == sprint.id]
+        if request.user.is_staff or request.user.is_superuser:
+            sprint.can_edit = True
+        else:
+            sprint.can_edit = sprint.team_members.filter(id=request.user.id).exists()
 
     context = {
         'tasks': tasks,
@@ -175,8 +179,13 @@ def task_detail(request, task_id):
 def render_task_detail(request, task, *, time_form=None, edit_time_form=None,
                        editing_session=None, open_time_modal="", status=200):
     """Use the same detail page for initial display and recoverable form errors."""
+    can_edit_task = True
+    if task.sprint and not (request.user.is_staff or request.user.is_superuser):
+        can_edit_task = task.sprint.team_members.filter(id=request.user.id).exists()
+
     return render(request, "backlog/task_detail.html", {
         "task": task,
+        "can_edit_task": can_edit_task,
         "history": task.history.filter(
             Q(is_time_entry_change=False) | Q(changed_by=request.user),
         ),
@@ -200,6 +209,10 @@ def delete_task(request, task_id):
     POST soft-deletes the task by setting is_deleted=True.
     """
     task = get_object_or_404(Task, pk=task_id, is_deleted=False)
+
+    if task.sprint is not None:
+        messages.error(request, f'"{task.title}" cannot be deleted because it is currently assigned to a sprint. Move it back to the Product Backlog first.')
+        return redirect("backlog:task_detail", task_id=task.id)
 
     if task.status == 'completed':
         messages.error(request, f'"{task.title}" cannot be deleted because it is already completed.')
@@ -240,6 +253,10 @@ def edit_task(request, task_id):
         pk=task_id,
         is_deleted=False
     )
+
+    if task.sprint and not (request.user.is_staff or request.user.is_superuser or task.sprint.team_members.filter(id=request.user.id).exists()):
+        messages.error(request, "You must be a team member of this sprint to edit its tasks.")
+        return redirect("backlog:task_detail", task_id=task.id)
 
     if request.method == "POST":
         form = TaskEditForm(
@@ -308,6 +325,10 @@ def update_task_status(request, task_id):
     """
     if request.method == "POST":
         task = get_object_or_404(Task, pk=task_id, is_deleted=False)
+
+        if task.sprint and not (request.user.is_staff or request.user.is_superuser or task.sprint.team_members.filter(id=request.user.id).exists()):
+            messages.error(request, "You must be a team member of this sprint to update its tasks.")
+            return redirect("backlog:product_backlog")
         new_status = request.POST.get('status')
         if new_status in dict(Task.STATUS_CHOICES):
             task.status = new_status
@@ -570,6 +591,9 @@ def sprint_board(request, sprint_id=None):
     if current_sprint:
         preference = SprintBoardPreference.objects.filter(user=request.user, sprint=current_sprint).first()
     view_mode = preference.view_mode if preference else 'kanban'
+    can_edit_sprint = True
+    if current_sprint and not (request.user.is_staff or request.user.is_superuser):
+        can_edit_sprint = current_sprint.team_members.filter(id=request.user.id).exists()
     
     return render(
         request,
@@ -577,6 +601,7 @@ def sprint_board(request, sprint_id=None):
         {
             "sprints": sprints,
             "current_sprint": current_sprint,
+            "can_edit_sprint": can_edit_sprint,
             "sprint_tasks": sprint_tasks,
             "not_started_tasks": not_started_tasks,
             "in_progress_tasks": in_progress_tasks,

@@ -110,7 +110,7 @@
                 {% for task in not_started_tasks %}
                 <a href="{% url 'backlog:task_detail' task.id %}"
                    class="sticky-task-card"
-                   draggable="true"
+                   {% if can_edit_sprint %}draggable="true"{% endif %}
                    data-task-id="{{ task.id }}"
                    data-status="not_started">
                     <div class="sticky-task-title">• {{ task.title }}</div>
@@ -147,7 +147,7 @@
                 {% for task in in_progress_tasks %}
                 <a href="{% url 'backlog:task_detail' task.id %}"
                    class="sticky-task-card"
-                   draggable="true"
+                   {% if can_edit_sprint %}draggable="true"{% endif %}
                    data-task-id="{{ task.id }}"
                    data-status="in_progress">
                     <div class="sticky-task-title">• {{ task.title }}</div>
@@ -184,7 +184,7 @@
                 {% for task in completed_tasks %}
                 <a href="{% url 'backlog:task_detail' task.id %}"
                    class="sticky-task-card"
-                   draggable="true"
+                   {% if can_edit_sprint %}draggable="true"{% endif %}
                    data-task-id="{{ task.id }}"
                    data-status="completed">
                     <div class="sticky-task-title">• {{ task.title }}</div>

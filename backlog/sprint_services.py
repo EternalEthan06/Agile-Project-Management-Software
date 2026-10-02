@@ -16,6 +16,18 @@ from .models import (
 )
 
 
+def check_sprint_permission(sprint, user):
+    """
+    Raises ValidationError if the user is not an admin and not a member of the sprint.
+    """
+    if sprint is None:
+        return
+    if user.is_staff or user.is_superuser:
+        return
+    if not sprint.team_members.filter(id=user.id).exists():
+        raise ValidationError({'sprint_id': 'You must be assigned to this sprint to modify its tasks or settings.'})
+
+
 @transaction.atomic
 def move_task(*, task_id, sprint_id, changed_by):
     """
@@ -49,6 +61,7 @@ def move_task(*, task_id, sprint_id, changed_by):
                 }
             ) from error
 
+    if target_sprint is not None:
         if target_sprint.status != 'active':
             raise ValidationError(
                 {
@@ -57,15 +70,18 @@ def move_task(*, task_id, sprint_id, changed_by):
                     )
                 }
             )
+        check_sprint_permission(target_sprint, changed_by)
 
-    if old_sprint and old_sprint.status == 'completed':
-        raise ValidationError(
-            {
-                'task': (
-                    'Tasks cannot be moved out of a completed Sprint.'
-                )
-            }
-        )
+    if old_sprint:
+        if old_sprint.status == 'completed':
+            raise ValidationError(
+                {
+                    'task': (
+                        'Tasks cannot be moved out of a completed Sprint.'
+                    )
+                }
+            )
+        check_sprint_permission(old_sprint, changed_by)
 
     if old_sprint == target_sprint:
         return task, False
@@ -152,6 +168,8 @@ def change_sprint_task_status(
                 )
             }
         )
+
+    check_sprint_permission(task.sprint, changed_by)
 
     valid_statuses = {
         choice[0]
