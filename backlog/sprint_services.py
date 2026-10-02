@@ -282,6 +282,13 @@ def change_sprint_status(*, sprint_id, status):
     if sprint.status == status:
         return sprint, False
 
+    if status == 'stopped' and sprint.status != 'active':
+        raise ValidationError(
+            {
+                'status': 'Only active sprints can be stopped.'
+            }
+        )
+
     if status == 'active':
         another_active_sprint = (
             Sprint.objects.select_for_update()

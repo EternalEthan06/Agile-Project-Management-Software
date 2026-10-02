@@ -81,10 +81,10 @@ document.addEventListener('DOMContentLoaded', () => {
             e.dataTransfer.effectAllowed = 'move';
             e.dataTransfer.setData('text/plain', draggedTaskId);
 
-            // Highlight valid drop zones (not completed sprints)
+            // Highlight valid drop zones (not completed or stopped sprints)
             document.querySelectorAll('.dropzone').forEach((dropzone) => {
                 const status = dropzone.dataset.status;
-                if (status !== 'completed') {
+                if (status !== 'completed' && status !== 'stopped') {
                     dropzone.classList.add('sprint-drop-active');
                 }
             });
@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.dropzone').forEach((dropzone) => {
         dropzone.addEventListener('dragover', (e) => {
             const status = dropzone.dataset.status;
-            if (status === 'completed') return; // Cannot drop into completed sprints
+            if (status === 'completed' || status === 'stopped') return; // Cannot drop into completed/stopped sprints
 
             e.preventDefault();
             e.dataTransfer.dropEffect = 'move';
@@ -125,8 +125,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!taskId) return;
 
-            if (sprintStatus === 'completed') {
-                alert('Tasks cannot be moved into a completed Sprint.');
+            if (sprintStatus === 'completed' || sprintStatus === 'stopped') {
+                alert(`Tasks cannot be moved into a ${sprintStatus} Sprint.`);
                 return;
             }
 

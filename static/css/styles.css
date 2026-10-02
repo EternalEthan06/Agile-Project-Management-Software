@@ -138,6 +138,16 @@ h1, h2, h3, h4, .brand-title {
     color: #ffffff !important;
 }
 
+.badge-sprint-stopped {
+    background-color: #ef4444 !important;
+    color: #ffffff !important;
+}
+.badge-sprint-stopped:hover,
+.badge-sprint-stopped:focus {
+    background-color: #dc2626 !important;
+    color: #ffffff !important;
+}
+
 .badge-sprint-active {
     background-color: #f59e0b !important;
     color: #ffffff !important;
