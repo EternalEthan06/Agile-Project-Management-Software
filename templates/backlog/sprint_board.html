@@ -8,7 +8,7 @@
     {% csrf_token %}
 
     <div class="mb-3">
-        <a href="javascript:void(0);" onclick="if(document.referrer) { window.location.href = document.referrer; } else { window.history.back(); }" class="back-link d-inline-flex align-items-center gap-1 text-decoration-none text-muted fw-medium">
+        <a href="{% url 'backlog:product_backlog' %}" class="back-link d-inline-flex align-items-center gap-1 text-decoration-none text-muted fw-medium">
             <i class="bi bi-arrow-left"></i> Back
         </a>
     </div>
@@ -299,4 +299,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
 <script src="{% static 'js/sprint_burndown.js' %}"></script>
 <script src="{% static 'js/sprint_board.js' %}"></script>
+<script>
+    sessionStorage.setItem('last_board_url', window.location.href);
+</script>
 {% endblock %}

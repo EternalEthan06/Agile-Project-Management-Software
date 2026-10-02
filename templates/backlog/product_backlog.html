@@ -497,3 +497,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
 {% endfor %}
 {% endblock %}
+
+{% block extra_js %}
+<script>
+    sessionStorage.setItem('last_board_url', window.location.href);
+</script>
+{% endblock %}

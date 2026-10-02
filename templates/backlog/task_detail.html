@@ -7,7 +7,7 @@
 <div class="container-fluid px-4 py-3">
 
     <!-- Back link -->
-    <a href="javascript:void(0);" onclick="if(document.referrer) { window.location.href = document.referrer; } else { window.history.back(); }" class="back-link d-inline-flex align-items-center gap-1 mb-3 text-decoration-none text-muted fw-medium">
+    <a href="javascript:void(0);" onclick="window.location.href = sessionStorage.getItem('last_board_url') || '{% if task.sprint_id %}{% url "backlog:sprint_board_detail" task.sprint_id %}{% else %}{% url "backlog:product_backlog" %}{% endif %}';" class="back-link d-inline-flex align-items-center gap-1 mb-3 text-decoration-none text-muted fw-medium">
         <i class="bi bi-arrow-left"></i> Back
     </a>
 

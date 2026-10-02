@@ -5,6 +5,12 @@
 {% block content %}
 <div class="container-fluid account-ui-page px-3 px-md-4 py-4">
 
+    <div class="mb-3">
+        <a href="javascript:void(0);" onclick="window.location.href = sessionStorage.getItem('last_board_url') || '{% url 'backlog:product_backlog' %}';" class="back-link d-inline-flex align-items-center gap-1 text-decoration-none text-muted fw-medium">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+
     <div class="account-page-header">
         <div>
             <p class="account-eyebrow mb-1">

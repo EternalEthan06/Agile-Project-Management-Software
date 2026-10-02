@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="container create-task-page px-4">
-    <a href="javascript:void(0);" onclick="if(document.referrer) { window.location.href = document.referrer; } else { window.history.back(); }" class="back-link">
+    <a href="javascript:void(0);" onclick="window.location.href = sessionStorage.getItem('edit_sprint_referer_{{ sprint.id }}') || '{% url 'backlog:sprint_detail' sprint.id %}';" class="back-link">
         ← Back
     </a>
 
@@ -57,7 +57,7 @@
 
         <div class="form-actions">
             <a class="btn btn-outline-secondary"
-               href="javascript:void(0);" onclick="if(document.referrer) { window.location.href = document.referrer; } else { window.history.back(); }">
+               href="javascript:void(0);" onclick="window.location.href = sessionStorage.getItem('edit_sprint_referer_{{ sprint.id }}') || '{% url 'backlog:sprint_detail' sprint.id %}';">
                 Cancel
             </a>
             <button type="submit" class="btn btn-create-submit">
@@ -66,4 +66,12 @@
         </div>
     </form>
 </div>
+{% block extra_js %}
+<script>
+    var ref = document.referrer;
+    if (ref && !ref.includes('/edit') && !ref.includes('/new') && !ref.includes('/time') && !ref.includes('/assign/')) {
+        sessionStorage.setItem('edit_sprint_referer_{{ sprint.id }}', ref);
+    }
+</script>
+{% endblock %}
 {% endblock %}
