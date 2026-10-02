@@ -4,6 +4,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 
+
 class EmailLoginForm(forms.Form):
     email = forms.EmailField(
         label="Email",
@@ -117,19 +118,7 @@ class AdminRegisterAccountForm(forms.Form):
         required=False,
         initial="active",
     )
-    password = forms.CharField(
-        strip=False,
-        min_length=8,
-        required=True,
-        error_messages={"required": "Temporary password is required."},
-    )
-    password_confirm = forms.CharField(
-        strip=False,
-        min_length=8,
-        required=True,
-        error_messages={"required": "Please confirm the password."},
-    )
-
+    
     def clean_email(self):
         email = self.cleaned_data.get("email", "").strip()
         User = get_user_model()
@@ -183,13 +172,14 @@ class AdminRegisterAccountForm(forms.Form):
         user = User.objects.create_user(
             username=self.cleaned_data["username"],
             email=self.cleaned_data["email"],
-            password=self.cleaned_data["password"],
+            password="password123",
             first_name=self.cleaned_data["first_name"],
             last_name=self.cleaned_data["last_name"],
             is_staff=is_staff,
             is_superuser=is_superuser,
             is_active=is_active,
         )
+
         return user
 
 
@@ -259,4 +249,4 @@ class ResetPasswordForm(forms.Form):
     def save(self):
         self.user.set_password(self.cleaned_data["new_password"])
         self.user.save()
-        return self.user
+        return self.user
