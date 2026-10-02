@@ -164,7 +164,7 @@
                 </thead>
                 <tbody>
                     {% for task in deleted_tasks %}
-                    <tr class="deleted-task-row" data-task-id="{{ task.id }}" data-task-title="{{ task.title }}">
+                    <tr class="deleted-task-row" data-task-id="{{ task.id }}" data-task-title="{{ task.title }}" data-recover-url="{% url 'backlog:recover_task' task.id %}">
                         <td class="task-name-cell">
                             <div class="d-flex align-items-center">
                                 <!-- Selection Checkbox (Appears when in Recovery Mode) -->
@@ -320,34 +320,46 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // When user confirms inside the modal
-    confirmRecoverModalBtn.addEventListener('click', function () {
-        confirmModal.hide();
-
+    confirmRecoverModalBtn.addEventListener('click', async function () {
         const checkedBoxes = Array.from(checkboxes).filter(cb => cb.checked);
         
-        // Hide checkboxes and show recover reload icon on recovered tasks
-        checkboxWrappers.forEach(w => w.classList.add('d-none'));
+        if (checkedBoxes.length === 0) {
+            confirmModal.hide();
+            return;
+        }
 
-        checkedBoxes.forEach(function (cb) {
-            const row = cb.closest('tr');
-            if (row) {
-                const iconContainer = row.querySelector('.recover-icon-container');
-                if (iconContainer) {
-                    iconContainer.classList.remove('d-none');
-                }
+        const csrfToken = document.querySelector('#recoverForm [name=csrfmiddlewaretoken]').value;
+        
+        confirmRecoverModalBtn.disabled = true;
+        confirmRecoverModalBtn.textContent = 'Recovering...';
+
+        try {
+            const results = await Promise.all(
+                checkedBoxes.map(cb => {
+                    const row = cb.closest('tr');
+                    const url = row.dataset.recoverUrl;
+                    
+                    return fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrfToken,
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        credentials: 'same-origin'
+                    });
+                })
+            );
+
+            if (results.some(response => !response.ok)) {
+                console.error("Some recoveries failed");
             }
-        });
 
-        // If a real task in database is selected, submit recovery to backend
-        const realTaskId = checkedBoxes.map(cb => cb.value).find(v => v && !v.startsWith('mock') && !isNaN(v));
-        if (realTaskId) {
-            recoverForm.action = `/backlog/tasks/${realTaskId}/recover/`;
-            recoverForm.submit();
-        } else {
-            // Mock preview feedback: return to backlog after brief visual feedback
-            setTimeout(function() {
-                window.location.href = "{% url 'backlog:product_backlog' %}";
-            }, 1200);
+            window.location.href = "{% url 'backlog:deleted_tasks' %}";
+
+        } catch (error) {
+            alert('Could not recover the selected tasks. Please try again.');
+            confirmRecoverModalBtn.disabled = false;
+            confirmRecoverModalBtn.textContent = 'Confirm & Recover';
         }
     });
 });
