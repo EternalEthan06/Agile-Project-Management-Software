@@ -811,9 +811,6 @@ def delete_sprint(request, sprint_id):
     """
     US-23: Soft-delete a sprint so it can be recovered later.
     """
-    if request.method != "POST":
-        return redirect("backlog:product_backlog")
-
     if not (request.user.is_staff or request.user.is_superuser):
         messages.error(request, "You do not have permission to delete this sprint.")
         return redirect("backlog:sprint_detail", sprint_id=sprint_id)
@@ -824,8 +821,18 @@ def delete_sprint(request, sprint_id):
         messages.error(request, "Sprint was not found.")
         return redirect("backlog:product_backlog")
 
-    sprint.is_deleted = True
-    sprint.save(update_fields=["is_deleted", "updated_at"])
+    if sprint.status not in ["stopped", "not_started"]:
+        messages.error(request, "Only stopped or not-started sprints can be deleted.")
+        return redirect("backlog:product_backlog")
 
-    messages.success(request, f"{sprint.name} was moved to Deleted Sprints.")
-    return redirect("backlog:product_backlog")
+    if request.method == "POST":
+        sprint.is_deleted = True
+        sprint.save(update_fields=["is_deleted", "updated_at"])
+        messages.success(request, f"{sprint.name} was moved to Deleted Sprints.")
+        return redirect("backlog:product_backlog")
+
+    return render(
+        request,
+        "backlog/delete_sprint.html",
+        {"sprint": sprint},
+    )
