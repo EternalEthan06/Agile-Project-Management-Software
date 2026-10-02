@@ -19,14 +19,19 @@ from .models import (
 
 def check_sprint_permission(sprint, user):
     """
-    Raises ValidationError if the user is not an admin and not a member of the sprint.
+    Raises ValidationError if the user is not an admin, product owner, scrum master, or member of the sprint.
     """
     if sprint is None:
         return
     if user.is_staff or user.is_superuser:
         return
-    if not sprint.team_members.filter(id=user.id).exists():
-        raise ValidationError({'sprint_id': 'You must be assigned to this sprint to modify its tasks or settings.'})
+    if (
+        sprint.product_owner == user
+        or sprint.scrum_master == user
+        or sprint.team_members.filter(id=user.id).exists()
+    ):
+        return
+    raise ValidationError({'sprint_id': 'You must be assigned to this sprint to modify its tasks or settings.'})
 
 
 @transaction.atomic
