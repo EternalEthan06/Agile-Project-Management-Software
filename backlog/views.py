@@ -606,6 +606,12 @@ def sprint_detail(request, sprint_id):
     in_progress_tasks = tasks.filter(status="in_progress").count()
     not_started_tasks = tasks.filter(status="not_started").count()
 
+    can_edit_sprint = (
+        request.user.is_staff
+        or request.user.is_superuser
+        or sprint.team_members.filter(id=request.user.id).exists()
+    )
+
     context = {
         "sprint": sprint,
         "tasks": tasks,
@@ -617,6 +623,7 @@ def sprint_detail(request, sprint_id):
         "in_progress_tasks": in_progress_tasks,
         "not_started_tasks": not_started_tasks,
         "history": sprint.history.all(),
+        "can_edit_sprint": can_edit_sprint,
     }
     return render(request, "backlog/sprint_detail.html", context)
 
