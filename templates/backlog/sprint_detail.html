@@ -4,8 +4,8 @@
 
 {% block content %}
 <div class="container-fluid px-4 py-3">
-    <a href="{% url 'backlog:product_backlog' %}" class="back-link d-inline-block mb-3">
-        ← Product Backlog
+    <a href="javascript:void(0);" onclick="window.location.href = sessionStorage.getItem('last_board_url') || '{% url "backlog:product_backlog" %}';" class="back-link d-inline-flex align-items-center gap-1 mb-3 text-decoration-none text-muted fw-medium">
+        <i class="bi bi-arrow-left"></i> Back
     </a>
 
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 border-bottom pb-3">
@@ -23,6 +23,10 @@
                     {% if user.is_staff or user.is_superuser %}
                         <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
                         <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Sprint Board</a></li>
+                        {% if sprint.status == 'stopped' or sprint.status == 'not_started' %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item py-2 text-danger" href="{% url 'backlog:delete_sprint' sprint.id %}"><i class="bi bi-trash3 me-2 text-danger"></i>Delete Sprint</a></li>
+                        {% endif %}
                     {% else %}
                         <li>
                             <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#scrumMasterModal{{ sprint.id }}">
@@ -155,11 +159,20 @@
     </section>
 
     <section class="detail-panel" aria-labelledby="sprint-history-heading">
-        <h2 class="detail-panel-heading" id="sprint-history-heading">History</h2>
+        <h2 class="detail-panel-heading" id="sprint-history-heading"><i class="bi bi-journal-text me-2 text-secondary"></i>History</h2>
         {% for entry in history %}
-        <div class="history-entry">
-            <span class="history-timestamp">{{ entry.timestamp|date:"j M Y, g:ia" }}</span>
-            <span class="history-description">{{ entry.description }}</span>
+        <div class="history-entry position-relative ps-3 py-2 border-bottom d-grid align-items-center" style="grid-template-columns: 220px 1fr auto; gap: 1.5rem; border-left: 2px solid #cbd5e1;">
+            <div class="history-timestamp text-muted fs-8 text-nowrap text-start">
+                <i class="bi bi-calendar3 me-1"></i>{{ entry.timestamp|date:"j M Y, g:i A" }}
+            </div>
+            <div class="history-description text-dark fw-medium fs-7 text-start" style="text-align: left !important;">
+                {{ entry.description }}
+            </div>
+            <div class="history-author text-muted fs-8 text-nowrap text-end">
+                {% if entry.changed_by %}
+                    <i class="bi bi-person me-1"></i>Author: {{ entry.changed_by.get_full_name|default:entry.changed_by.username }}
+                {% endif %}
+            </div>
         </div>
         {% empty %}
         <p class="text-muted mb-0">No history recorded yet.</p>

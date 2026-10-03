@@ -18,6 +18,7 @@ urlpatterns = [
     path("sprints/", views.sprint_list, name="sprint_list"),
     path("sprints/new/", views.create_sprint, name="create_sprint"),
     path("sprints/<int:sprint_id>/", views.sprint_detail, name="sprint_detail"),
+    path("sprints/<int:sprint_id>/delete/", views.delete_sprint, name="delete_sprint"),
     path("sprints/<int:sprint_id>/edit/", views.edit_sprint, name="edit_sprint"),
     path("sprints/<int:sprint_id>/assign/<str:role>/", views.assign_sprint_role, name="assign_sprint_role"),
 
@@ -40,4 +41,10 @@ urlpatterns = [
 
     # US-21
     path("sprints/<int:sprint_id>/burndown/", sprint_views.sprint_burndown_data, name="sprint_burndown"),
+
+    # US-23
+    path("deleted-tasks/", views.deleted_tasks, name="deleted_tasks"),
+    path("tasks/<int:task_id>/recover/", views.recover_task, name="recover_task"),
+    path("deleted-sprints/", views.deleted_sprints, name="deleted_sprints"),
+    path("sprints/<int:sprint_id>/recover/", views.recover_sprint, name="recover_sprint"),
 ]

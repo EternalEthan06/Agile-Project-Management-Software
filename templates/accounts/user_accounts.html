@@ -5,6 +5,12 @@
 {% block content %}
 <div class="container-fluid account-ui-page px-3 px-md-4 py-4">
 
+    <div class="mb-3">
+        <a href="javascript:void(0);" onclick="window.location.href = sessionStorage.getItem('last_board_url') || '{% url 'backlog:product_backlog' %}';" class="back-link d-inline-flex align-items-center gap-1 text-decoration-none text-muted fw-medium">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+
     <div class="account-page-header">
         <div>
             <p class="account-eyebrow mb-1">
@@ -129,12 +135,20 @@
                         </td>
 
                         <td class="text-end">
+                            {% if account.id != user.id %}
                             <button
                                 type="button"
-                                class="btn btn-sm btn-outline-primary"
-                                aria-label="View {{ account.username }}">
-                                View
+                                class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                                data-bs-toggle="modal"
+                                data-bs-target="#resetPasswordConfirmModal"
+                                data-user-id="{{ account.id }}"
+                                data-username="{{ account.username }}"
+                                data-user-name="{{ account.get_full_name|default:account.username }}"
+                                aria-label="Reset password for {{ account.username }}">
+                                <i class="bi bi-key"></i>
+                                Reset password
                             </button>
+                            {% endif %}
                         </td>
                     </tr>
 
@@ -162,6 +176,39 @@
         </div>
 
     </section>
+
+    <!-- Confirmation Modal for Admin Resetting User Password -->
+    <div class="modal fade" id="resetPasswordConfirmModal" tabindex="-1" aria-labelledby="resetPasswordConfirmModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2" id="resetPasswordConfirmModalLabel">
+                        <i class="bi bi-shield-lock text-danger fs-4"></i>
+                        Reset User Password
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form method="post" id="adminResetPasswordForm" action="">
+                    {% csrf_token %}
+                    <div class="modal-body py-3">
+                        <p class="mb-3 text-secondary">
+                            Are you sure you want to reset the password for <strong id="resetTargetName" class="text-dark"></strong> (<span id="resetTargetUsername" class="text-muted"></span>)?
+                        </p>
+                        <div class="alert alert-warning d-flex align-items-center gap-2 py-2 px-3 mb-0">
+                            <i class="bi bi-exclamation-triangle-fill text-warning fs-5"></i>
+                            <div>
+                                The password will be changed to the default: <code class="fw-bold fs-6">password123</code>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top-0 pt-0">
+                        <button type="button" class="btn btn-light px-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger px-4 fw-semibold">Confirm Reset</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 </div>
 {% endblock %}
 
@@ -182,5 +229,25 @@ accountSearch?.addEventListener("input", () => {
                 .includes(searchText);
         });
 });
+
+const resetModal = document.getElementById('resetPasswordConfirmModal');
+if (resetModal) {
+    resetModal.addEventListener('show.bs.modal', (event) => {
+        const button = event.relatedTarget;
+        const userId = button.getAttribute('data-user-id');
+        const username = button.getAttribute('data-username');
+        const userName = button.getAttribute('data-user-name');
+
+        const nameEl = document.getElementById('resetTargetName');
+        const usernameEl = document.getElementById('resetTargetUsername');
+        const form = document.getElementById('adminResetPasswordForm');
+
+        if (nameEl) nameEl.textContent = userName;
+        if (usernameEl) usernameEl.textContent = `@${username}`;
+        if (form && userId) {
+            form.action = `/accounts/${userId}/reset-password/`;
+        }
+    });
+}
 </script>
 {% endblock %}

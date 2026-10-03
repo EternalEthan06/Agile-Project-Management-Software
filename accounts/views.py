@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .forms import AdminRegisterAccountForm, EmailLoginForm, ResetPasswordForm
@@ -32,28 +32,25 @@ def logout_view(request):
     return redirect("accounts:login")
 
 
+@login_required
 def reset_password_ui(request):
     """
-    US-11: Password reset for users.
-    Validates user email, updates password securely, and redirects to login.
+    US-11: Password reset for logged-in users.
+    Validates user email matches current account, enforces 8-20 character
+    alphanumeric complexity, updates password securely, and redirects to login.
     """
     if request.method == "POST":
-        form = ResetPasswordForm(request.POST)
+        form = ResetPasswordForm(request.POST, current_user=request.user)
         if form.is_valid():
-            if request.user.is_authenticated and form.user != request.user:
-                form.add_error("email", "You can only reset your own password while logged in.")
-            else:
-                form.save()
-                messages.success(
-                    request,
-                    "Your password has been successfully reset. Please log in with your new password.",
-                )
-                return redirect("accounts:login")
+            form.save()
+            logout(request)
+            messages.success(
+                request,
+                "Your password has been successfully reset. Please log in with your new password.",
+            )
+            return redirect("accounts:login")
     else:
-        initial_data = {}
-        if request.user.is_authenticated and request.user.email:
-            initial_data["email"] = request.user.email
-        form = ResetPasswordForm(initial=initial_data)
+        form = ResetPasswordForm(current_user=request.user)
 
     return render(request, "accounts/reset_password.html", {"form": form})
 
@@ -86,6 +83,32 @@ def user_accounts_ui(request):
 
 
 @login_required
+@require_POST
+def admin_reset_user_password(request, user_id):
+    """
+    Allows administrators/staff to reset a user's password to default ('password123').
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to reset user passwords.",
+        )
+        return redirect("backlog:product_backlog")
+
+    User = get_user_model()
+    target_user = get_object_or_404(User, pk=user_id)
+    target_user.set_password("password123")
+    target_user.save()
+
+    display_name = target_user.get_full_name() or target_user.username
+    messages.success(
+        request,
+        f"Password for {display_name} (@{target_user.username}) has been successfully reset to default (password123).",
+    )
+    return redirect("accounts:user_accounts")
+
+
+@login_required
 def register_account_ui(request):
     """
     US-33: Registering new accounts for admin role.
@@ -110,4 +133,4 @@ def register_account_ui(request):
     else:
         form = AdminRegisterAccountForm()
 
-    return render(request, "accounts/register_account.html", {"form": form})
+    return render(request, "accounts/register_account.html", {"form": form})

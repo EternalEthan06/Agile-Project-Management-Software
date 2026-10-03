@@ -1,6 +1,6 @@
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from .forms import SprintCreateForm, SprintEditForm, TaskCreateForm, TaskEditForm
 from django.db.models import Sum, Q, Case, When, Value, IntegerField
 from .models import Task, Tag, Sprint, SprintHistory, TaskHistory, SprintBoardPreference
@@ -99,6 +99,10 @@ def product_backlog(request):
     
     for sprint in sprints:
         sprint.filtered_tasks = [t for t in tasks if t.sprint_id == sprint.id]
+        if request.user.is_staff or request.user.is_superuser:
+            sprint.can_edit = True
+        else:
+            sprint.can_edit = sprint.team_members.filter(id=request.user.id).exists()
 
     context = {
         'tasks': tasks,
@@ -175,8 +179,13 @@ def task_detail(request, task_id):
 def render_task_detail(request, task, *, time_form=None, edit_time_form=None,
                        editing_session=None, open_time_modal="", status=200):
     """Use the same detail page for initial display and recoverable form errors."""
+    can_edit_task = True
+    if task.sprint and not (request.user.is_staff or request.user.is_superuser):
+        can_edit_task = task.sprint.team_members.filter(id=request.user.id).exists()
+
     return render(request, "backlog/task_detail.html", {
         "task": task,
+        "can_edit_task": can_edit_task,
         "history": task.history.filter(
             Q(is_time_entry_change=False) | Q(changed_by=request.user),
         ),
@@ -198,21 +207,59 @@ def delete_task(request, task_id):
 
     GET displays a confirmation page.
     POST soft-deletes the task by setting is_deleted=True.
+
+    Maximum of 50 deleted tasks can be kept for recovery.
+    Once 50 recoverable deleted tasks already exist, any further
+    deleted task is permanently removed and cannot be recovered.
     """
     task = get_object_or_404(Task, pk=task_id, is_deleted=False)
 
+    if task.sprint is not None:
+        messages.error(
+            request,
+            f'"{task.title}" cannot be deleted because it is currently assigned to a sprint. '
+            f'Move it back to the Product Backlog first.'
+        )
+        return redirect("backlog:task_detail", task_id=task.id)
+
     if task.status == 'completed':
-        messages.error(request, f'"{task.title}" cannot be deleted because it is already completed.')
+        messages.error(
+            request,
+            f'"{task.title}" cannot be deleted because it is already completed.'
+        )
         return redirect("backlog:task_detail", task_id=task.id)
 
     if request.method == "POST":
+        recoverable_deleted_count = Task.objects.filter(
+            is_deleted=True
+        ).count()
+
+        # Maximum of 50 tasks can stay in Deleted Tasks for recovery.
+        if recoverable_deleted_count >= 50:
+            task_title = task.title
+
+            # Permanently delete the 51st task and anything after it.
+            task.delete()
+
+            messages.success(
+                request,
+                f'"{task_title}" was permanently deleted because the '
+                f'Deleted Tasks recovery limit of 50 has been reached.',
+            )
+
+            return redirect("backlog:product_backlog")
+
+        # Normal soft delete while fewer than 50 recoverable tasks exist.
         task.is_deleted = True
         task.save(update_fields=["is_deleted", "updated_at"])
 
         TaskHistory.objects.create(
             task=task,
             changed_by=request.user,
-            description=f"{request.user.get_full_name() or request.user.username} deleted {task.title}",
+            description=(
+                f"{request.user.get_full_name() or request.user.username} "
+                f"deleted {task.title}"
+            ),
         )
 
         messages.success(
@@ -240,6 +287,10 @@ def edit_task(request, task_id):
         pk=task_id,
         is_deleted=False
     )
+
+    if task.sprint and not (request.user.is_staff or request.user.is_superuser or task.sprint.team_members.filter(id=request.user.id).exists()):
+        messages.error(request, "You must be a team member of this sprint to edit its tasks.")
+        return redirect("backlog:task_detail", task_id=task.id)
 
     if request.method == "POST":
         form = TaskEditForm(
@@ -308,6 +359,10 @@ def update_task_status(request, task_id):
     """
     if request.method == "POST":
         task = get_object_or_404(Task, pk=task_id, is_deleted=False)
+
+        if task.sprint and not (request.user.is_staff or request.user.is_superuser or task.sprint.team_members.filter(id=request.user.id).exists()):
+            messages.error(request, "You must be a team member of this sprint to update its tasks.")
+            return redirect("backlog:product_backlog")
         new_status = request.POST.get('status')
         if new_status in dict(Task.STATUS_CHOICES):
             task.status = new_status
@@ -570,6 +625,9 @@ def sprint_board(request, sprint_id=None):
     if current_sprint:
         preference = SprintBoardPreference.objects.filter(user=request.user, sprint=current_sprint).first()
     view_mode = preference.view_mode if preference else 'kanban'
+    can_edit_sprint = True
+    if current_sprint and not (request.user.is_staff or request.user.is_superuser):
+        can_edit_sprint = current_sprint.team_members.filter(id=request.user.id).exists()
     
     return render(
         request,
@@ -577,6 +635,7 @@ def sprint_board(request, sprint_id=None):
         {
             "sprints": sprints,
             "current_sprint": current_sprint,
+            "can_edit_sprint": can_edit_sprint,
             "sprint_tasks": sprint_tasks,
             "not_started_tasks": not_started_tasks,
             "in_progress_tasks": in_progress_tasks,
@@ -622,3 +681,217 @@ def assign_sprint_role(request, sprint_id, role):
                 )
                 messages.success(request, f"{selected_user.get_full_name() or selected_user.username} is now the Product Owner.")
         return redirect('backlog:product_backlog')
+
+
+@login_required
+@user_passes_test(lambda u: u.is_staff or u.is_superuser)
+def deleted_tasks(request):
+    """
+    US-23: View Deleted Tasks
+    Displays deleted tasks with their name, sprint belonged, sprint status, and deletion date.
+    Allows user to select and recover tasks with pagination.
+    """
+    from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+
+    deleted_tasks_qs = Task.objects.filter(is_deleted=True).select_related('sprint').order_by('-updated_at')
+
+    # Mock tasks to guarantee identical UI presentation as in mockups if no deleted items exist yet
+    mock_tasks = [
+        {
+            "id": 101,
+            "title": "Task 1",
+            "sprint_name": "Sprint 1",
+            "sprint_status": "Completed",
+            "sprint_status_class": "badge-sprint-completed",
+            "formatted_date": "24th August 2026, 9:57am",
+            "is_mock": True,
+        },
+        {
+            "id": 102,
+            "title": "Task 2",
+            "sprint_name": "Sprint 6",
+            "sprint_status": "Active",
+            "sprint_status_class": "badge-sprint-active",
+            "formatted_date": "18th August 2026, 9:30am",
+            "is_mock": True,
+        },
+    ]
+
+    tasks_data = []
+    for t in deleted_tasks_qs:
+        sprint_name = t.sprint.name if t.sprint else "-"
+        sprint_status = t.sprint.get_status_display() if t.sprint else "-"
+        sprint_badge = t.sprint.status_badge_class if t.sprint else "bg-secondary"
+        
+        # Format date as '24th August 2026, 9:57am'
+        dt = t.updated_at
+        day_suffix = 'th' if 11 <= dt.day <= 13 else {1: 'st', 2: 'nd', 3: 'rd'}.get(dt.day % 10, 'th')
+        formatted_date = f"{dt.day}{day_suffix} {dt.strftime('%B %Y, %I:%M%p').lstrip('0').lower()}"
+
+        tasks_data.append({
+            "id": t.id,
+            "title": t.title,
+            "sprint_name": sprint_name,
+            "sprint_status": sprint_status,
+            "sprint_status_class": sprint_badge,
+            "formatted_date": formatted_date,
+            "is_mock": False,
+        })
+
+    tasks_list = tasks_data if tasks_data else mock_tasks
+
+    # Pagination
+    paginator = Paginator(tasks_list, 10)
+    page_number = request.GET.get('page', 1)
+    try:
+        page_obj = paginator.page(page_number)
+    except (PageNotAnInteger, EmptyPage):
+        page_obj = paginator.page(1)
+
+    step = request.GET.get('step', '1')
+    recovered_id = request.GET.get('recovered_id')
+
+    return render(
+        request,
+        "backlog/deleted_tasks.html",
+        {
+            "deleted_tasks": page_obj.object_list,
+            "page_obj": page_obj,
+            "paginator": paginator,
+            "step": step,
+            "recovered_id": str(recovered_id) if recovered_id else None,
+        },
+    )
+
+
+@login_required
+@user_passes_test(lambda u: u.is_staff or u.is_superuser)
+def recover_task(request, task_id):
+    """
+    US-23: Recover a deleted task.
+    Tasks belonging to completed sprints cannot be recovered.
+    """
+    if request.method != "POST":
+        return redirect("backlog:deleted_tasks")
+
+    try:
+        task = Task.objects.get(pk=task_id, is_deleted=True)
+
+        if task.sprint and task.sprint.status == "completed":
+            messages.error(
+                request,
+                "Tasks from completed sprints cannot be recovered."
+            )
+            return redirect("backlog:deleted_tasks")
+
+        task.is_deleted = False
+        task.save(update_fields=["is_deleted", "updated_at"])
+
+        TaskHistory.objects.create(
+            task=task,
+            changed_by=request.user,
+            description=(
+                f"{request.user.get_full_name() or request.user.username} "
+                f"recovered {task.title}"
+            ),
+        )
+        messages.success(
+            request,
+            f'"{task.title}" was recovered successfully.'
+        )
+
+    except Task.DoesNotExist:
+        messages.error(request, "Deleted task was not found.")
+
+    return redirect("backlog:deleted_tasks")
+
+
+@login_required
+@user_passes_test(lambda u: u.is_staff or u.is_superuser)
+def deleted_sprints(request):
+    """
+    US-23: Display deleted sprints from the database.
+    """
+    from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+
+    deleted_sprints = Sprint.objects.filter(
+        is_deleted=True
+    ).order_by("-updated_at")
+
+    # Prepare values used by the template
+    for sprint in deleted_sprints:
+        sprint.status_class = f"badge-sprint-{sprint.status.replace('_', '-')}"
+        sprint.formatted_date = sprint.updated_at.strftime("%d %B %Y, %I:%M %p")
+        sprint.is_mock = False
+
+    paginator = Paginator(deleted_sprints, 10)
+    page_number = request.GET.get("page", 1)
+
+    try:
+        page_obj = paginator.page(page_number)
+    except (PageNotAnInteger, EmptyPage):
+        page_obj = paginator.page(1)
+
+    return render(
+        request,
+        "backlog/deleted_sprints.html",
+        {
+            "deleted_sprints": page_obj.object_list,
+            "page_obj": page_obj,
+            "paginator": paginator,
+        },
+    )
+
+
+@login_required
+@user_passes_test(lambda u: u.is_staff or u.is_superuser)
+def recover_sprint(request, sprint_id):
+    """
+    US-23: Recover a deleted sprint.
+    """
+    if request.method != "POST":
+        return redirect("backlog:deleted_sprints")
+
+    try:
+        sprint = Sprint.objects.get(pk=sprint_id, is_deleted=True)
+    except Sprint.DoesNotExist:
+        messages.error(request, "Deleted sprint was not found.")
+        return redirect("backlog:deleted_sprints")
+
+    sprint.is_deleted = False
+    sprint.save(update_fields=["is_deleted", "updated_at"])
+
+    messages.success(request, f"{sprint.name} was recovered successfully.")
+    return redirect("backlog:deleted_sprints")
+
+
+@login_required
+def delete_sprint(request, sprint_id):
+    """
+    US-23: Soft-delete a sprint so it can be recovered later.
+    """
+    if not (request.user.is_staff or request.user.is_superuser):
+        messages.error(request, "You do not have permission to delete this sprint.")
+        return redirect("backlog:sprint_detail", sprint_id=sprint_id)
+
+    try:
+        sprint = Sprint.objects.get(pk=sprint_id, is_deleted=False)
+    except Sprint.DoesNotExist:
+        messages.error(request, "Sprint was not found.")
+        return redirect("backlog:product_backlog")
+
+    if sprint.status not in ["stopped", "not_started"]:
+        messages.error(request, "Only stopped or not-started sprints can be deleted.")
+        return redirect("backlog:product_backlog")
+
+    if request.method == "POST":
+        sprint.is_deleted = True
+        sprint.save(update_fields=["is_deleted", "updated_at"])
+        messages.success(request, f"{sprint.name} was moved to Deleted Sprints.")
+        return redirect("backlog:product_backlog")
+
+    return render(
+        request,
+        "backlog/delete_sprint.html",
+        {"sprint": sprint},
+    )

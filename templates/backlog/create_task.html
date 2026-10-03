@@ -6,7 +6,7 @@
 <div class="container create-task-page px-4">
     <a href="{% url 'backlog:product_backlog' %}"
        class="back-link">
-        ← Product Backlog
+        ← Back
     </a>
 
     <h1 class="create-title mt-2">Create new task</h1>
@@ -124,7 +124,7 @@
             <div class="mt-4">
                 <label class="form-label"
                        for="{{ form.assignee.id_for_label }}">
-                    Assignee <span>*</span>
+                    Assignee
                 </label>
 
                 {{ form.assignee }}

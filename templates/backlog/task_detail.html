@@ -7,8 +7,8 @@
 <div class="container-fluid px-4 py-3">
 
     <!-- Back link -->
-    <a href="{% if task.sprint_id %}{% url 'backlog:sprint_board_detail' task.sprint_id %}{% else %}{% url 'backlog:product_backlog' %}{% endif %}" class="back-link d-inline-flex align-items-center gap-1 mb-3">
-        <i class="bi bi-arrow-left"></i> {% if task.sprint_id %}Back to Sprint Board{% else %}Back to Backlog{% endif %}
+    <a href="javascript:void(0);" onclick="window.location.href = sessionStorage.getItem('last_board_url') || '{% if task.sprint_id %}{% url "backlog:sprint_board_detail" task.sprint_id %}{% else %}{% url "backlog:product_backlog" %}{% endif %}';" class="back-link d-inline-flex align-items-center gap-1 mb-3 text-decoration-none text-muted fw-medium">
+        <i class="bi bi-arrow-left"></i> Back
     </a>
 
     <!-- Task Title -->
@@ -126,16 +126,18 @@
 
     <!-- Action Buttons -->
     <div class="detail-actions">
+    {% if can_edit_task %}
     <a href="{% url 'backlog:edit_task' task.id %}"
        class="btn btn-edit-task">
         Edit task
     </a>
 
-    {% if task.status != 'completed' %}
+    {% if task.status != 'completed' and not task.sprint %}
     <a href="{% url 'backlog:delete_task' task.id %}"
        class="btn btn-delete-task">
         Delete task
     </a>
+    {% endif %}
     {% endif %}
     
 </div>
@@ -162,7 +164,7 @@
   </div>
 </div>
 {% endif %}
-{% if not edit_time_unavailable_reason %}
+{% if not time_unavailable_reason and not edit_time_unavailable_reason %}
 <div class="modal fade" id="editTimeModal" tabindex="-1" aria-labelledby="editTimeModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow rounded-4">

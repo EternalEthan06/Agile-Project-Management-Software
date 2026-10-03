@@ -19,6 +19,7 @@ class Sprint(models.Model):
     STATUS_CHOICES = [
         ('not_started', 'Not Started'),
         ('active', 'Active'),
+        ('stopped', 'Stopped'),
         ('completed', 'Completed'),
         ('planning', 'Planning'),
     ]
@@ -26,6 +27,7 @@ class Sprint(models.Model):
     name = models.CharField(max_length=100)
     goal = models.TextField(blank=True, default='')
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='not_started')
+    is_deleted = models.BooleanField(default=False)
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     product_owner = models.ForeignKey(
@@ -67,6 +69,8 @@ class Sprint(models.Model):
     def status_badge_class(self):
         if self.status == 'completed':
             return 'badge-sprint-completed'
+        elif self.status == 'stopped':
+            return 'badge-sprint-stopped'
         elif self.status in ['active', 'in_progress']:
             return 'badge-sprint-active'
         return 'badge-sprint-planning'

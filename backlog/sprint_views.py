@@ -142,11 +142,24 @@ def move_task_endpoint(request, task_id):
         )
 
     try:
-        task, changed = move_task(
+        task, changed, extra = move_task(
             task_id=task_id,
             sprint_id=form.cleaned_data['sprint_id'],
+            assignee_action=form.cleaned_data.get('assignee_action'),
             changed_by=request.user,
         )
+        if extra and extra.get('needs_assignee_decision'):
+            return JsonResponse(
+                {
+                    'ok': False,
+                    'needs_assignee_decision': True,
+                    'assignee_id': extra['assignee_id'],
+                    'assignee_name': extra['assignee_name'],
+                    'sprint_name': extra['sprint_name'],
+                    'sprint_id': form.cleaned_data['sprint_id'],
+                    'task_id': task_id,
+                }
+            )
     except Task.DoesNotExist:
         return JsonResponse(
             {

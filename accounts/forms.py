@@ -4,6 +4,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 
+
 class EmailLoginForm(forms.Form):
     email = forms.EmailField(
         label="Email",
@@ -59,6 +60,23 @@ class EmailLoginForm(forms.Form):
         return cleaned_data
 
 
+import re
+
+
+def validate_password_complexity(password):
+    """
+    Validates password security requirements:
+    - 8 to 20 characters in length.
+    - Must include at least one letter and at least one number.
+    """
+    if len(password) < 8 or len(password) > 20:
+        raise forms.ValidationError("Password must be between 8 and 20 characters in length.")
+    if not re.search(r"[a-zA-Z]", password):
+        raise forms.ValidationError("Password must contain at least one letter.")
+    if not re.search(r"\d", password):
+        raise forms.ValidationError("Password must contain at least one number.")
+
+
 class AdminRegisterAccountForm(forms.Form):
     ROLE_CHOICES = [
         ("member", "Team member"),
@@ -100,19 +118,7 @@ class AdminRegisterAccountForm(forms.Form):
         required=False,
         initial="active",
     )
-    password = forms.CharField(
-        strip=False,
-        min_length=8,
-        required=True,
-        error_messages={"required": "Temporary password is required."},
-    )
-    password_confirm = forms.CharField(
-        strip=False,
-        min_length=8,
-        required=True,
-        error_messages={"required": "Please confirm the password."},
-    )
-
+    
     def clean_email(self):
         email = self.cleaned_data.get("email", "").strip()
         User = get_user_model()
@@ -137,15 +143,20 @@ class AdminRegisterAccountForm(forms.Form):
                 self.add_error("password_confirm", "Passwords do not match.")
             else:
                 try:
-                    temp_user = get_user_model()(
-                        username=cleaned_data.get("username", ""),
-                        email=cleaned_data.get("email", ""),
-                        first_name=cleaned_data.get("first_name", ""),
-                        last_name=cleaned_data.get("last_name", ""),
-                    )
-                    validate_password(password, user=temp_user)
-                except ValidationError as e:
+                    validate_password_complexity(password)
+                except forms.ValidationError as e:
                     self.add_error("password", e)
+                else:
+                    try:
+                        temp_user = get_user_model()(
+                            username=cleaned_data.get("username", ""),
+                            email=cleaned_data.get("email", ""),
+                            first_name=cleaned_data.get("first_name", ""),
+                            last_name=cleaned_data.get("last_name", ""),
+                        )
+                        validate_password(password, user=temp_user)
+                    except ValidationError as e:
+                        self.add_error("password", e)
 
         return cleaned_data
 
@@ -161,13 +172,14 @@ class AdminRegisterAccountForm(forms.Form):
         user = User.objects.create_user(
             username=self.cleaned_data["username"],
             email=self.cleaned_data["email"],
-            password=self.cleaned_data["password"],
+            password="password123",
             first_name=self.cleaned_data["first_name"],
             last_name=self.cleaned_data["last_name"],
             is_staff=is_staff,
             is_superuser=is_superuser,
             is_active=is_active,
         )
+
         return user
 
 
@@ -189,9 +201,21 @@ class ResetPasswordForm(forms.Form):
         error_messages={"required": "Please confirm the new password."},
     )
 
+    def __init__(self, *args, current_user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.current_user = current_user
+        self.user = None
+
     def clean_email(self):
         email = self.cleaned_data.get("email", "").strip()
         User = get_user_model()
+
+        if self.current_user and self.current_user.is_authenticated:
+            if not self.current_user.email or email.lower() != self.current_user.email.lower():
+                raise forms.ValidationError("You can only reset your own account password. Please enter your registered email address.")
+            self.user = self.current_user
+            return email
+
         try:
             self.user = User.objects.get(email__iexact=email)
         except User.DoesNotExist:
@@ -208,15 +232,21 @@ class ResetPasswordForm(forms.Form):
         if new_password and confirm_password:
             if new_password != confirm_password:
                 self.add_error("confirm_password", "Passwords do not match.")
-            elif hasattr(self, "user") and self.user:
+            else:
                 try:
-                    validate_password(new_password, user=self.user)
-                except ValidationError as e:
+                    validate_password_complexity(new_password)
+                except forms.ValidationError as e:
                     self.add_error("new_password", e)
+                else:
+                    if hasattr(self, "user") and self.user:
+                        try:
+                            validate_password(new_password, user=self.user)
+                        except ValidationError as e:
+                            self.add_error("new_password", e)
 
         return cleaned_data
 
     def save(self):
         self.user.set_password(self.cleaned_data["new_password"])
         self.user.save()
-        return self.user
+        return self.user

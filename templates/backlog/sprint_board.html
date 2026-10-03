@@ -8,8 +8,8 @@
     {% csrf_token %}
 
     <div class="mb-3">
-        <a href="{% url 'backlog:product_backlog' %}" class="back-link d-inline-block">
-            ← Back to Product Backlog
+        <a href="{% url 'backlog:product_backlog' %}" class="back-link d-inline-flex align-items-center gap-1 text-decoration-none text-muted fw-medium">
+            <i class="bi bi-arrow-left"></i> Back
         </a>
     </div>
 
@@ -41,6 +41,10 @@
                     {% if user.is_staff or user.is_superuser %}
                         <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' current_sprint.id %}?next={{ request.path|urlencode }}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
                         <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_detail' current_sprint.id %}"><i class="bi bi-info-circle me-2 text-muted"></i>Sprint Details</a></li>
+                        {% if current_sprint.status == 'stopped' or current_sprint.status == 'not_started' %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item py-2 text-danger" href="{% url 'backlog:delete_sprint' current_sprint.id %}"><i class="bi bi-trash3 me-2 text-danger"></i>Delete Sprint</a></li>
+                        {% endif %}
                     {% else %}
                         <li>
                             <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#scrumMasterModal{{ current_sprint.id }}">
@@ -106,7 +110,7 @@
                 {% for task in not_started_tasks %}
                 <a href="{% url 'backlog:task_detail' task.id %}"
                    class="sticky-task-card"
-                   draggable="true"
+                   {% if can_edit_sprint %}draggable="true"{% endif %}
                    data-task-id="{{ task.id }}"
                    data-status="not_started">
                     <div class="sticky-task-title">• {{ task.title }}</div>
@@ -143,7 +147,7 @@
                 {% for task in in_progress_tasks %}
                 <a href="{% url 'backlog:task_detail' task.id %}"
                    class="sticky-task-card"
-                   draggable="true"
+                   {% if can_edit_sprint %}draggable="true"{% endif %}
                    data-task-id="{{ task.id }}"
                    data-status="in_progress">
                     <div class="sticky-task-title">• {{ task.title }}</div>
@@ -180,7 +184,7 @@
                 {% for task in completed_tasks %}
                 <a href="{% url 'backlog:task_detail' task.id %}"
                    class="sticky-task-card"
-                   draggable="true"
+                   {% if can_edit_sprint %}draggable="true"{% endif %}
                    data-task-id="{{ task.id }}"
                    data-status="completed">
                     <div class="sticky-task-title">• {{ task.title }}</div>
@@ -299,4 +303,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
 <script src="{% static 'js/sprint_burndown.js' %}"></script>
 <script src="{% static 'js/sprint_board.js' %}"></script>
+<script>
+    sessionStorage.setItem('last_board_url', window.location.href);
+</script>
 {% endblock %}
