@@ -1,6 +1,6 @@
 {% load work_time %}
 <div class="sprint-task-item mb-3">
-    <a href="{% url 'backlog:task_detail' task.id %}" class="sticky-task-card mb-1" style="cursor: pointer;" draggable="false" data-task-id="{{ task.id }}">
+    <a href="{% url 'backlog:task_detail' task.id %}" class="sticky-task-card mb-1" style="cursor: pointer;" {% if can_edit_sprint %}draggable="true"{% endif %} data-task-id="{{ task.id }}" data-status="{{ task.status }}">
         <div class="sticky-task-title">• {{ task.title }}</div>
         {% if task.description %}<p class="text-muted fs-8 mb-2">{{ task.description|truncatechars:160 }}</p>{% endif %}
         <div class="sticky-task-meta">
@@ -10,10 +10,4 @@
             <span class="badge bg-primary-subtle text-primary rounded-pill px-2">Total time: {{ task.accumulated_hours|hours_duration }}</span>
         </div>
     </a>
-    {% if can_change_status %}
-    <label for="taskStatus{{ task.id }}" class="visually-hidden">Status for {{ task.title }}</label>
-    <select id="taskStatus{{ task.id }}" class="form-select form-select-sm task-status-select" data-url="{% url 'backlog:sprint_task_status' task.id %}" data-current-status="{{ task.status }}">
-        {% for value, label in task_status_choices %}<option value="{{ value }}" {% if task.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
-    </select>
-    {% endif %}
 </div>

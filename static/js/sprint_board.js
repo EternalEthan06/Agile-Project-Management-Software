@@ -1,29 +1,121 @@
-/** Change task status using a menu. Dragging belongs to Backlog Management. */
+/** Drag and Drop logic for Kanban Board — Optimistic UI */
 document.addEventListener('DOMContentLoaded', () => {
     const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
-    document.querySelectorAll('.task-status-select').forEach((select) => {
-        select.addEventListener('change', async () => {
-            const previousStatus = select.dataset.currentStatus;
-            select.disabled = true;
+    let draggedItem = null;   // the .sprint-task-item wrapper
+    let originZone = null;    // the zone the task came from
+
+    function updateColumnCount(zone) {
+        const columnBox = zone.closest('.kanban-column-box');
+        if (!columnBox) return;
+        const count = zone.querySelectorAll('.sprint-task-item').length;
+        const badge = columnBox.querySelector('.column-count');
+        if (badge) badge.textContent = count;
+
+        // Toggle the empty placeholder
+        let placeholder = zone.querySelector('.empty-placeholder');
+        if (count === 0) {
+            if (!placeholder) {
+                placeholder = document.createElement('div');
+                placeholder.className = 'text-center text-muted p-4 border border-dashed rounded empty-placeholder';
+                placeholder.innerHTML = '<small>No tasks in this status</small>';
+                zone.appendChild(placeholder);
+            }
+        } else {
+            if (placeholder) placeholder.remove();
+        }
+    }
+
+    function bindTaskEvents(taskItem) {
+        const card = taskItem.querySelector('.sticky-task-card');
+        if (!card || !card.draggable) return;
+
+        taskItem.addEventListener('dragstart', (e) => {
+            draggedItem = taskItem;
+            originZone = taskItem.closest('.kanban-tasks-container');
+            e.dataTransfer.setData('text/plain', card.dataset.taskId);
+            e.dataTransfer.effectAllowed = 'move';
+            // Delay adding class so the drag ghost renders cleanly
+            requestAnimationFrame(() => card.classList.add('dragging'));
+        });
+
+        taskItem.addEventListener('dragend', () => {
+            card.classList.remove('dragging');
+            draggedItem = null;
+            originZone = null;
+            document.querySelectorAll('.kanban-tasks-container').forEach(z => z.classList.remove('drag-over'));
+        });
+    }
+
+    // Bind existing task items
+    document.querySelectorAll('.sprint-task-item').forEach(bindTaskEvents);
+
+    // Drop zone logic
+    document.querySelectorAll('.kanban-tasks-container').forEach(zone => {
+        zone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            if (!zone.classList.contains('drag-over')) {
+                document.querySelectorAll('.kanban-tasks-container').forEach(z => z.classList.remove('drag-over'));
+                zone.classList.add('drag-over');
+            }
+        });
+
+        zone.addEventListener('dragleave', (e) => {
+            // Only remove if actually leaving the zone, not entering a child
+            if (!zone.contains(e.relatedTarget)) {
+                zone.classList.remove('drag-over');
+            }
+        });
+
+        zone.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            zone.classList.remove('drag-over');
+
+            if (!draggedItem) return;
+            const columnBox = zone.closest('.kanban-column-box');
+            if (!columnBox) return;
+
+            const newStatus = columnBox.dataset.status;
+            const card = draggedItem.querySelector('.sticky-task-card');
+            const taskId = card?.dataset.taskId;
+            if (!taskId) return;
+
+            // Optimistic UI: move the card immediately
+            const placeholder = zone.querySelector('.empty-placeholder');
+            if (placeholder) placeholder.remove();
+            zone.appendChild(draggedItem);
+            updateColumnCount(originZone);
+            updateColumnCount(zone);
+
+            // Save to server in background
             const data = new FormData();
-            data.append('status', select.value);
+            data.append('status', newStatus);
             try {
-                const response = await fetch(select.dataset.url, {
-                    method: 'POST', headers: { 'X-CSRFToken': csrfToken }, body: data,
+                const response = await fetch(`/tasks/${taskId}/sprint-status/`, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrfToken },
+                    body: data,
                 });
+
                 if (response.redirected) {
                     window.location.assign(response.url);
                     return;
                 }
+
                 const result = await response.json();
                 if (!response.ok || !result.ok) {
                     throw new Error(Object.values(result.errors || {}).flat().join(' ') || 'Unable to update task status.');
                 }
-                window.location.reload();
-            } catch (error) {
-                select.value = previousStatus;
-                select.disabled = false;
-                alert(error.message || 'Unable to update task status. Please try again.');
+                // Update the data-status attribute on the card
+                card.dataset.status = newStatus;
+            } catch (err) {
+                // Rollback: move card back to origin
+                if (originZone) {
+                    originZone.appendChild(draggedItem);
+                    updateColumnCount(zone);
+                    updateColumnCount(originZone);
+                }
+                alert(err.message || 'Unable to update task status. Please try again.');
             }
         });
     });
