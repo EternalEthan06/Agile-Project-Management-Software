@@ -21,11 +21,14 @@
     }
 </style>
 <div class="container-fluid px-4" data-backlog-manager>
-    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-        <a href="{% if selected_sprint %}{% url 'backlog:sprint_board_detail' selected_sprint.id %}{% else %}{% url 'backlog:sprint_board' %}{% endif %}" class="btn btn-outline-primary btn-sm">Back to Sprint Board</a>
-        {% if selected_sprint %}<a href="{% url 'backlog:product_backlog' %}" class="btn btn-outline-secondary btn-sm">All Backlogs</a>{% endif %}
+    <div class="d-flex border-bottom mb-4">
+        <a href="{% if selected_sprint %}{% url 'backlog:sprint_backlog' selected_sprint.id %}{% else %}{% url 'backlog:product_backlog' %}{% endif %}" class="text-decoration-none py-2 px-4 fw-semibold text-primary border-bottom border-primary border-2" style="margin-bottom: -2px;">
+            Backlog
+        </a>
+        <a href="{% if selected_sprint %}{% url 'backlog:sprint_board_detail' selected_sprint.id %}{% else %}{% url 'backlog:sprint_board' %}{% endif %}" class="text-decoration-none py-2 px-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
+            Board
+        </a>
     </div>
-    <p class="text-muted">Drag tasks between Product Backlog and an active Sprint here. Open a Sprint name to manage its backlog separately.</p>
     <div class="backlog-layout">
         <!-- ========================================================= -->
         <!-- MAIN WORKSPACE: Sprints and Product Backlog               -->

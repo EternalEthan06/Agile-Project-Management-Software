@@ -9,9 +9,13 @@
 
 
 
-    <div class="d-flex flex-wrap gap-2 mb-3">
-        <a class="btn btn-primary" href="{% if current_sprint %}{% url 'backlog:sprint_backlog' current_sprint.id %}{% else %}{% url 'backlog:product_backlog' %}{% endif %}">Add tasks from Backlog</a>
-        {% if current_sprint %}<a class="btn btn-outline-secondary" href="{% url 'backlog:sprint_backlog' current_sprint.id %}">View Sprint Backlog</a>{% endif %}
+    <div class="d-flex border-bottom mb-4 mt-2">
+        <a href="{% if current_sprint %}{% url 'backlog:sprint_backlog' current_sprint.id %}{% else %}{% url 'backlog:product_backlog' %}{% endif %}" class="text-decoration-none py-2 px-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
+            Backlog
+        </a>
+        <a href="{% if current_sprint %}{% url 'backlog:sprint_board_detail' current_sprint.id %}{% else %}{% url 'backlog:sprint_board' %}{% endif %}" class="text-decoration-none py-2 px-4 fw-semibold text-primary border-bottom border-primary border-2" style="margin-bottom: -2px;">
+            Board
+        </a>
     </div>
 
     <!-- Top Sprint Selection & Controls -->
@@ -35,6 +39,9 @@
             <span class="badge {{ current_sprint.status_badge_class }} rounded-pill px-3 py-2 fs-7 shadow-sm border">
                 {{ current_sprint.get_status_display }}
             </span>
+            <a href="{% url 'backlog:sprint_detail' current_sprint.id %}" class="btn btn-light rounded-circle shadow-sm border d-flex align-items-center justify-content-center text-decoration-none" style="width: 36px; height: 36px; padding: 0;" title="Sprint Details">
+                <i class="bi bi-info-circle text-primary fs-5"></i>
+            </a>
             <div class="dropdown">
                 <button class="btn btn-light rounded-circle shadow-sm border d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; padding: 0;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Sprint Options">
                     <i class="bi bi-three-dots-vertical text-dark fs-5"></i>
@@ -42,7 +49,6 @@
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm fs-7">
                     {% if user.is_staff or user.is_superuser %}
                         <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' current_sprint.id %}?next={{ request.path|urlencode }}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
-                        <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_detail' current_sprint.id %}"><i class="bi bi-info-circle me-2 text-muted"></i>Sprint Details</a></li>
                         {% if current_sprint.status == 'stopped' or current_sprint.status == 'not_started' %}
                         <li><hr class="dropdown-divider"></li>
                         <li><a class="dropdown-item py-2 text-danger" href="{% url 'backlog:delete_sprint' current_sprint.id %}"><i class="bi bi-trash3 me-2 text-danger"></i>Delete Sprint</a></li>
@@ -58,7 +64,7 @@
                                 <i class="bi bi-person-check me-2 text-muted"></i>Select Product Owner
                             </button>
                         </li>
-                        <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_detail' current_sprint.id %}"><i class="bi bi-info-circle me-2 text-muted"></i>Sprint Details</a></li>
+
                     {% endif %}
                 </ul>
             </div>
