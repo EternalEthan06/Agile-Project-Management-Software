@@ -58,7 +58,7 @@ def move_task(*, task_id, sprint_id, changed_by, assignee_action=None):
         try:
             target_sprint = (
                 Sprint.objects.select_for_update()
-                .get(pk=sprint_id)
+                .get(pk=sprint_id, is_deleted=False)
             )
         except Sprint.DoesNotExist as error:
             raise ValidationError(

@@ -73,16 +73,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 3. Drag & Drop Backlog Tasks (US-15 & US-21)
     let draggedTaskId = null;
+    const manager = document.querySelector('[data-backlog-manager]');
+    const draggableTasks = manager?.querySelectorAll('[draggable="true"][data-task-id]') || [];
+    const dropzones = manager?.querySelectorAll('.dropzone[data-can-drop="true"]') || [];
 
-    document.querySelectorAll('.backlog-task-row, .task-card').forEach((taskEl) => {
+    draggableTasks.forEach((taskEl) => {
         taskEl.addEventListener('dragstart', (e) => {
             draggedTaskId = taskEl.dataset.taskId;
             taskEl.classList.add('is-dragging');
             e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.clearData();
             e.dataTransfer.setData('text/plain', draggedTaskId);
 
             // Highlight valid drop zones (not completed or stopped sprints)
-            document.querySelectorAll('.dropzone').forEach((dropzone) => {
+            dropzones.forEach((dropzone) => {
                 const status = dropzone.dataset.status;
                 if (status !== 'completed' && status !== 'stopped') {
                     dropzone.classList.add('sprint-drop-active');
@@ -92,14 +96,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         taskEl.addEventListener('dragend', () => {
             taskEl.classList.remove('is-dragging');
-            document.querySelectorAll('.dropzone').forEach((dropzone) => {
+            dropzones.forEach((dropzone) => {
                 dropzone.classList.remove('sprint-drop-active', 'sprint-drop-hover');
             });
             draggedTaskId = null;
         });
     });
 
-    document.querySelectorAll('.dropzone').forEach((dropzone) => {
+    dropzones.forEach((dropzone) => {
+        dropzone.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        });
         dropzone.addEventListener('dragover', (e) => {
             const status = dropzone.dataset.status;
             if (status === 'completed' || status === 'stopped') return; // Cannot drop into completed/stopped sprints

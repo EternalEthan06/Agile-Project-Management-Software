@@ -8,26 +8,35 @@ from .sprint_forms import WorkSessionForm
 from .sprint_services import work_time_unavailable_reason
 from .burndown import build_sprint_burndown
 from django.utils import timezone
+from django.urls import reverse
+
+
+def available_sprints(user):
+    sprints = Sprint.objects.filter(is_deleted=False)
+    if user.is_staff or user.is_superuser:
+        return sprints
+    return sprints.filter(Q(product_owner=user) | Q(scrum_master=user) | Q(team_members=user)).distinct()
 
 
 @login_required
-def product_backlog(request):
+def home(request):
+    return redirect("backlog:sprint_board")
+
+
+@login_required
+def product_backlog(request, sprint_id=None):
     """
     US-03: View Product Backlog (List View)
     Displays all active product backlog tasks with the Sprints sidebar,
     tag filtering, and priority/date sorting.
     """
     # Base queries
-    tasks = Task.objects.filter(is_deleted=False).prefetch_related('tags', 'assignee', 'sprint')
-    sprints = Sprint.objects.all().order_by('created_at')
-    if request.user.is_staff or request.user.is_superuser:
-        accessible_sprints = sprints
-    else:
-        accessible_sprints = sprints.filter(
-            Q(product_owner=request.user)
-            | Q(scrum_master=request.user)
-            | Q(team_members=request.user)
-        ).distinct()
+    accessible_sprints = available_sprints(request.user).order_by('created_at')
+    selected_sprint = get_object_or_404(accessible_sprints, pk=sprint_id) if sprint_id else None
+    sprints = accessible_sprints.filter(pk=sprint_id) if selected_sprint else accessible_sprints
+    sprints = sprints.prefetch_related('team_members').select_related('product_owner', 'scrum_master')
+    all_active_tasks = Task.objects.filter(is_deleted=False).filter(Q(sprint__isnull=True) | Q(sprint__in=sprints))
+    tasks = all_active_tasks.select_related('assignee', 'sprint').prefetch_related('tags')
 
     # Query params
     search_query = request.GET.get('search', '').strip()
@@ -87,7 +96,6 @@ def product_backlog(request):
         tasks = tasks.annotate(p_val=priority_order).order_by('-p_val', '-created_at')
 
     # Overall Backlog metrics
-    all_active_tasks = Task.objects.filter(is_deleted=False)
     total_items = all_active_tasks.count()
     total_points = all_active_tasks.aggregate(total=Sum('story_points'))['total'] or 0
     story_count = all_active_tasks.filter(item_type='story').count()
@@ -97,18 +105,27 @@ def product_backlog(request):
 
     product_tasks = [t for t in tasks if t.sprint_id is None]
     
+    tasks_by_sprint = {}
+    for task in tasks:
+        tasks_by_sprint.setdefault(task.sprint_id, []).append(task)
     for sprint in sprints:
-        sprint.filtered_tasks = [t for t in tasks if t.sprint_id == sprint.id]
-        if request.user.is_staff or request.user.is_superuser:
-            sprint.can_edit = True
-        else:
-            sprint.can_edit = sprint.team_members.filter(id=request.user.id).exists()
+        sprint.filtered_tasks = tasks_by_sprint.get(sprint.pk, [])
+        sprint.can_edit = (
+            request.user.is_staff or request.user.is_superuser
+            or request.user.pk in {sprint.product_owner_id, sprint.scrum_master_id}
+            or any(member.pk == request.user.pk for member in sprint.team_members.all())
+        )
+        sprint.can_drop = sprint.can_edit and sprint.status == 'active'
+        sprint.can_drag = sprint.can_edit and sprint.status != 'completed'
 
     context = {
         'tasks': tasks,
         'product_tasks': product_tasks,
         'sprints': sprints,
         'accessible_sprints': accessible_sprints,
+        'selected_sprint': selected_sprint,
+        'backlog_url': request.path,
+        'page_title': f'{selected_sprint.name} Backlog' if selected_sprint else 'Backlog Management',
         'all_tags': all_tags,
         'selected_tags': selected_tags,
         'selected_priority': selected_priority,
@@ -134,6 +151,9 @@ def create_task(request):
     GET displays the task form.
     POST validates and saves the submitted task.
     """
+    backlog_sprint_id = request.GET.get('backlog_sprint', '')
+    selected_backlog = get_object_or_404(available_sprints(request.user), pk=backlog_sprint_id) if backlog_sprint_id.isdecimal() else None
+    backlog_return_url = reverse('backlog:sprint_backlog', args=[selected_backlog.pk]) if selected_backlog else reverse('backlog:product_backlog')
     if request.method == "POST":
         form = TaskCreateForm(request.POST, request.FILES)
 
@@ -151,14 +171,14 @@ def create_task(request):
                 f'"{task.title}" was added to the Product Backlog.',
             )
 
-            return redirect("backlog:product_backlog")
+            return redirect(backlog_return_url)
     else:
         form = TaskCreateForm()
 
     return render(
         request,
         "backlog/create_task.html",
-        {"form": form},
+        {"form": form, "backlog_return_url": backlog_return_url},
     )
 
 
@@ -603,12 +623,12 @@ def sprint_detail(request, sprint_id):
 
 @login_required
 def sprint_board(request, sprint_id=None):
-    sprints = Sprint.objects.all().order_by('created_at')
+    sprints = available_sprints(request.user).order_by('created_at')
     
     if sprint_id:
-        current_sprint = get_object_or_404(Sprint, pk=sprint_id)
+        current_sprint = get_object_or_404(sprints, pk=sprint_id)
     else:
-        current_sprint = sprints.filter(status='active').first() or sprints.first()
+        current_sprint = sprints.filter(status='active').first()
     
     sprint_tasks = []
     not_started_tasks = []
@@ -627,7 +647,8 @@ def sprint_board(request, sprint_id=None):
     view_mode = preference.view_mode if preference else 'kanban'
     can_edit_sprint = True
     if current_sprint and not (request.user.is_staff or request.user.is_superuser):
-        can_edit_sprint = current_sprint.team_members.filter(id=request.user.id).exists()
+        can_edit_sprint = (request.user.pk in {current_sprint.product_owner_id, current_sprint.scrum_master_id}
+                           or current_sprint.team_members.filter(id=request.user.id).exists())
     
     return render(
         request,
@@ -636,6 +657,8 @@ def sprint_board(request, sprint_id=None):
             "sprints": sprints,
             "current_sprint": current_sprint,
             "can_edit_sprint": can_edit_sprint,
+            "can_change_status": bool(current_sprint and current_sprint.status == 'active' and can_edit_sprint),
+            "task_status_choices": Task.STATUS_CHOICES,
             "sprint_tasks": sprint_tasks,
             "not_started_tasks": not_started_tasks,
             "in_progress_tasks": in_progress_tasks,

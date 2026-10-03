@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
@@ -75,6 +76,20 @@ def validate_password_complexity(password):
         raise forms.ValidationError("Password must contain at least one letter.")
     if not re.search(r"\d", password):
         raise forms.ValidationError("Password must contain at least one number.")
+
+
+class InitialPasswordChangeForm(PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
+
+    def clean_new_password1(self):
+        password = self.cleaned_data['new_password1']
+        validate_password_complexity(password)
+        if self.user.check_password(password):
+            raise forms.ValidationError('Choose a new password different from your current password.')
+        return password
 
 
 class AdminRegisterAccountForm(forms.Form):

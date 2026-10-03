@@ -7,7 +7,9 @@ from . import views
 app_name = "backlog"
 
 urlpatterns = [
-    path("", views.product_backlog, name="product_backlog"),
+    path("", views.home, name="home"),
+    path("backlog/", views.product_backlog, name="product_backlog"),
+    path("sprints/<int:sprint_id>/backlog/", views.product_backlog, name="sprint_backlog"),
     path("sprint-board/", views.sprint_board, name="sprint_board"),
     path("sprint-board/<int:sprint_id>/", views.sprint_board, name="sprint_board_detail"),
     path("tasks/new/", views.create_task, name="create_task"),
