@@ -10,17 +10,37 @@ from django.utils import timezone
 from .models import (
     Sprint,
     SprintBoardPreference,
+    SprintHistory,
     Task,
     TaskHistory,
     TaskWorkSession,
 )
 
 
+def check_sprint_permission(sprint, user):
+    """
+    Raises ValidationError if the user is not an admin, product owner, scrum master, or member of the sprint.
+    """
+    if sprint is None:
+        return
+    if user.is_staff or user.is_superuser:
+        return
+    if (
+        sprint.product_owner == user
+        or sprint.scrum_master == user
+        or sprint.team_members.filter(id=user.id).exists()
+    ):
+        return
+    raise ValidationError({'sprint_id': 'You must be assigned to this sprint to modify its tasks or settings.'})
+
+
 @transaction.atomic
-def move_task(*, task_id, sprint_id, changed_by):
+def move_task(*, task_id, sprint_id, changed_by, assignee_action=None):
     """
     Move a task into an active Sprint or return it to the
     Product Backlog.
+    If the task has an assignee who is not part of the target sprint team,
+    prompt for decision, add to sprint team, or clear assignee.
     """
 
     task = (
@@ -38,7 +58,7 @@ def move_task(*, task_id, sprint_id, changed_by):
         try:
             target_sprint = (
                 Sprint.objects.select_for_update()
-                .get(pk=sprint_id)
+                .get(pk=sprint_id, is_deleted=False)
             )
         except Sprint.DoesNotExist as error:
             raise ValidationError(
@@ -49,6 +69,7 @@ def move_task(*, task_id, sprint_id, changed_by):
                 }
             ) from error
 
+    if target_sprint is not None:
         if target_sprint.status != 'active':
             raise ValidationError(
                 {
@@ -57,18 +78,53 @@ def move_task(*, task_id, sprint_id, changed_by):
                     )
                 }
             )
+        check_sprint_permission(target_sprint, changed_by)
 
-    if old_sprint and old_sprint.status == 'completed':
-        raise ValidationError(
-            {
-                'task': (
-                    'Tasks cannot be moved out of a completed Sprint.'
-                )
-            }
-        )
+    if old_sprint:
+        if old_sprint.status == 'completed':
+            raise ValidationError(
+                {
+                    'task': (
+                        'Tasks cannot be moved out of a completed Sprint.'
+                    )
+                }
+            )
+        check_sprint_permission(old_sprint, changed_by)
 
     if old_sprint == target_sprint:
-        return task, False
+        return task, False, None
+
+    # Check if task assignee is inside the target sprint team
+    extra_history_notes = []
+    if target_sprint is not None and task.assignee is not None:
+        is_member = (
+            target_sprint.team_members.filter(id=task.assignee.id).exists()
+            or target_sprint.product_owner == task.assignee
+            or target_sprint.scrum_master == task.assignee
+        )
+        if not is_member:
+            if not assignee_action:
+                return task, False, {
+                    'needs_assignee_decision': True,
+                    'assignee_id': task.assignee.id,
+                    'assignee_name': task.assignee.get_full_name() or task.assignee.username,
+                    'sprint_id': target_sprint.id,
+                    'sprint_name': target_sprint.name,
+                }
+            elif assignee_action == 'add_to_sprint':
+                target_sprint.team_members.add(task.assignee)
+                assignee_name = task.assignee.get_full_name() or task.assignee.username
+                actor = changed_by.get_full_name() or changed_by.username
+                SprintHistory.objects.create(
+                    sprint=target_sprint,
+                    changed_by=changed_by,
+                    description=f"{actor} added {assignee_name} to sprint team members",
+                )
+                extra_history_notes.append(f"added {assignee_name} to sprint team")
+            elif assignee_action in ['remove_assignee', 'clear']:
+                assignee_name = task.assignee.get_full_name() or task.assignee.username
+                task.assignee = None
+                extra_history_notes.append(f"cleared assignee {assignee_name}")
 
     task.sprint = target_sprint
     
@@ -77,8 +133,10 @@ def move_task(*, task_id, sprint_id, changed_by):
     if target_sprint is not None:
         task.status = 'not_started'
         update_fields.append('status')
+    if task.assignee is None:
+        update_fields.append('assignee')
 
-    task.save(update_fields=update_fields)
+    task.save(update_fields=list(set(update_fields)))
 
     old_location = (
         old_sprint.name
@@ -103,6 +161,8 @@ def move_task(*, task_id, sprint_id, changed_by):
     )
     if target_sprint is not None:
         description += ' and status was set to "Not Started"'
+    if extra_history_notes:
+        description += f' ({", ".join(extra_history_notes)})'
 
     TaskHistory.objects.create(
         task=task,
@@ -110,7 +170,7 @@ def move_task(*, task_id, sprint_id, changed_by):
         description=description,
     )
 
-    return task, True
+    return task, True, None
 
 
 @transaction.atomic
@@ -152,6 +212,8 @@ def change_sprint_task_status(
                 )
             }
         )
+
+    check_sprint_permission(task.sprint, changed_by)
 
     valid_statuses = {
         choice[0]
@@ -281,6 +343,13 @@ def change_sprint_status(*, sprint_id, status):
 
     if sprint.status == status:
         return sprint, False
+
+    if status == 'stopped' and sprint.status != 'active':
+        raise ValidationError(
+            {
+                'status': 'Only active sprints can be stopped.'
+            }
+        )
 
     if status == 'active':
         another_active_sprint = (

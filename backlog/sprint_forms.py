@@ -14,6 +14,9 @@ class MoveTaskForm(forms.Form):
         required=False,
         min_value=1,
     )
+    assignee_action = forms.CharField(
+        required=False,
+    )
 
 
 class SprintTaskStatusForm(forms.Form):

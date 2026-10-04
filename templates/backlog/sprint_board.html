@@ -4,12 +4,35 @@
 {% block title %}{{ current_sprint.name|default:"Sprint Board" }} | AgileFlow{% endblock %}
 
 {% block content %}
+<style>
+    .kanban-tasks-container {
+        transition: background-color 0.2s ease, outline 0.2s ease;
+        min-height: 150px;
+    }
+    .kanban-tasks-container.drag-over {
+        background-color: #f1f5f9 !important;
+        outline: 2px dashed #0d6efd !important;
+        outline-offset: -2px;
+        border-radius: 0.375rem;
+    }
+    .sticky-task-card.dragging {
+        opacity: 0.5;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        transform: scale(1.02);
+        cursor: grabbing !important;
+    }
+</style>
 <div class="sprint-board-container">
     {% csrf_token %}
 
-    <div class="mb-3">
-        <a href="{% url 'backlog:product_backlog' %}" class="back-link d-inline-block">
-            ← Back to Product Backlog
+
+
+    <div class="d-flex border-bottom mb-4 mt-2">
+        <a href="{% if current_sprint %}{% url 'backlog:sprint_backlog' current_sprint.id %}{% else %}{% url 'backlog:product_backlog' %}{% endif %}" class="text-decoration-none py-2 px-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
+            Backlog
+        </a>
+        <a href="{% if current_sprint %}{% url 'backlog:sprint_board_detail' current_sprint.id %}{% else %}{% url 'backlog:sprint_board' %}{% endif %}" class="text-decoration-none py-2 px-4 fw-semibold text-primary border-bottom border-primary border-2" style="margin-bottom: -2px;">
+            Board
         </a>
     </div>
 
@@ -18,6 +41,7 @@
         <div class="d-flex align-items-center gap-2">
             <label for="sprintSelect" class="fw-bold text-muted fs-7 mb-0">Select Sprint:</label>
             <select id="sprintSelect" class="form-select form-select-sm" style="min-width: 220px; font-weight: 600;" onchange="if (this.value) window.location.href='/sprint-board/' + this.value + '/';">
+                {% if not current_sprint %}<option value="" selected>Select a Sprint</option>{% endif %}
                 {% for sprint in sprints %}
                 <option value="{{ sprint.id }}" {% if current_sprint and sprint.id == current_sprint.id %}selected{% endif %}>
                     {{ sprint.name }} ({{ sprint.get_status_display }})
@@ -33,6 +57,9 @@
             <span class="badge {{ current_sprint.status_badge_class }} rounded-pill px-3 py-2 fs-7 shadow-sm border">
                 {{ current_sprint.get_status_display }}
             </span>
+            <a href="{% url 'backlog:sprint_detail' current_sprint.id %}" class="btn btn-light rounded-circle shadow-sm border d-flex align-items-center justify-content-center text-decoration-none" style="width: 36px; height: 36px; padding: 0;" title="Sprint Details">
+                <i class="bi bi-info-circle text-primary fs-5"></i>
+            </a>
             <div class="dropdown">
                 <button class="btn btn-light rounded-circle shadow-sm border d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; padding: 0;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Sprint Options">
                     <i class="bi bi-three-dots-vertical text-dark fs-5"></i>
@@ -40,7 +67,10 @@
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm fs-7">
                     {% if user.is_staff or user.is_superuser %}
                         <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' current_sprint.id %}?next={{ request.path|urlencode }}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
-                        <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_detail' current_sprint.id %}"><i class="bi bi-info-circle me-2 text-muted"></i>Sprint Details</a></li>
+                        {% if current_sprint.status == 'stopped' or current_sprint.status == 'not_started' %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item py-2 text-danger" href="{% url 'backlog:delete_sprint' current_sprint.id %}"><i class="bi bi-trash3 me-2 text-danger"></i>Delete Sprint</a></li>
+                        {% endif %}
                     {% else %}
                         <li>
                             <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#scrumMasterModal{{ current_sprint.id }}">
@@ -52,7 +82,7 @@
                                 <i class="bi bi-person-check me-2 text-muted"></i>Select Product Owner
                             </button>
                         </li>
-                        <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_detail' current_sprint.id %}"><i class="bi bi-info-circle me-2 text-muted"></i>Sprint Details</a></li>
+
                     {% endif %}
                 </ul>
             </div>
@@ -70,7 +100,7 @@
             </h1>
             <h2 class="sprint-sub-title">Kanban Board</h2>
             <p class="sprint-instruction-text">
-                <i class="bi bi-cursor-fill me-1 text-primary"></i> Click on tasks to record time spent • Drag & drop tasks between columns to update status
+                <i class="bi bi-cursor-fill me-1 text-primary"></i> Open tasks to record time spent. Use the status menu to update progress.
             </p>
         </div>
 
@@ -80,8 +110,8 @@
     {% if not current_sprint %}
     <div class="card p-5 text-center shadow-sm">
         <div class="text-muted fs-1 mb-2"><i class="bi bi-kanban"></i></div>
-        <h3>No Sprints Found</h3>
-        <p class="text-muted">Create a sprint to start organizing sprint tasks on the board.</p>
+        <h3>No Active Sprint</h3>
+        <p class="text-muted">There is no active Sprint available to you. Select a Sprint above or open Backlogs to plan your work.</p>
         {% if user.is_staff or user.is_superuser %}
         <div class="mt-2">
             <a href="{% url 'backlog:create_sprint' %}" class="btn btn-primary">Create New Sprint</a>
@@ -102,31 +132,12 @@
                 <span class="badge bg-secondary rounded-pill fs-7 column-count">{{ not_started_tasks.count }}</span>
             </div>
             
-            <div class="kanban-tasks-container drop-zone" id="notStartedTasks">
+            <div class="kanban-tasks-container" id="notStartedTasks">
                 {% for task in not_started_tasks %}
-                <a href="{% url 'backlog:task_detail' task.id %}"
-                   class="sticky-task-card"
-                   draggable="true"
-                   data-task-id="{{ task.id }}"
-                   data-status="not_started">
-                    <div class="sticky-task-title">• {{ task.title }}</div>
-                    {% if task.description %}
-                    <p class="text-muted fs-8 mb-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-                        {{ task.description }}
-                    </p>
-                    {% endif %}
-                    <div class="sticky-task-meta">
-                        <span class="badge bg-dark text-white rounded-pill px-2">{{ task.story_points }} pts</span>
-                        <span class="badge bg-danger text-white rounded-pill px-2 text-capitalize">{{ task.priority }}</span>
-                        {% if task.assignee %}
-                        <span class="fw-semibold"><i class="bi bi-person"></i> {{ task.assignee.get_full_name|default:task.assignee.username }}</span>
-                        {% endif %}
-                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2"><i class="bi bi-clock"></i> Total time: {{ task.accumulated_hours|hours_duration }}</span>
-                    </div>
-                </a>
+                {% include "backlog/_board_task.html" %}
                 {% empty %}
                 <div class="text-center text-muted p-4 border border-dashed rounded empty-placeholder">
-                    <small>Drop tasks here</small>
+                    <small>No tasks in this status</small>
                 </div>
                 {% endfor %}
             </div>
@@ -139,31 +150,12 @@
                 <span class="badge bg-warning text-dark rounded-pill fs-7 column-count">{{ in_progress_tasks.count }}</span>
             </div>
             
-            <div class="kanban-tasks-container drop-zone" id="inProgressTasks">
+            <div class="kanban-tasks-container" id="inProgressTasks">
                 {% for task in in_progress_tasks %}
-                <a href="{% url 'backlog:task_detail' task.id %}"
-                   class="sticky-task-card"
-                   draggable="true"
-                   data-task-id="{{ task.id }}"
-                   data-status="in_progress">
-                    <div class="sticky-task-title">• {{ task.title }}</div>
-                    {% if task.description %}
-                    <p class="text-muted fs-8 mb-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-                        {{ task.description }}
-                    </p>
-                    {% endif %}
-                    <div class="sticky-task-meta">
-                        <span class="badge bg-dark text-white rounded-pill px-2">{{ task.story_points }} pts</span>
-                        <span class="badge bg-warning text-dark rounded-pill px-2 text-capitalize">{{ task.priority }}</span>
-                        {% if task.assignee %}
-                        <span class="fw-semibold"><i class="bi bi-person"></i> {{ task.assignee.get_full_name|default:task.assignee.username }}</span>
-                        {% endif %}
-                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2"><i class="bi bi-clock"></i> Total time: {{ task.accumulated_hours|hours_duration }}</span>
-                    </div>
-                </a>
+                {% include "backlog/_board_task.html" %}
                 {% empty %}
                 <div class="text-center text-muted p-4 border border-dashed rounded empty-placeholder">
-                    <small>Drop tasks here</small>
+                    <small>No tasks in this status</small>
                 </div>
                 {% endfor %}
             </div>
@@ -176,31 +168,12 @@
                 <span class="badge bg-success rounded-pill fs-7 column-count">{{ completed_tasks.count }}</span>
             </div>
             
-            <div class="kanban-tasks-container drop-zone" id="completedTasks">
+            <div class="kanban-tasks-container" id="completedTasks">
                 {% for task in completed_tasks %}
-                <a href="{% url 'backlog:task_detail' task.id %}"
-                   class="sticky-task-card"
-                   draggable="true"
-                   data-task-id="{{ task.id }}"
-                   data-status="completed">
-                    <div class="sticky-task-title">• {{ task.title }}</div>
-                    {% if task.description %}
-                    <p class="text-muted fs-8 mb-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-                        {{ task.description }}
-                    </p>
-                    {% endif %}
-                    <div class="sticky-task-meta">
-                        <span class="badge bg-dark text-white rounded-pill px-2">{{ task.story_points }} pts</span>
-                        <span class="badge bg-success text-white rounded-pill px-2 text-capitalize">{{ task.priority }}</span>
-                        {% if task.assignee %}
-                        <span class="fw-semibold"><i class="bi bi-person"></i> {{ task.assignee.get_full_name|default:task.assignee.username }}</span>
-                        {% endif %}
-                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2"><i class="bi bi-clock"></i> Total time: {{ task.accumulated_hours|hours_duration }}</span>
-                    </div>
-                </a>
+                {% include "backlog/_board_task.html" %}
                 {% empty %}
                 <div class="text-center text-muted p-4 border border-dashed rounded empty-placeholder">
-                    <small>Drop tasks here</small>
+                    <small>No tasks in this status</small>
                 </div>
                 {% endfor %}
             </div>
@@ -298,5 +271,8 @@
 {% block extra_js %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js"></script>
 <script src="{% static 'js/sprint_burndown.js' %}"></script>
-<script src="{% static 'js/sprint_board.js' %}"></script>
+<script src="{% static 'js/sprint_board.js' %}?v=20261003"></script>
+<script>
+    sessionStorage.setItem('last_board_url', window.location.href);
+</script>
 {% endblock %}

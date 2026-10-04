@@ -1,7 +1,9 @@
 from django import forms
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+
 
 
 class EmailLoginForm(forms.Form):
@@ -76,6 +78,20 @@ def validate_password_complexity(password):
         raise forms.ValidationError("Password must contain at least one number.")
 
 
+class InitialPasswordChangeForm(PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
+
+    def clean_new_password1(self):
+        password = self.cleaned_data['new_password1']
+        validate_password_complexity(password)
+        if self.user.check_password(password):
+            raise forms.ValidationError('Choose a new password different from your current password.')
+        return password
+
+
 class AdminRegisterAccountForm(forms.Form):
     ROLE_CHOICES = [
         ("member", "Team member"),
@@ -117,19 +133,7 @@ class AdminRegisterAccountForm(forms.Form):
         required=False,
         initial="active",
     )
-    password = forms.CharField(
-        strip=False,
-        min_length=8,
-        required=True,
-        error_messages={"required": "Temporary password is required."},
-    )
-    password_confirm = forms.CharField(
-        strip=False,
-        min_length=8,
-        required=True,
-        error_messages={"required": "Please confirm the password."},
-    )
-
+    
     def clean_email(self):
         email = self.cleaned_data.get("email", "").strip()
         User = get_user_model()
@@ -183,13 +187,14 @@ class AdminRegisterAccountForm(forms.Form):
         user = User.objects.create_user(
             username=self.cleaned_data["username"],
             email=self.cleaned_data["email"],
-            password=self.cleaned_data["password"],
+            password="password123",
             first_name=self.cleaned_data["first_name"],
             last_name=self.cleaned_data["last_name"],
             is_staff=is_staff,
             is_superuser=is_superuser,
             is_active=is_active,
         )
+
         return user
 
 
@@ -259,4 +264,4 @@ class ResetPasswordForm(forms.Form):
     def save(self):
         self.user.set_password(self.cleaned_data["new_password"])
         self.user.save()
-        return self.user
+        return self.user

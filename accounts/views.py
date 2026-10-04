@@ -1,15 +1,17 @@
 from django.contrib import messages
-from django.contrib.auth import get_user_model, login, logout
+from django.contrib.auth import get_user_model, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+from django.db import transaction
 
-from .forms import AdminRegisterAccountForm, EmailLoginForm, ResetPasswordForm
+from .forms import AdminRegisterAccountForm, EmailLoginForm, ResetPasswordForm, InitialPasswordChangeForm
+from .models import AccountSecurity
 
 
 def login_view(request):
     if request.user.is_authenticated:
-        return redirect("backlog:product_backlog")
+        return redirect("backlog:home")
 
     if request.method == "POST":
         form = EmailLoginForm(
@@ -18,12 +20,30 @@ def login_view(request):
         )
 
         if form.is_valid():
+            security, _ = AccountSecurity.objects.get_or_create(user=form.user)
             login(request, form.user)
-            return redirect("backlog:product_backlog")
+            if security.must_change_password:
+                return redirect("accounts:change_password")
+            return redirect("backlog:home")
     else:
         form = EmailLoginForm(request=request)
 
     return render(request, "accounts/login.html", {"form": form})
+
+
+@login_required
+def change_password_ui(request):
+    security, _ = AccountSecurity.objects.get_or_create(user=request.user)
+    form = InitialPasswordChangeForm(user=request.user, data=request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            user = form.save()
+            security.must_change_password = False
+            security.save(update_fields=["must_change_password"])
+        update_session_auth_hash(request, user)
+        messages.success(request, "Your password has been changed. Welcome to your Sprint Board.")
+        return redirect("backlog:home")
+    return render(request, "accounts/change_password.html", {"form": form, "required_change": security.must_change_password})
 
 
 @require_POST
@@ -97,8 +117,10 @@ def admin_reset_user_password(request, user_id):
 
     User = get_user_model()
     target_user = get_object_or_404(User, pk=user_id)
-    target_user.set_password("password123")
-    target_user.save()
+    with transaction.atomic():
+        target_user.set_password("password123")
+        target_user.save(update_fields=["password"])
+        AccountSecurity.objects.update_or_create(user=target_user, defaults={"must_change_password": True})
 
     display_name = target_user.get_full_name() or target_user.username
     messages.success(
