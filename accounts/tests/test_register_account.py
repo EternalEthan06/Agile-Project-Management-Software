@@ -2,6 +2,9 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from accounts.models import AccountSecurity
+
+
 class RegisterAccountTests(TestCase):
     """
     Automated unit tests for US-33: Registering a new account.
@@ -17,6 +20,8 @@ class RegisterAccountTests(TestCase):
             first_name="Admin",
             last_name="User",
         )
+        AccountSecurity.objects.filter(user=self.admin_user).update(must_change_password=False)
+
         self.regular_user = self.User.objects.create_user(
             username="regular_member",
             email="member@example.com",
@@ -26,6 +31,8 @@ class RegisterAccountTests(TestCase):
             is_staff=False,
             is_superuser=False,
         )
+        AccountSecurity.objects.filter(user=self.regular_user).update(must_change_password=False)
+
         self.register_url = reverse("accounts:register_account")
         self.user_accounts_url = reverse("accounts:user_accounts")
         self.login_url = reverse("accounts:login")
@@ -243,17 +250,19 @@ class RegisterAccountTests(TestCase):
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
 
-    def test_successful_registration_sets_staff_for_owner_role(self):
+    def test_invalid_role_fails_validation(self):
         self.client.force_login(self.admin_user)
         owner_data = self.valid_registration_data.copy()
         owner_data["username"] = "bob_owner"
         owner_data["email"] = "bob@example.com"
         owner_data["role"] = "owner"
         response = self.client.post(self.register_url, owner_data)
-        self.assertRedirects(response, self.user_accounts_url)
-        user = self.User.objects.get(username="bob_owner")
-        self.assertTrue(user.is_staff)
-        self.assertFalse(user.is_superuser)
+        self.assertEqual(response.status_code, 200)
+        form = response.context["form"]
+        self.assertIn("role", form.errors)
+        self.assertFalse(
+            self.User.objects.filter(username="bob_owner").exists()
+        )
 
     def test_successful_registration_sets_superuser_for_admin_role(self):
         self.client.force_login(self.admin_user)
@@ -282,7 +291,7 @@ class RegisterAccountTests(TestCase):
                 "password": "password123",
             },
         )
-        self.assertRedirects(login_response, self.backlog_url)
+        self.assertRedirects(login_response, reverse("accounts:change_password"))
         new_user = self.User.objects.get(username="alicesmith")
         self.assertEqual(
             self.client.session.get("_auth_user_id"),

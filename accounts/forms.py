@@ -5,7 +5,6 @@ from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
 
-
 class EmailLoginForm(forms.Form):
     email = forms.EmailField(
         label="Email",
@@ -95,7 +94,6 @@ class InitialPasswordChangeForm(PasswordChangeForm):
 class AdminRegisterAccountForm(forms.Form):
     ROLE_CHOICES = [
         ("member", "Team member"),
-        ("owner", "Product owner"),
         ("admin", "Administrator"),
     ]
 
@@ -148,39 +146,12 @@ class AdminRegisterAccountForm(forms.Form):
             raise forms.ValidationError("This username is already taken.")
         return username
 
-    def clean(self):
-        cleaned_data = super().clean()
-        password = cleaned_data.get("password")
-        password_confirm = cleaned_data.get("password_confirm")
-
-        if password and password_confirm:
-            if password != password_confirm:
-                self.add_error("password_confirm", "Passwords do not match.")
-            else:
-                try:
-                    validate_password_complexity(password)
-                except forms.ValidationError as e:
-                    self.add_error("password", e)
-                else:
-                    try:
-                        temp_user = get_user_model()(
-                            username=cleaned_data.get("username", ""),
-                            email=cleaned_data.get("email", ""),
-                            first_name=cleaned_data.get("first_name", ""),
-                            last_name=cleaned_data.get("last_name", ""),
-                        )
-                        validate_password(password, user=temp_user)
-                    except ValidationError as e:
-                        self.add_error("password", e)
-
-        return cleaned_data
-
     def save(self):
         User = get_user_model()
         role = self.cleaned_data["role"]
         status = self.cleaned_data.get("status", "active")
 
-        is_staff = role in ["admin", "owner"]
+        is_staff = role == "admin"
         is_superuser = role == "admin"
         is_active = status == "active"
 
