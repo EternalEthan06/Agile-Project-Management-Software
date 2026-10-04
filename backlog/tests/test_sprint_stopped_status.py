@@ -26,6 +26,8 @@ class SprintStoppedStatusTests(TestCase):
             is_staff=True,
             is_superuser=True,
         )
+        from accounts.models import AccountSecurity
+        AccountSecurity.objects.filter(user=self.user).update(must_change_password=False)
         self.client.force_login(self.user)
 
         self.active_sprint = Sprint.objects.create(
@@ -89,10 +91,10 @@ class SprintStoppedStatusTests(TestCase):
         self.assertEqual(self.not_started_sprint.status, "active")
 
     def test_stopped_sprint_status_badge_class_contains_danger(self):
-        """The status_badge_class property for a stopped sprint should signal red/danger."""
+        """The status_badge_class property for a stopped sprint should be badge-sprint-stopped."""
         self.active_sprint.status = "stopped"
         self.active_sprint.save(update_fields=["status"])
-        self.assertIn("danger", self.active_sprint.status_badge_class)
+        self.assertEqual(self.active_sprint.status_badge_class, "badge-sprint-stopped")
 
     def test_tasks_cannot_be_moved_into_stopped_sprint(self):
         """Tasks should not be moveable into a stopped sprint."""

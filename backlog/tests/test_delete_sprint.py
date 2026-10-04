@@ -30,6 +30,8 @@ class DeleteSprintTests(TestCase):
             username="regular_sprint_del",
             password="Pass123!",
         )
+        from accounts.models import AccountSecurity
+        AccountSecurity.objects.filter(user__in=[self.admin, self.regular_user]).update(must_change_password=False)
 
         self.not_started_sprint = Sprint.objects.create(
             name="Not Started Sprint",

@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const error = document.getElementById('burndownError');
     let chart = null;
     let latestRequest = 0;
+    let currentData = null;
 
     function showError(message) {
         error.textContent = message;
@@ -17,6 +18,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function render(data) {
+        if (!data) return;
+        currentData = JSON.parse(JSON.stringify(data));
         summary.textContent = `Remaining: ${data.remaining_story_points} / ${data.total_story_points} story points (${data.remaining_percentage}%)`;
         note.textContent = data.note;
         error.hidden = true;
@@ -62,7 +65,52 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    async function refresh() {
+    function handleOptimisticChange(e) {
+        if (!currentData || !currentData.available) return;
+        const detail = e.detail || {};
+        const oldStatus = detail.oldStatus;
+        const newStatus = detail.newStatus;
+        const storyPoints = Number(detail.storyPoints) || 0;
+        if (oldStatus === newStatus || storyPoints <= 0) return;
+
+        let delta = 0;
+        if (oldStatus !== 'completed' && newStatus === 'completed') {
+            delta = -storyPoints;
+        } else if (oldStatus === 'completed' && newStatus !== 'completed') {
+            delta = storyPoints;
+        }
+
+        if (delta === 0) return;
+
+        const newRemaining = Math.max(0, (currentData.remaining_story_points || 0) + delta);
+        const total = currentData.total_story_points || 0;
+        const newPercentage = total > 0 ? Math.round((newRemaining / total) * 10000) / 100 : 0;
+
+        currentData.remaining_story_points = newRemaining;
+        currentData.remaining_percentage = newPercentage;
+
+        if (Array.isArray(currentData.actual)) {
+            let targetIdx = -1;
+            for (let i = currentData.actual.length - 1; i >= 0; i--) {
+                if (currentData.actual[i] !== null && currentData.actual[i] !== undefined) {
+                    targetIdx = i;
+                    break;
+                }
+            }
+            if (targetIdx !== -1) {
+                currentData.actual[targetIdx] = newPercentage;
+            }
+        }
+
+        render(currentData);
+    }
+
+    async function refresh(event) {
+        if (event && event.detail && event.detail.burndown) {
+            latestRequest++;
+            render(event.detail.burndown);
+            return;
+        }
         const requestId = ++latestRequest;
         try {
             const response = await fetch(canvas.dataset.url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
@@ -76,6 +124,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     render(JSON.parse(initialData.textContent));
+    document.addEventListener('sprint-task-status-optimistic', handleOptimisticChange);
     document.addEventListener('sprint-task-status-changed', refresh);
     window.addEventListener('focus', refresh);
+    window.refreshSprintBurndown = refresh;
 });

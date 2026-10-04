@@ -25,6 +25,8 @@ class US16TaskStatusTestCase(TestCase):
             first_name="Sprint",
             last_name="Tester",
         )
+        from accounts.models import AccountSecurity
+        AccountSecurity.objects.filter(user=self.user).update(must_change_password=False)
         self.client.force_login(self.user)
 
         self.active_sprint = Sprint.objects.create(
@@ -65,18 +67,23 @@ class US16TaskStatusTestCase(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["changed"])
+        self.assertIn("burndown", response.json())
+        self.assertEqual(response.json()["burndown"]["remaining_story_points"], 3)
 
         self.sprint_task.refresh_from_db()
         self.assertEqual(self.sprint_task.status, "in_progress")
 
     def test_change_task_status_to_completed(self):
-        """AC 1: Change status to completed."""
+        """AC 1: Change status to completed and verify burndown is simultaneously updated."""
         response = self.client.post(
             reverse("backlog:sprint_task_status", args=[self.sprint_task.pk]),
             {"status": "completed"},
         )
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["changed"])
+        self.assertIn("burndown", response.json())
+        self.assertEqual(response.json()["burndown"]["remaining_story_points"], 0)
+        self.assertEqual(response.json()["burndown"]["remaining_percentage"], 0.0)
 
         self.sprint_task.refresh_from_db()
         self.assertEqual(self.sprint_task.status, "completed")

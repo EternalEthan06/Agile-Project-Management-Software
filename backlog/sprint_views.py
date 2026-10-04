@@ -255,11 +255,18 @@ def sprint_task_status_endpoint(request, task_id):
         .get(pk=task.pk)
     )
 
+    burndown = (
+        build_sprint_burndown(task.sprint)
+        if task.sprint
+        else None
+    )
+
     return JsonResponse(
         {
             'ok': True,
             'changed': changed,
             'task': _task_payload(task),
+            'burndown': burndown,
         }
     )
 

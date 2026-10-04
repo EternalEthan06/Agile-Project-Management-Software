@@ -80,12 +80,33 @@ document.addEventListener('DOMContentLoaded', () => {
             const taskId = card?.dataset.taskId;
             if (!taskId) return;
 
+            const oldStatus = card.dataset.status;
+            const storyPoints = Number(card.dataset.storyPoints) || 0;
+
             // Optimistic UI: move the card immediately
             const placeholder = zone.querySelector('.empty-placeholder');
             if (placeholder) placeholder.remove();
             zone.appendChild(draggedItem);
             updateColumnCount(originZone);
             updateColumnCount(zone);
+
+            // If dropped in the same status column, no status update is needed
+            if (oldStatus === newStatus) {
+                return;
+            }
+
+            // Immediately update card status attribute
+            card.dataset.status = newStatus;
+
+            // Instantly update burndown chart (simultaneous optimistic update)
+            document.dispatchEvent(new CustomEvent('sprint-task-status-optimistic', {
+                detail: {
+                    taskId,
+                    oldStatus,
+                    newStatus,
+                    storyPoints,
+                },
+            }));
 
             // Save to server in background
             const data = new FormData();
@@ -106,16 +127,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!response.ok || !result.ok) {
                     throw new Error(Object.values(result.errors || {}).flat().join(' ') || 'Unable to update task status.');
                 }
-                // Update the data-status attribute on the card
-                card.dataset.status = newStatus;
+
+                // Dispatch event with authoritative burndown from server
+                document.dispatchEvent(new CustomEvent('sprint-task-status-changed', {
+                    detail: {
+                        taskId,
+                        newStatus,
+                        burndown: result.burndown,
+                    },
+                }));
             } catch (err) {
                 // Rollback: move card back to origin
+                card.dataset.status = oldStatus;
                 if (originZone) {
                     originZone.appendChild(draggedItem);
                     updateColumnCount(zone);
                     updateColumnCount(originZone);
                 }
                 alert(err.message || 'Unable to update task status. Please try again.');
+                // Re-sync burndown chart in case of rollback
+                document.dispatchEvent(new CustomEvent('sprint-task-status-changed'));
             }
         });
     });
