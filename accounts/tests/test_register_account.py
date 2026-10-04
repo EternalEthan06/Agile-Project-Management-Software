@@ -291,7 +291,7 @@ class RegisterAccountTests(TestCase):
         self.assertFalse(user.is_staff)
         self.assertFalse(user.is_superuser)
 
-    def test_successful_registration_sets_staff_for_owner_role(self):
+    def test_invalid_role_fails_validation(self):
         self.client.force_login(self.admin_user)
         owner_data = self.valid_registration_data.copy()
         owner_data["username"] = "bob_owner"
@@ -299,11 +299,12 @@ class RegisterAccountTests(TestCase):
         owner_data["role"] = "owner"
 
         response = self.client.post(self.register_url, owner_data)
-        self.assertRedirects(response, self.user_accounts_url)
-
-        user = self.User.objects.get(username="bob_owner")
-        self.assertTrue(user.is_staff)
-        self.assertFalse(user.is_superuser)
+        self.assertEqual(response.status_code, 200)
+        form = response.context["form"]
+        self.assertIn("role", form.errors)
+        self.assertFalse(
+            self.User.objects.filter(username="bob_owner").exists()
+        )
 
     def test_successful_registration_sets_superuser_for_admin_role(self):
         self.client.force_login(self.admin_user)

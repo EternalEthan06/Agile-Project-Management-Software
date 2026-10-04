@@ -79,7 +79,6 @@ def validate_password_complexity(password):
 class AdminRegisterAccountForm(forms.Form):
     ROLE_CHOICES = [
         ("member", "Team member"),
-        ("owner", "Product owner"),
         ("admin", "Administrator"),
     ]
 
@@ -176,7 +175,7 @@ class AdminRegisterAccountForm(forms.Form):
         role = self.cleaned_data["role"]
         status = self.cleaned_data.get("status", "active")
 
-        is_staff = role in ["admin", "owner"]
+        is_staff = role == "admin"
         is_superuser = role == "admin"
         is_active = status == "active"
 
