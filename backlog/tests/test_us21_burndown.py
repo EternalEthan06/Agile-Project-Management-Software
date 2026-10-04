@@ -24,6 +24,8 @@ class US21BurndownTests(TestCase):
         self.user = User.objects.create_user(
             username="burndown_member"
         )
+        from accounts.models import AccountSecurity
+        AccountSecurity.objects.filter(user=self.user).update(must_change_password=False)
 
         today = timezone.localdate()
 
@@ -313,3 +315,19 @@ class US21BurndownTests(TestCase):
                 if value is not None
             ],
         )
+
+    def test_task_status_change_endpoint_returns_updated_burndown_simultaneously(self):
+        # Before: 8 total, 5 remaining (task_a is 5 pts not_started, task_b is 3 pts completed) -> 62.5%
+        response = self.client.post(
+            reverse("backlog:sprint_task_status", args=[self.task_a.pk]),
+            {"status": "completed"},
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertTrue(payload["ok"])
+        self.assertTrue(payload["changed"])
+        burndown = payload["burndown"]
+        self.assertIsNotNone(burndown)
+        self.assertEqual(burndown["total_story_points"], 8)
+        self.assertEqual(burndown["remaining_story_points"], 0)
+        self.assertEqual(burndown["remaining_percentage"], 0.0)

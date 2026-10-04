@@ -67,6 +67,8 @@ class EditTaskPermissionTests(TestCase):
         )
         self.member = User.objects.create_user(username="member_edit", password="Pass123!")
         self.outsider = User.objects.create_user(username="outsider_edit", password="Pass123!")
+        from accounts.models import AccountSecurity
+        AccountSecurity.objects.filter(user__in=[self.admin, self.member, self.outsider]).update(must_change_password=False)
 
         self.sprint = Sprint.objects.create(name="Edit Sprint", status="active")
         self.sprint.team_members.add(self.member)
@@ -118,6 +120,8 @@ class DeleteTaskPermissionTests(TestCase):
             username="admin_del", password="Pass123!", is_staff=True, is_superuser=True
         )
         self.member = User.objects.create_user(username="member_del", password="Pass123!")
+        from accounts.models import AccountSecurity
+        AccountSecurity.objects.filter(user__in=[self.admin, self.member]).update(must_change_password=False)
 
         self.sprint = Sprint.objects.create(name="Del Sprint", status="active")
         self.sprint.team_members.add(self.member)
@@ -151,7 +155,9 @@ class DeleteTaskPermissionTests(TestCase):
 
     def test_backlog_task_can_be_deleted_by_any_user(self):
         """Any logged-in user can delete a task sitting in the Product Backlog."""
+        from accounts.models import AccountSecurity
         outsider = User.objects.create_user(username="outsider_del2", password="Pass123!")
+        AccountSecurity.objects.filter(user=outsider).update(must_change_password=False)
         self.client.force_login(outsider)
         response = self.client.post(reverse("backlog:delete_task", args=[self.backlog_task.pk]))
         self.assertEqual(response.status_code, 302)
@@ -194,6 +200,8 @@ class TaskDetailPermissionContextTests(TestCase):
         )
         self.member = User.objects.create_user(username="member_ctx", password="Pass123!")
         self.outsider = User.objects.create_user(username="outsider_ctx", password="Pass123!")
+        from accounts.models import AccountSecurity
+        AccountSecurity.objects.filter(user__in=[self.admin, self.member, self.outsider]).update(must_change_password=False)
 
         self.sprint = Sprint.objects.create(name="Context Sprint", status="active")
         self.sprint.team_members.add(self.member)
@@ -246,6 +254,8 @@ class SprintTaskStatusPermissionTests(TestCase):
     def setUp(self):
         self.member = User.objects.create_user(username="member_sts", password="Pass123!")
         self.outsider = User.objects.create_user(username="outsider_sts", password="Pass123!")
+        from accounts.models import AccountSecurity
+        AccountSecurity.objects.filter(user__in=[self.member, self.outsider]).update(must_change_password=False)
 
         self.sprint = Sprint.objects.create(name="Status Sprint", status="active")
         self.sprint.team_members.add(self.member)
