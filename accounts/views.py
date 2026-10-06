@@ -134,3 +134,22 @@ def register_account_ui(request):
         form = AdminRegisterAccountForm()
 
     return render(request, "accounts/register_account.html", {"form": form})
+
+
+@login_required
+def team_member_summary_ui(request):
+    """
+    US-25: View team member time summary.
+    Frontend currently uses dummy data until backend integration.
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to view team member summaries.",
+        )
+        return redirect("backlog:product_backlog")
+
+    return render(
+        request,
+        "accounts/team_member_summary.html",
+    )

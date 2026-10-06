@@ -34,4 +34,11 @@ urlpatterns = [
         views.register_account_ui,
         name="register_account",
     ),
+
+    # US-25
+    path(
+        "accounts/team-member-summary/",
+        views.team_member_summary_ui,
+        name="team_member_summary",
+    ),
 ]
