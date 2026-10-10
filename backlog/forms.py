@@ -1,7 +1,27 @@
+from datetime import date
+
 from django import forms
 from django.contrib.auth import get_user_model
 
 from .models import Sprint, Task
+
+
+class TeamMemberTimeSummaryForm(forms.Form):
+    """US-25: Validate the selected member and inclusive calendar date range."""
+
+    member_id = forms.IntegerField(min_value=1)
+    start_date = forms.DateField(input_formats=["%Y-%m-%d"])
+    end_date = forms.DateField(input_formats=["%Y-%m-%d"])
+
+    def clean(self):
+        cleaned = super().clean()
+        start, end = cleaned.get("start_date"), cleaned.get("end_date")
+        if start and end and end < start:
+            self.add_error("end_date", "End date must be on or after start date.")
+        # The summary needs a midnight boundary immediately after the final date.
+        if end == date.max:
+            self.add_error("end_date", "Choose an end date before 9999-12-31.")
+        return cleaned
 
 
 class SprintCreateForm(forms.ModelForm):

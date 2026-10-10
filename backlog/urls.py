@@ -1,7 +1,6 @@
 from django.urls import path
 
-from . import sprint_views
-from . import views
+from . import sprint_views, time_summary_views, views
 
 
 app_name = "backlog"
@@ -49,4 +48,16 @@ urlpatterns = [
     path("tasks/<int:task_id>/recover/", views.recover_task, name="recover_task"),
     path("deleted-sprints/", views.deleted_sprints, name="deleted_sprints"),
     path("sprints/<int:sprint_id>/recover/", views.recover_sprint, name="recover_sprint"),
+
+    # US-25: Administrator member selection and daily time summary data.
+    path(
+        "time-summary/members/",
+        time_summary_views.team_member_time_summary_members,
+        name="team_member_time_summary_members",
+    ),
+    path(
+        "time-summary/",
+        time_summary_views.team_member_time_summary,
+        name="team_member_time_summary",
+    ),
 ]
