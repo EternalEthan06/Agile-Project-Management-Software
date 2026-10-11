@@ -47,15 +47,6 @@
             <!-- Navigation actions -->
             <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
                 {% if user.is_authenticated %}
-                {% if not request.password_change_required %}
-                {% if user.is_staff or user.is_superuser %}
-                <a class="btn btn-sm btn-dark shadow-sm d-flex align-items-center gap-1 fw-semibold px-3" href="{% url 'accounts:admin_dashboard' %}">
-                    <i class="bi bi-speedometer2 text-warning"></i> Admin Dashboard
-                </a>
-                {% endif %}
-                <a class="btn btn-sm btn-outline-primary" href="{% url 'backlog:sprint_board' %}">Sprint Board</a>
-                <a class="btn btn-sm btn-outline-secondary" href="{% url 'backlog:product_backlog' %}">Backlogs</a>
-                {% endif %}
                 <div class="dropdown">
                     <button class="btn btn-primary rounded-circle shadow-sm p-0 d-flex align-items-center justify-content-center fw-bold text-white border-0" 
                             type="button" id="profileDropdown" data-bs-toggle="dropdown" aria-expanded="false" 
