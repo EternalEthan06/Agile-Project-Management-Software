@@ -127,7 +127,7 @@ def product_backlog(request, sprint_id=None):
             or request.user.pk in {sprint.product_owner_id, sprint.scrum_master_id}
             or any(member.pk == request.user.pk for member in sprint.team_members.all())
         )
-        sprint.can_drop = sprint.can_edit and sprint.status == 'active'
+        sprint.can_drop = sprint.can_edit and sprint.status not in ['stopped', 'cancelled', 'completed']
         sprint.can_drag = sprint.can_edit and sprint.status != 'completed'
 
     context = {
@@ -922,8 +922,8 @@ def delete_sprint(request, sprint_id):
         messages.error(request, "Sprint was not found.")
         return redirect("backlog:product_backlog")
 
-    if sprint.status not in ["stopped", "not_started"]:
-        messages.error(request, "Only stopped or not-started sprints can be deleted.")
+    if sprint.status not in ["stopped", "cancelled", "not_started"]:
+        messages.error(request, "Only cancelled or not-started sprints can be deleted.")
         return redirect("backlog:product_backlog")
 
     if request.method == "POST":

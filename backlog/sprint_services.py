@@ -70,11 +70,12 @@ def move_task(*, task_id, sprint_id, changed_by, assignee_action=None):
             ) from error
 
     if target_sprint is not None:
-        if target_sprint.status != 'active':
+        if target_sprint.status in ['stopped', 'cancelled', 'completed']:
+            status_display = 'cancelled' if target_sprint.status in ['stopped', 'cancelled'] else 'completed'
             raise ValidationError(
                 {
                     'sprint_id': (
-                        'Tasks can only be moved into an active Sprint.'
+                        f'Tasks cannot be moved into a {status_display} Sprint.'
                     )
                 }
             )
@@ -341,13 +342,17 @@ def change_sprint_status(*, sprint_id, status):
             }
         )
 
-    if sprint.status == status:
+    if status == 'cancelled':
+        status = 'stopped'
+
+    current_status = 'stopped' if sprint.status == 'cancelled' else sprint.status
+    if current_status == status:
         return sprint, False
 
-    if status == 'stopped' and sprint.status != 'active':
+    if status == 'stopped' and current_status != 'active':
         raise ValidationError(
             {
-                'status': 'Only active sprints can be stopped.'
+                'status': 'Only active sprints can be cancelled.'
             }
         )
 

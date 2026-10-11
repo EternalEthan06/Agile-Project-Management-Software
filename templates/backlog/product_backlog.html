@@ -117,6 +117,11 @@
                 <div class="col-lg-6 ps-0 pe-lg-3 mb-4 d-flex flex-column h-100 dropzone" data-can-drop="true" id="product-backlog-dropzone">
                     <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-shrink-0">
                         <h2 class="sidebar-title mb-0">Product Backlog</h2>
+                        {% if not selected_sprint %}
+                            {% if user.is_staff or user.is_superuser %}
+                            <a href="{% url 'backlog:deleted_tasks' %}" class="text-decoration-underline fw-bold fs-6" style="color: #4b3f72 !important;">Deleted Tasks</a>
+                            {% endif %}
+                        {% endif %}
                     </div>
 
                     <div class="flex-grow-1 overflow-y-auto pe-2 pb-5" style="scrollbar-width: thin;">
@@ -212,6 +217,13 @@
                         </div>
                     </div>
 
+                    {% if not selected_sprint %}
+                    <div class="mt-4 pt-2">
+                        <a class="btn btn-create-task shadow-sm w-100 text-center" href="{% url 'backlog:create_task' %}">
+                            Create new task
+                        </a>
+                    </div>
+                    {% endif %}
                     </div> <!-- End of scrollable area -->
                 </div>
 
@@ -221,6 +233,11 @@
                 <div class="col-lg-6 ps-lg-3 pe-0 mb-4 d-flex flex-column h-100">
                     <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-shrink-0">
                         <h2 class="sidebar-title mb-0">Sprint Backlog</h2>
+                        {% if not selected_sprint %}
+                            {% if user.is_staff or user.is_superuser %}
+                            <a href="{% url 'backlog:deleted_sprints' %}" class="text-decoration-underline fw-bold fs-6" style="color: #4b3f72 !important;">Deleted Sprints</a>
+                            {% endif %}
+                        {% endif %}
                     </div>
                     
                     <div class="flex-grow-1 overflow-y-auto pe-2 pb-5" style="scrollbar-width: thin;">
@@ -238,6 +255,35 @@
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="text-muted fs-8 fw-medium me-1">{{ sprint.filtered_tasks|length }} tasks</span>
                                     <span class="badge {{ sprint.status_badge_class }} py-1 px-2 fs-8 rounded-pill">{{ sprint.get_status_display }}</span>
+                                    {% if not selected_sprint %}
+                                    <div class="dropdown ms-2">
+                                        <button class="btn btn-light btn-sm rounded-circle shadow-sm border d-flex align-items-center justify-content-center" style="width: 30px; height: 30px; padding: 0;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Sprint Options">
+                                            <i class="bi bi-three-dots-vertical text-dark"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm fs-7">
+                                            {% if user.is_staff or user.is_superuser %}
+                                                <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
+                                                <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Sprint Board</a></li>
+                                                {% if sprint.status == 'stopped' or sprint.status == 'cancelled' or sprint.status == 'not_started' %}
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li><a class="dropdown-item py-2 text-danger" href="{% url 'backlog:delete_sprint' sprint.id %}"><i class="bi bi-trash3 me-2 text-danger"></i>Delete Sprint</a></li>
+                                                {% endif %}
+                                            {% else %}
+                                                <li>
+                                                    <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#scrumMasterModal{{ sprint.id }}">
+                                                        <i class="bi bi-person-badge me-2 text-muted"></i>Select Scrum Master
+                                                    </button>
+                                                </li>
+                                                <li>
+                                                    <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#productOwnerModal{{ sprint.id }}">
+                                                        <i class="bi bi-person-check me-2 text-muted"></i>Select Product Owner
+                                                    </button>
+                                                </li>
+                                                <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Sprint Board</a></li>
+                                            {% endif %}
+                                        </ul>
+                                    </div>
+                                    {% endif %}
                                 </div>
                             </div>
                             
@@ -368,6 +414,16 @@
                         </div>
                     {% endif %}
 
+                    {% if not selected_sprint %}
+                        {% if user.is_staff or user.is_superuser %}
+                        <div class="mt-4 pt-2">
+                            <a href="{% url 'backlog:create_sprint' %}" class="btn btn-create-task shadow-sm w-100 text-center">
+                                Create new sprint
+                            </a>
+                        </div>
+                        {% endif %}
+                    {% endif %}
+
                     </div> <!-- End of scrollable area -->
                 </div>
             </div>
@@ -415,6 +471,67 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 
+
+{% if not selected_sprint %}
+<!-- Modals outside layout constraints -->
+{% for sprint in sprints %}
+    <!-- Scrum Master Modal -->
+    <div class="modal fade" id="scrumMasterModal{{ sprint.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fs-6 fw-bold">Select Scrum Master</h5>
+                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form action="{% url 'backlog:assign_sprint_role' sprint.id 'scrum_master' %}" method="POST">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <select name="user_id" class="form-select shadow-none">
+                                <option value="" disabled selected>Choose a team member...</option>
+                                {% for member in sprint.team_members.all %}
+                                    {% if not member.is_superuser and member != sprint.product_owner %}
+                                        <option value="{{ member.id }}" {% if sprint.scrum_master == member %}selected{% endif %}>{{ member.get_full_name|default:member.username }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 shadow-sm">Confirm</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Owner Modal -->
+    <div class="modal fade" id="productOwnerModal{{ sprint.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fs-6 fw-bold">Select Product Owner</h5>
+                    <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form action="{% url 'backlog:assign_sprint_role' sprint.id 'product_owner' %}" method="POST">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <select name="user_id" class="form-select shadow-none">
+                                <option value="" disabled selected>Choose a team member...</option>
+                                {% for member in sprint.team_members.all %}
+                                    {% if not member.is_superuser and member != sprint.scrum_master %}
+                                        <option value="{{ member.id }}" {% if sprint.product_owner == member %}selected{% endif %}>{{ member.get_full_name|default:member.username }}</option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 shadow-sm">Confirm</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endfor %}
+{% endif %}
 
 <!-- Assignee Sprint Membership Decision Modal -->
 <div class="modal fade" id="assigneeDecisionModal" tabindex="-1" aria-labelledby="assigneeDecisionModalLabel" aria-hidden="true">

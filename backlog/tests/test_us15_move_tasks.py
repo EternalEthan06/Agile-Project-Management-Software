@@ -24,6 +24,8 @@ class US15MoveTasksTestCase(TestCase):
             first_name="Sprint",
             last_name="Developer",
         )
+        from accounts.models import AccountSecurity
+        AccountSecurity.objects.filter(user=self.user).update(must_change_password=False)
         self.client.force_login(self.user)
 
         self.active_sprint = Sprint.objects.create(
@@ -95,11 +97,24 @@ class US15MoveTasksTestCase(TestCase):
         self.assertIn(self.active_sprint.name, history_entry.description)
         self.assertIn("Product Backlog", history_entry.description)
 
-    def test_reject_move_into_planning_sprint(self):
-        """AC 3: Reject moving tasks into a non-active sprint (planning)."""
+    def test_allow_move_into_planning_sprint(self):
+        """Moving tasks into a non-active sprint (planning/not_started) is allowed except cancelled or completed."""
         response = self.client.post(
             reverse("backlog:move_task", args=[self.backlog_task.pk]),
             {"sprint_id": self.planning_sprint.pk},
+        )
+        self.assertEqual(response.status_code, 200)
+
+        self.backlog_task.refresh_from_db()
+        self.assertEqual(self.backlog_task.sprint, self.planning_sprint)
+
+    def test_reject_move_into_cancelled_sprint(self):
+        """Reject moving tasks into a cancelled sprint."""
+        cancelled_sprint = Sprint.objects.create(name="Cancelled Sprint", status="stopped")
+        cancelled_sprint.team_members.add(self.user)
+        response = self.client.post(
+            reverse("backlog:move_task", args=[self.backlog_task.pk]),
+            {"sprint_id": cancelled_sprint.pk},
         )
         self.assertEqual(response.status_code, 409)
 

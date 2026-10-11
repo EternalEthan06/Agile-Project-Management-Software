@@ -23,7 +23,7 @@
                     {% if user.is_staff or user.is_superuser %}
                         <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
                         <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Sprint Board</a></li>
-                        {% if sprint.status == 'stopped' or sprint.status == 'not_started' %}
+                        {% if sprint.status == 'stopped' or sprint.status == 'cancelled' or sprint.status == 'not_started' %}
                         <li><hr class="dropdown-divider"></li>
                         <li><a class="dropdown-item py-2 text-danger" href="{% url 'backlog:delete_sprint' sprint.id %}"><i class="bi bi-trash3 me-2 text-danger"></i>Delete Sprint</a></li>
                         {% endif %}

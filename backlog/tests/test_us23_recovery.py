@@ -48,29 +48,37 @@ class US23RecoveryTests(TestCase):
             200,
         )
 
-        self.assertNotContains(
+        self.assertContains(
             response,
             reverse(
                 "backlog:deleted_tasks"
             ),
         )
 
-        self.assertNotContains(
+        self.assertContains(
             response,
             reverse(
                 "backlog:deleted_sprints"
             ),
         )
 
-        self.assertNotContains(
+        self.assertContains(
             response,
             "Deleted Tasks",
         )
 
-        self.assertNotContains(
+        self.assertContains(
             response,
             "Deleted Sprints",
         )
+
+        # But in sprint backlog management view, they should be removed
+        sprint_response = self.client.get(
+            reverse("backlog:sprint_backlog", args=[self.active_sprint.id])
+        )
+        self.assertEqual(sprint_response.status_code, 200)
+        self.assertNotContains(sprint_response, "Deleted Tasks")
+        self.assertNotContains(sprint_response, "Deleted Sprints")
 
     def test_deleted_tasks_page_shows_required_table_information(self):
         response = self.client.get(

@@ -143,8 +143,10 @@ class ProductBacklogTests(TestCase):
         self.assertNotEqual(sprint_index, -1)
         self.assertLess(prod_index, sprint_index, "Product Backlog column should come before Sprint Backlog column")
 
-    def test_product_backlog_does_not_contain_three_dots_or_create_actions(self):
-        url = reverse("backlog:product_backlog")
+    def test_sprint_backlog_management_removes_three_dots_and_create_actions(self):
+        """In the sprint backlog management view (selected sprint), 3 dots and create/deleted actions are removed."""
+        self.sprint2.team_members.add(self.user)
+        url = reverse("backlog:sprint_backlog", args=[self.sprint2.id])
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
@@ -152,8 +154,22 @@ class ProductBacklogTests(TestCase):
         self.assertNotContains(response, "bi-three-dots-vertical")
         self.assertNotContains(response, "Create new task")
         self.assertNotContains(response, "Create new sprint")
+        self.assertNotContains(response, "Deleted Tasks")
+        self.assertNotContains(response, "Deleted Sprints")
 
-    def test_admin_does_not_see_deleted_links_or_create_buttons(self):
+    def test_general_backlog_has_create_task_and_three_dots(self):
+        """On general product backlog (/backlog/), users see Create new task and sprint 3 dots."""
+        self.sprint2.team_members.add(self.user)
+        url = reverse("backlog:product_backlog")
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Create new task")
+        self.assertContains(response, "Sprint Options")
+        self.assertContains(response, "bi-three-dots-vertical")
+
+    def test_admin_sees_deleted_links_and_create_sprint_on_general_backlog(self):
+        """On general product backlog (/backlog/), admin sees Deleted Tasks, Deleted Sprints, and Create new sprint."""
         admin_user = User.objects.create_user(
             username="backlog_admin",
             is_staff=True,
@@ -166,10 +182,74 @@ class ProductBacklogTests(TestCase):
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, "Deleted Tasks")
-        self.assertNotContains(response, "Deleted Sprints")
-        self.assertNotContains(response, reverse("backlog:deleted_tasks"))
-        self.assertNotContains(response, reverse("backlog:deleted_sprints"))
-        self.assertNotContains(response, "Create new task")
-        self.assertNotContains(response, "Create new sprint")
+        self.assertContains(response, "Deleted Tasks")
+        self.assertContains(response, "Deleted Sprints")
+        self.assertContains(response, reverse("backlog:deleted_tasks"))
+        self.assertContains(response, reverse("backlog:deleted_sprints"))
+        self.assertContains(response, "Create new task")
+        self.assertContains(response, "Create new sprint")
+
+    def test_sprint_stopped_status_displays_as_cancelled(self):
+        stopped_sprint = Sprint.objects.create(
+            name="Alpha Sprint",
+            status="stopped",
+        )
+        stopped_sprint.team_members.add(self.user)
+        self.assertEqual(stopped_sprint.get_status_display(), "Cancelled")
+
+        url = reverse("backlog:product_backlog")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Cancelled")
+        self.assertNotContains(response, ">Stopped<")
+
+    def test_drag_drop_eligibility_by_sprint_status(self):
+        not_started_sprint = Sprint.objects.create(name="Not Started Sprint", status="not_started")
+        not_started_sprint.team_members.add(self.user)
+
+        planning_sprint = Sprint.objects.create(name="Planning Sprint", status="planning")
+        planning_sprint.team_members.add(self.user)
+
+        stopped_sprint = Sprint.objects.create(name="Cancelled Sprint", status="stopped")
+        stopped_sprint.team_members.add(self.user)
+
+        completed_sprint = self.sprint1
+        completed_sprint.team_members.add(self.user)
+
+        active_sprint = self.sprint2
+        active_sprint.team_members.add(self.user)
+
+        url = reverse("backlog:product_backlog")
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+
+        sprints_dict = {s.id: s for s in response.context["sprints"]}
+        self.assertTrue(sprints_dict[not_started_sprint.id].can_drop)
+        self.assertTrue(sprints_dict[planning_sprint.id].can_drop)
+        self.assertTrue(sprints_dict[active_sprint.id].can_drop)
+        self.assertFalse(sprints_dict[stopped_sprint.id].can_drop)
+        self.assertFalse(sprints_dict[completed_sprint.id].can_drop)
+
+    def test_move_task_into_not_started_sprint_allowed(self):
+        not_started_sprint = Sprint.objects.create(name="Not Started Target", status="not_started")
+        not_started_sprint.team_members.add(self.user)
+
+        url = reverse("backlog:move_task", args=[self.task1.id])
+        response = self.client.post(url, {"sprint_id": not_started_sprint.id})
+        self.assertEqual(response.status_code, 200)
+
+        self.task1.refresh_from_db()
+        self.assertEqual(self.task1.sprint, not_started_sprint)
+
+    def test_move_task_into_cancelled_sprint_rejected(self):
+        cancelled_sprint = Sprint.objects.create(name="Cancelled Target", status="stopped")
+        cancelled_sprint.team_members.add(self.user)
+
+        url = reverse("backlog:move_task", args=[self.task1.id])
+        response = self.client.post(url, {"sprint_id": cancelled_sprint.id})
+        self.assertEqual(response.status_code, 409)
+
+        self.task1.refresh_from_db()
+        self.assertIsNone(self.task1.sprint)
+
 

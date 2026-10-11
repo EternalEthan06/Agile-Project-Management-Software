@@ -19,7 +19,8 @@ class Sprint(models.Model):
     STATUS_CHOICES = [
         ('not_started', 'Not Started'),
         ('active', 'Active'),
-        ('stopped', 'Stopped'),
+        ('stopped', 'Cancelled'),
+        ('cancelled', 'Cancelled'),
         ('completed', 'Completed'),
         ('planning', 'Planning'),
     ]
@@ -69,7 +70,7 @@ class Sprint(models.Model):
     def status_badge_class(self):
         if self.status == 'completed':
             return 'badge-sprint-completed'
-        elif self.status == 'stopped':
+        elif self.status in ['stopped', 'cancelled']:
             return 'badge-sprint-stopped'
         elif self.status in ['active', 'in_progress']:
             return 'badge-sprint-active'

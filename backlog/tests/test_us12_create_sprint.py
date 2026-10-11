@@ -157,15 +157,21 @@ class CreateSprintTests(TestCase):
         self.assertIn("Not Started", history.description)
         self.assertIsNotNone(history.timestamp)
 
-    # UI: Neither regular user nor admin sees 'Create new sprint' on backlog view (drag-only view)
+    # UI: Admin sees 'Create new sprint' button on backlog page, regular user does not, and neither sees it on sprint backlog management
     def test_create_sprint_button_visibility(self):
         # Regular user should not see 'Create new sprint'
         self.client.force_login(self.regular_user)
         response = self.client.get(reverse("backlog:product_backlog"))
         self.assertNotContains(response, "Create new sprint")
 
-        # Admin user should also not see 'Create new sprint' on this view
+        # Admin user should see 'Create new sprint' on general backlog
         self.client.force_login(self.admin)
         response = self.client.get(reverse("backlog:product_backlog"))
-        self.assertNotContains(response, "Create new sprint")
-        self.assertNotContains(response, reverse("backlog:create_sprint"))
+        self.assertContains(response, "Create new sprint")
+        self.assertContains(response, reverse("backlog:create_sprint"))
+
+        # But on sprint backlog management view, it should not be shown
+        sprint = Sprint.objects.create(name="Existing Sprint", status="active")
+        sprint_response = self.client.get(reverse("backlog:sprint_backlog", args=[sprint.id]))
+        self.assertEqual(sprint_response.status_code, 200)
+        self.assertNotContains(sprint_response, "Create new sprint")

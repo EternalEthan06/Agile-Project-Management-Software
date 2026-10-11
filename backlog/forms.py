@@ -160,9 +160,30 @@ class SprintEditForm(forms.ModelForm):
             lambda obj: obj.get_full_name() or obj.username
         )
 
-        if self.instance and self.instance.status not in ['active', 'stopped']:
-            choices = [c for c in Sprint.STATUS_CHOICES if c[0] != 'stopped']
-            self.fields["status"].choices = choices
+        is_active_or_cancelled = bool(
+            self.instance
+            and getattr(self.instance, "pk", None)
+            and self.instance.status in ["active", "stopped", "cancelled"]
+        )
+
+        clean_choices = []
+        seen_labels = set()
+        for code, label in Sprint.STATUS_CHOICES:
+            if code in ["stopped", "cancelled"]:
+                if not is_active_or_cancelled and not self.is_bound:
+                    continue
+                if "Cancelled" not in seen_labels:
+                    seen_labels.add("Cancelled")
+                    clean_choices.append(("stopped", "Cancelled"))
+            else:
+                if label not in seen_labels:
+                    seen_labels.add(label)
+                    clean_choices.append((code, label))
+
+        if self.is_bound:
+            clean_choices.append(("cancelled", "Cancelled"))
+
+        self.fields["status"].choices = clean_choices
 
     def clean_name(self):
         name = self.cleaned_data.get("name", "").strip()
@@ -170,10 +191,23 @@ class SprintEditForm(forms.ModelForm):
             raise forms.ValidationError("Sprint name is required.")
         return name
 
+    def clean_status(self):
+        status = self.cleaned_data.get("status")
+        if status == "cancelled":
+            status = "stopped"
+
+        if status == "stopped":
+            current_status = getattr(self.instance, "status", None) if self.instance and self.instance.pk else None
+            if current_status not in ["active", "stopped", "cancelled"]:
+                raise forms.ValidationError("Only active sprints can be cancelled.")
+
+        return status
+
     def clean(self):
         cleaned_data = super().clean()
         start_date = cleaned_data.get("start_date")
         end_date = cleaned_data.get("end_date")
+        status = cleaned_data.get("status")
 
         # Validate start date and end date
         if start_date and end_date:
@@ -181,6 +215,19 @@ class SprintEditForm(forms.ModelForm):
                 self.add_error(
                     "end_date",
                     "End date cannot be earlier than start date."
+                )
+
+        # Enforce single active sprint rule
+        if status == "active":
+            another_active = (
+                Sprint.objects.exclude(pk=self.instance.pk if self.instance else None)
+                .filter(status="active")
+                .exists()
+            )
+            if another_active:
+                self.add_error(
+                    "status",
+                    "Another Sprint is already active. Complete it first."
                 )
 
         return cleaned_data
