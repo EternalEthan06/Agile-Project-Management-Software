@@ -288,12 +288,13 @@ def admin_dashboard_ui(request):
             d["heightPct"] = min(100, max(18, int((d["hours"] / max_h) * 100)))
 
         chart_data_map[display_name] = sorted_daily
+        chart_data_map[u.username] = sorted_daily
+        if u.first_name:
+            chart_data_map[f"{u.first_name} {u.last_name}".strip()] = sorted_daily
 
     sort_order = request.GET.get("sort", "desc").strip().lower()
     if sort_order == "asc":
         members_data.sort(key=lambda x: x["avg_seconds"])
-    elif sort_order == "name":
-        members_data.sort(key=lambda x: x["display_name"].lower())
     else:
         members_data.sort(key=lambda x: x["avg_seconds"], reverse=True)
         sort_order = "desc"

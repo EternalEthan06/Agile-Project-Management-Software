@@ -851,7 +851,6 @@
                     <select class="form-select form-select-sm dash-sort-select" id="memberSortBy" aria-label="Sort team members by average time">
                         <option value="desc" {% if current_sort == 'desc' or not current_sort %}selected{% endif %}>Highest → Lowest</option>
                         <option value="asc" {% if current_sort == 'asc' %}selected{% endif %}>Lowest → Highest</option>
-                        <option value="name" {% if current_sort == 'name' %}selected{% endif %}>Name (A-Z)</option>
                     </select>
                 </div>
             </div>
@@ -1297,7 +1296,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             tr.innerHTML = `
                 <td>
-                    <div class="team-member-click d-flex align-items-center gap-2" data-member="${m.name}" title="Click to view work hours bar chart for ${m.name}">
+                    <div class="team-member-click d-flex align-items-center gap-2" data-member="${m.name}" data-username="${m.username || ''}" title="Click to view work hours bar chart for ${m.name}">
                         <span class="dash-member-avatar" style="width: 36px; height: 36px; font-size: 0.82rem;">${m.initials}</span>
                         <div>
                             <div class="fw-bold member-name-text" style="color: var(--ink);">${m.name}</div>
@@ -1329,8 +1328,9 @@ document.addEventListener("DOMContentLoaded", function () {
         document.querySelectorAll(".team-member-click").forEach(el => {
             el.addEventListener("click", function () {
                 const member = this.getAttribute("data-member");
+                const username = this.getAttribute("data-username") || "";
                 previousModeBeforeSummary = "members";
-                showUserSummaryView(member);
+                showUserSummaryView(member, username);
             });
         });
 
@@ -1469,7 +1469,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             card.addEventListener("click", function () {
                 previousModeBeforeSummary = "analytics";
-                showUserSummaryView(m.name);
+                showUserSummaryView(m.name, m.username);
             });
 
             memberCapsuleList.appendChild(card);
@@ -1486,13 +1486,8 @@ document.addEventListener("DOMContentLoaded", function () {
         items.sort((a, b) => {
             const secA = parseInt(a.getAttribute("data-seconds"), 10) || 0;
             const secB = parseInt(b.getAttribute("data-seconds"), 10) || 0;
-            const nameA = a.getAttribute("data-member") || "";
-            const nameB = b.getAttribute("data-member") || "";
-
-            if (mode === "desc") return secB - secA;
             if (mode === "asc") return secA - secB;
-            if (mode === "name") return nameA.localeCompare(nameB);
-            return 0;
+            return secB - secA; // default Highest to Lowest
         });
 
         items.forEach(el => memberCapsuleList.appendChild(el));
@@ -1520,12 +1515,12 @@ document.addEventListener("DOMContentLoaded", function () {
         sidebarActionIcon.className = "bi bi-plus-circle";
     }
 
-    function showUserSummaryView(memberName) {
+    function showUserSummaryView(memberName, username = "") {
         activeMode = "summary";
         summaryMemberHeadingText.textContent = memberName;
         summaryTimelineStart.value = dashTimelineStart.value;
         summaryTimelineEnd.value = dashTimelineEnd.value;
-        renderMemberBarChart(memberName);
+        renderMemberBarChart(memberName, username);
 
         backToTargetLabel.textContent = previousModeBeforeSummary === "members" ? `${selectedTeam} Roster` : "Analytics";
 
@@ -1538,8 +1533,39 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Render bar chart
-    function renderMemberBarChart(memberName) {
-        const logs = memberWorkLogs[memberName] || Object.values(memberWorkLogs)[0] || fallbackWorkLogs["Chloe Lai"];
+    function renderMemberBarChart(memberName, username = "") {
+        const nameKey = (memberName || "").toLowerCase().trim();
+        const userKey = (username || "").toLowerCase().trim();
+
+        // 1. Try exact matches from dbWorkLogs
+        let logs = dbWorkLogs[memberName] || 
+                   (username && dbWorkLogs[username]) ||
+                   dbWorkLogs[nameKey] ||
+                   (userKey && dbWorkLogs[userKey]);
+
+        // 2. Try partial/fuzzy match against dbWorkLogs keys
+        if (!logs || logs.length === 0) {
+            const allKeys = Object.keys(dbWorkLogs);
+            const foundKey = allKeys.find(k => {
+                const kLower = k.toLowerCase();
+                return (userKey && kLower === userKey) ||
+                       (nameKey && (kLower.includes(nameKey) || nameKey.includes(kLower)));
+            });
+            if (foundKey && dbWorkLogs[foundKey] && dbWorkLogs[foundKey].length > 0) {
+                logs = dbWorkLogs[foundKey];
+            }
+        }
+
+        // 3. Fallback to fallbackWorkLogs if still empty
+        if (!logs || logs.length === 0) {
+            const fallbackKey = Object.keys(fallbackWorkLogs).find(k => {
+                const kLower = k.toLowerCase();
+                return (userKey && kLower === userKey) ||
+                       (nameKey && (kLower.includes(nameKey) || nameKey.includes(kLower)));
+            });
+            logs = fallbackKey ? fallbackWorkLogs[fallbackKey] : (fallbackWorkLogs[memberName] || fallbackWorkLogs["Chloe Lai"] || []);
+        }
+
         summaryBarChartVisual.innerHTML = "";
 
         if (!logs || logs.length === 0) {
@@ -1577,22 +1603,16 @@ document.addEventListener("DOMContentLoaded", function () {
             this.classList.add("active");
             const team = this.getAttribute("data-team");
             renderTeamRoster(team);
+            renderTeamAnalytics(team);
             showTeamMembersView();
         });
     });
 
     // Tab buttons for switching between Members and Analytics
-    document.getElementById("tabShowAnalytics").addEventListener("click", showAnalyticsView);
-    document.getElementById("tabShowMembersFromAnalytics").addEventListener("click", showTeamMembersView);
-
-    // Member pill click in Analytics -> User Summary
-    document.querySelectorAll(".dash-member-card").forEach(item => {
-        item.addEventListener("click", function () {
-            const member = this.getAttribute("data-member");
-            previousModeBeforeSummary = "analytics";
-            showUserSummaryView(member);
-        });
-    });
+    const tabAnalyticsBtn = document.getElementById("tabShowAnalytics");
+    if (tabAnalyticsBtn) tabAnalyticsBtn.addEventListener("click", showAnalyticsView);
+    const tabMembersBtn = document.getElementById("tabShowMembersFromAnalytics");
+    if (tabMembersBtn) tabMembersBtn.addEventListener("click", showTeamMembersView);
 
     // Back button in User Summary
     btnBackFromSummaryTop.addEventListener("click", function () {
