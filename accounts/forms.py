@@ -4,6 +4,9 @@ from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
+from .models import AccountSecurity
+
+
 
 class EmailLoginForm(forms.Form):
     email = forms.EmailField(
@@ -165,6 +168,7 @@ class AdminRegisterAccountForm(forms.Form):
             is_superuser=is_superuser,
             is_active=is_active,
         )
+        AccountSecurity.objects.update_or_create(user=user, defaults={"must_change_password": True})
 
         return user
 

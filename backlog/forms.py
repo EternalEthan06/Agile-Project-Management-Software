@@ -1,7 +1,9 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 from .models import Sprint, Task
+from .sprint_services import check_sprint_date_overlap
 
 
 class SprintCreateForm(forms.ModelForm):
@@ -83,6 +85,14 @@ class SprintCreateForm(forms.ModelForm):
                     "end_date",
                     "End date cannot be earlier than start date."
                 )
+            else:
+                # AC: Check for overlapping sprint date ranges
+                conflict = check_sprint_date_overlap(start_date, end_date)
+                if conflict:
+                    self.add_error(
+                        "start_date",
+                        f"Sprint dates cannot overlap with an existing sprint ({conflict.name}: {conflict.start_date} to {conflict.end_date})."
+                    )
 
         return cleaned_data
 
@@ -160,16 +170,29 @@ class SprintEditForm(forms.ModelForm):
             lambda obj: obj.get_full_name() or obj.username
         )
 
-        is_active_or_cancelled = bool(
+        is_started = bool(
             self.instance
             and getattr(self.instance, "pk", None)
-            and self.instance.status in ["active", "stopped", "cancelled"]
+            and self.instance.status in ["active", "stopped", "cancelled", "completed"]
         )
 
         clean_choices = []
         seen_labels = set()
         for code, label in Sprint.STATUS_CHOICES:
-            if code in ["stopped", "cancelled"]:
+            if code in ["not_started", "planning"]:
+                # AC: Once a sprint is started, it cannot be changed back to not started or planning
+                if is_started and not self.is_bound:
+                    continue
+                if label not in seen_labels:
+                    seen_labels.add(label)
+                    clean_choices.append((code, label))
+            elif code in ["stopped", "cancelled"]:
+                # Cancelled is only allowed if the sprint is currently active (or already cancelled)
+                is_active_or_cancelled = bool(
+                    self.instance
+                    and getattr(self.instance, "pk", None)
+                    and self.instance.status in ["active", "stopped", "cancelled"]
+                )
                 if not is_active_or_cancelled and not self.is_bound:
                     continue
                 if "Cancelled" not in seen_labels:
@@ -181,7 +204,10 @@ class SprintEditForm(forms.ModelForm):
                     clean_choices.append((code, label))
 
         if self.is_bound:
+            # Allow codes during POST so clean_status can validate and give precise error messages
             clean_choices.append(("cancelled", "Cancelled"))
+            clean_choices.append(("not_started", "Not Started"))
+            clean_choices.append(("planning", "Planning"))
 
         self.fields["status"].choices = clean_choices
 
@@ -196,8 +222,17 @@ class SprintEditForm(forms.ModelForm):
         if status == "cancelled":
             status = "stopped"
 
+        current_status = getattr(self.instance, "status", None) if self.instance and self.instance.pk else None
+
+        # AC: Once a sprint is started, it cannot be changed back to not started or planning
+        if current_status in ["active", "stopped", "cancelled", "completed"]:
+            if status in ["not_started", "planning"]:
+                raise forms.ValidationError(
+                    "A started sprint cannot be changed back to not started or planning."
+                )
+
+        # AC: Cancelled status is only allowed if the sprint is currently active
         if status == "stopped":
-            current_status = getattr(self.instance, "status", None) if self.instance and self.instance.pk else None
             if current_status not in ["active", "stopped", "cancelled"]:
                 raise forms.ValidationError("Only active sprints can be cancelled.")
 
@@ -216,6 +251,18 @@ class SprintEditForm(forms.ModelForm):
                     "end_date",
                     "End date cannot be earlier than start date."
                 )
+            else:
+                # AC: Check for overlapping sprint date ranges
+                conflict = check_sprint_date_overlap(
+                    start_date,
+                    end_date,
+                    exclude_sprint_id=self.instance.pk if self.instance else None
+                )
+                if conflict:
+                    self.add_error(
+                        "start_date",
+                        f"Sprint dates cannot overlap with an existing sprint ({conflict.name}: {conflict.start_date} to {conflict.end_date})."
+                    )
 
         # Enforce single active sprint rule
         if status == "active":
@@ -230,7 +277,29 @@ class SprintEditForm(forms.ModelForm):
                     "Another Sprint is already active. Complete it first."
                 )
 
+        # AC: If by manual the sprint is set to cancelled or completed, change end date to current date
+        if status in ["stopped", "completed"]:
+            current_status = getattr(self.instance, "status", None) if self.instance and self.instance.pk else None
+            if current_status != status:
+                today = timezone.localdate()
+                cleaned_data["end_date"] = today
+                if start_date and start_date > today:
+                    cleaned_data["start_date"] = today
+
         return cleaned_data
+
+    def save(self, commit=True):
+        sprint = super().save(commit=False)
+        status = self.cleaned_data.get("status")
+        if status in ["stopped", "completed"]:
+            if self.cleaned_data.get("end_date"):
+                sprint.end_date = self.cleaned_data.get("end_date")
+            if self.cleaned_data.get("start_date"):
+                sprint.start_date = self.cleaned_data.get("start_date")
+        if commit:
+            sprint.save()
+            self.save_m2m()
+        return sprint
 
 
 class TaskCreateForm(forms.ModelForm):

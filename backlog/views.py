@@ -19,7 +19,7 @@ from .models import (
     TaskWorkSession,
 )
 from .sprint_forms import WorkSessionForm
-from .sprint_services import work_time_unavailable_reason
+from .sprint_services import work_time_unavailable_reason, auto_update_sprint_statuses
 from .burndown import build_sprint_burndown
 
 

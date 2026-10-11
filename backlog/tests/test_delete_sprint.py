@@ -113,8 +113,11 @@ class DeleteSprintTests(TestCase):
         self.client.post(
             reverse("backlog:delete_sprint", args=[self.not_started_sprint.pk])
         )
+        # Flush the flash message
+        self.client.get(reverse("backlog:product_backlog"))
         response = self.client.get(reverse("backlog:product_backlog"))
         self.assertNotContains(response, self.not_started_sprint.name)
+        self.assertNotIn(self.not_started_sprint, response.context["sprints"])
 
     def test_delete_sprint_requires_login(self):
         """Unauthenticated users should be redirected to login."""
