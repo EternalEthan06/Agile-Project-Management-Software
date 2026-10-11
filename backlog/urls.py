@@ -47,4 +47,16 @@ urlpatterns = [
     path("tasks/<int:task_id>/recover/", views.recover_task, name="recover_task"),
     path("deleted-sprints/", views.deleted_sprints, name="deleted_sprints"),
     path("sprints/<int:sprint_id>/recover/", views.recover_sprint, name="recover_sprint"),
+
+        # US-24 / US-26
+    path(
+        "dashboard/",
+        views.admin_dashboard,
+        name="admin_dashboard",
+    ),
+    path(
+        "dashboard/member/<int:user_id>/",
+        views.dashboard_member_detail,
+        name="dashboard_member_detail",
+    ),
 ]
