@@ -1,13 +1,26 @@
+from datetime import datetime, time, timedelta
+
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required, user_passes_test
-from .forms import SprintCreateForm, SprintEditForm, TaskCreateForm, TaskEditForm
 from django.db.models import Sum, Q, Case, When, Value, IntegerField
-from .models import Task, Tag, Sprint, SprintHistory, TaskHistory, SprintBoardPreference
+from django.utils import timezone
+from django.urls import reverse
+
+from .forms import SprintCreateForm, SprintEditForm, TaskCreateForm, TaskEditForm
+from .models import (
+    Task,
+    Tag,
+    Sprint,
+    SprintHistory,
+    TaskHistory,
+    SprintBoardPreference,
+    TaskWorkSession,
+)
 from .sprint_forms import WorkSessionForm
 from .sprint_services import work_time_unavailable_reason
 from .burndown import build_sprint_burndown
-from django.utils import timezone
 
 
 @login_required
@@ -894,4 +907,246 @@ def delete_sprint(request, sprint_id):
         request,
         "backlog/delete_sprint.html",
         {"sprint": sprint},
+    )
+
+def _dashboard_date_range(request):
+    """
+    Parse the dashboard start and end dates.
+
+    If no dates are supplied, today's date is used.
+    If the start date is after the end date, the dates are swapped.
+    """
+    today = timezone.localdate()
+
+    start_date_text = request.GET.get("start_date", "").strip()
+    end_date_text = request.GET.get("end_date", "").strip()
+
+    try:
+        start_date = (
+            datetime.strptime(start_date_text, "%Y-%m-%d").date()
+            if start_date_text
+            else today
+        )
+    except ValueError:
+        start_date = today
+
+    try:
+        end_date = (
+            datetime.strptime(end_date_text, "%Y-%m-%d").date()
+            if end_date_text
+            else today
+        )
+    except ValueError:
+        end_date = today
+
+    if start_date > end_date:
+        start_date, end_date = end_date, start_date
+
+    current_timezone = timezone.get_current_timezone()
+
+    range_start = timezone.make_aware(
+        datetime.combine(start_date, time.min),
+        current_timezone,
+    )
+
+    range_end = timezone.make_aware(
+        datetime.combine(
+            end_date + timedelta(days=1),
+            time.min,
+        ),
+        current_timezone,
+    )
+
+    day_count = (end_date - start_date).days + 1
+
+    return start_date, end_date, range_start, range_end, day_count
+
+
+def _session_seconds_in_range(session, range_start, range_end):
+    """
+    Return only the portion of a work session that falls inside
+    the selected dashboard date range.
+    """
+    overlap_start = max(session.started_at, range_start)
+    overlap_end = min(session.ended_at, range_end)
+
+    if overlap_end <= overlap_start:
+        return 0
+
+    return (overlap_end - overlap_start).total_seconds()
+
+
+@login_required
+def admin_dashboard(request):
+    """
+    US-24: View Admin Dashboard.
+    US-26: Sort Dashboard Team Members.
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to view the admin dashboard.",
+        )
+        return redirect("backlog:product_backlog")
+
+    (
+        start_date,
+        end_date,
+        range_start,
+        range_end,
+        day_count,
+    ) = _dashboard_date_range(request)
+
+    User = get_user_model()
+
+    team_members = User.objects.filter(
+        is_active=True,
+        is_staff=False,
+        is_superuser=False,
+    ).order_by(
+        "first_name",
+        "last_name",
+        "username",
+    )
+
+    members = []
+
+    for member in team_members:
+        sessions = TaskWorkSession.objects.filter(
+            user=member,
+            started_at__lt=range_end,
+            ended_at__gt=range_start,
+        )
+
+        total_seconds = sum(
+            _session_seconds_in_range(
+                session,
+                range_start,
+                range_end,
+            )
+            for session in sessions
+        )
+
+        average_seconds = total_seconds / day_count
+
+        members.append(
+            {
+                "user": member,
+                "total_seconds": total_seconds,
+                "average_seconds": average_seconds,
+                "total_hours": round(total_seconds / 3600, 2),
+                "average_hours": round(average_seconds / 3600, 2),
+            }
+        )
+
+    sort_order = request.GET.get("sort", "").strip()
+
+    if sort_order == "low_to_high":
+        members.sort(
+            key=lambda member: member["average_seconds"]
+        )
+
+    elif sort_order == "high_to_low":
+        members.sort(
+            key=lambda member: member["average_seconds"],
+            reverse=True,
+        )
+
+    context = {
+        "members": members,
+        "start_date": start_date,
+        "end_date": end_date,
+        "day_count": day_count,
+        "sort_order": sort_order,
+    }
+
+    return render(
+        request,
+        "backlog/admin_dashboard.html",
+        context,
+    )
+
+
+@login_required
+def dashboard_member_detail(request, user_id):
+    """
+    US-24 AC8:
+    Allow the admin to view time information for one team member.
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to view dashboard details.",
+        )
+        return redirect("backlog:product_backlog")
+
+    (
+        start_date,
+        end_date,
+        range_start,
+        range_end,
+        day_count,
+    ) = _dashboard_date_range(request)
+
+    User = get_user_model()
+
+    member = get_object_or_404(
+        User,
+        pk=user_id,
+        is_active=True,
+        is_staff=False,
+        is_superuser=False,
+    )
+
+    sessions = (
+        TaskWorkSession.objects.filter(
+            user=member,
+            started_at__lt=range_end,
+            ended_at__gt=range_start,
+        )
+        .select_related(
+            "task",
+            "task__sprint",
+        )
+        .order_by("-started_at")
+    )
+
+    session_rows = []
+    total_seconds = 0
+
+    for session in sessions:
+        duration_seconds = _session_seconds_in_range(
+            session,
+            range_start,
+            range_end,
+        )
+
+        total_seconds += duration_seconds
+
+        session_rows.append(
+            {
+                "session": session,
+                "duration_seconds": duration_seconds,
+                "duration_hours": round(duration_seconds / 3600, 2),
+            }
+        )
+
+    average_seconds = total_seconds / day_count
+
+    context = {
+        "member": member,
+        "sessions": session_rows,
+        "start_date": start_date,
+        "end_date": end_date,
+        "day_count": day_count,
+        "total_seconds": total_seconds,
+        "average_seconds": average_seconds,
+        "total_hours": round(total_seconds / 3600, 2),
+        "average_hours": round(average_seconds / 3600, 2),
+    }
+
+    return render(
+        request,
+        "backlog/dashboard_member_detail.html",
+        context,
     )
