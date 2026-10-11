@@ -23,6 +23,13 @@ from .sprint_services import work_time_unavailable_reason
 from .burndown import build_sprint_burndown
 
 
+def available_sprints(user):
+    sprints = Sprint.objects.filter(is_deleted=False)
+    if user.is_staff or user.is_superuser:
+        return sprints
+    return sprints.filter(Q(product_owner=user) | Q(scrum_master=user) | Q(team_members=user)).distinct()
+
+
 @login_required
 def home(request):
     return redirect("backlog:sprint_board")
@@ -130,7 +137,7 @@ def product_backlog(request, sprint_id=None):
         'accessible_sprints': accessible_sprints,
         'selected_sprint': selected_sprint,
         'backlog_url': request.path,
-        'page_title': f'{selected_sprint.name} Backlog' if selected_sprint else 'Backlog Management',
+        'page_title': f'{selected_sprint.name} Backlog Management' if selected_sprint else 'Sprint Backlog Management',
         'all_tags': all_tags,
         'selected_tags': selected_tags,
         'selected_priority': selected_priority,

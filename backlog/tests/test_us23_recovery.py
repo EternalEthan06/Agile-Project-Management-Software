@@ -2,6 +2,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
+from accounts.models import AccountSecurity
 from backlog.models import Sprint, Task, TaskHistory
 
 
@@ -15,6 +16,7 @@ class US23RecoveryTests(TestCase):
             is_staff=True,
             is_superuser=True,
         )
+        AccountSecurity.objects.filter(user=self.user).update(must_change_password=False)
 
         self.client.force_login(
             self.user
