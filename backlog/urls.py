@@ -8,6 +8,7 @@ app_name = "backlog"
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("product-backlog/", views.product_backlog_only, name="product_backlog_only"),
     path("backlog/", views.product_backlog, name="product_backlog"),
     path("sprints/<int:sprint_id>/backlog/", views.product_backlog, name="sprint_backlog"),
     path("sprint-board/", views.sprint_board, name="sprint_board"),

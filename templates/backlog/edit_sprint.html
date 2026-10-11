@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="container create-task-page px-4">
-    <a href="javascript:void(0);" onclick="window.location.href = sessionStorage.getItem('edit_sprint_referer_{{ sprint.id }}') || '{% url 'backlog:sprint_detail' sprint.id %}';" class="back-link">
+    <a href="{% url 'backlog:sprint_detail' sprint.id %}" id="editSprintBackLink" class="back-link">
         ← Back
     </a>
 
@@ -56,8 +56,8 @@
         </section>
 
         <div class="form-actions">
-            <a class="btn btn-outline-secondary"
-               href="javascript:void(0);" onclick="window.location.href = sessionStorage.getItem('edit_sprint_referer_{{ sprint.id }}') || '{% url 'backlog:sprint_detail' sprint.id %}';">
+            <a class="btn btn-outline-secondary" id="editSprintCancelLink"
+               href="{% url 'backlog:sprint_detail' sprint.id %}">
                 Cancel
             </a>
             <button type="submit" class="btn btn-create-submit">
@@ -66,12 +66,24 @@
         </div>
     </form>
 </div>
+{% endblock %}
+
 {% block extra_js %}
 <script>
     var ref = document.referrer;
     if (ref && !ref.includes('/edit') && !ref.includes('/new') && !ref.includes('/time') && !ref.includes('/assign/')) {
         sessionStorage.setItem('edit_sprint_referer_{{ sprint.id }}', ref);
     }
+    var savedReferer = sessionStorage.getItem('edit_sprint_referer_{{ sprint.id }}');
+    if (savedReferer) {
+        var backLink = document.getElementById('editSprintBackLink');
+        var cancelLink = document.getElementById('editSprintCancelLink');
+        if (backLink) {
+            backLink.href = savedReferer;
+        }
+        if (cancelLink) {
+            cancelLink.href = savedReferer;
+        }
+    }
 </script>
-{% endblock %}
 {% endblock %}

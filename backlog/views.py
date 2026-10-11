@@ -156,6 +156,91 @@ def product_backlog(request, sprint_id=None):
 
 
 @login_required
+def product_backlog_only(request):
+    """
+    Standalone Product Backlog view.
+    Displays only product backlog tasks (tasks where sprint__isnull=True)
+    without any sprint backlog, sprint creation, or sprint recovery elements.
+    """
+    all_product_tasks = Task.objects.filter(is_deleted=False, sprint__isnull=True)
+    tasks = all_product_tasks.select_related('assignee').prefetch_related('tags')
+
+    search_query = request.GET.get('search', '').strip()
+    selected_tags = request.GET.getlist('tag')
+    selected_priority = request.GET.get('priority', '').strip()
+    selected_type = request.GET.get('type', '').strip()
+    selected_status = request.GET.get('status', '').strip()
+    sort_by = request.GET.get('sort', 'urgent_to_lowest').strip()
+
+    if search_query:
+        tasks = tasks.filter(
+            Q(title__icontains=search_query) |
+            Q(description__icontains=search_query) |
+            Q(acceptance_criteria__icontains=search_query)
+        )
+
+    if selected_tags:
+        for tag_name in selected_tags:
+            if tag_name:
+                tasks = tasks.filter(tags__name=tag_name)
+
+    if selected_priority:
+        tasks = tasks.filter(priority=selected_priority)
+
+    if selected_type:
+        tasks = tasks.filter(item_type=selected_type)
+
+    if selected_status:
+        tasks = tasks.filter(status=selected_status)
+
+    priority_order = Case(
+        When(priority='urgent', then=Value(4)),
+        When(priority='important', then=Value(3)),
+        When(priority='medium', then=Value(2)),
+        When(priority='low', then=Value(1)),
+        default=Value(0),
+        output_field=IntegerField(),
+    )
+
+    if sort_by in ['priority_asc', 'lowest_to_urgent']:
+        tasks = tasks.annotate(p_val=priority_order).order_by('p_val', '-created_at')
+    elif sort_by in ['priority_desc', 'urgent_to_lowest']:
+        tasks = tasks.annotate(p_val=priority_order).order_by('-p_val', '-created_at')
+    elif sort_by in ['created_asc', 'oldest_to_recent']:
+        tasks = tasks.order_by('created_at')
+    elif sort_by in ['created_desc', 'recent_to_oldest']:
+        tasks = tasks.order_by('-created_at')
+    else:
+        tasks = tasks.annotate(p_val=priority_order).order_by('-p_val', '-created_at')
+
+    total_items = all_product_tasks.count()
+    total_points = all_product_tasks.aggregate(total=Sum('story_points'))['total'] or 0
+    story_count = all_product_tasks.filter(item_type='story').count()
+    bug_count = all_product_tasks.filter(item_type='bug').count()
+
+    all_tags = Tag.objects.all()
+
+    context = {
+        'tasks': tasks,
+        'backlog_url': request.path,
+        'page_title': 'Product Backlog',
+        'all_tags': all_tags,
+        'selected_tags': selected_tags,
+        'selected_priority': selected_priority,
+        'selected_type': selected_type,
+        'selected_status': selected_status,
+        'search_query': search_query,
+        'sort_by': sort_by,
+        'total_items': total_items,
+        'total_points': total_points,
+        'story_count': story_count,
+        'bug_count': bug_count,
+    }
+
+    return render(request, 'backlog/product_backlog_only.html', context)
+
+
+@login_required
 def create_task(request):
     """
     US-04: Create a new Product Backlog task.
