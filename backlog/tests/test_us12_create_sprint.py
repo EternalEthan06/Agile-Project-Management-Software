@@ -3,6 +3,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase, Client
 from django.urls import reverse
 
+from accounts.models import AccountSecurity
 from backlog.models import Sprint, SprintHistory
 
 
@@ -45,6 +46,7 @@ class CreateSprintTests(TestCase):
             last_name="Master",
             email="sm@example.com",
         )
+        AccountSecurity.objects.filter(user__in=[self.admin, self.regular_user, self.po_user, self.sm_user]).update(must_change_password=False)
         self.dev1 = User.objects.create_user(
             username="dev1",
             first_name="Developer",
@@ -155,15 +157,15 @@ class CreateSprintTests(TestCase):
         self.assertIn("Not Started", history.description)
         self.assertIsNotNone(history.timestamp)
 
-    # UI: Admin sees 'Create new sprint' button on backlog page, regular user does not
+    # UI: Neither regular user nor admin sees 'Create new sprint' on backlog view (drag-only view)
     def test_create_sprint_button_visibility(self):
         # Regular user should not see 'Create new sprint'
         self.client.force_login(self.regular_user)
         response = self.client.get(reverse("backlog:product_backlog"))
         self.assertNotContains(response, "Create new sprint")
 
-        # Admin user should see 'Create new sprint'
+        # Admin user should also not see 'Create new sprint' on this view
         self.client.force_login(self.admin)
         response = self.client.get(reverse("backlog:product_backlog"))
-        self.assertContains(response, "Create new sprint")
-        self.assertContains(response, reverse("backlog:create_sprint"))
+        self.assertNotContains(response, "Create new sprint")
+        self.assertNotContains(response, reverse("backlog:create_sprint"))

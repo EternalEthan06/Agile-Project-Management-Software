@@ -142,3 +142,34 @@ class ProductBacklogTests(TestCase):
         self.assertNotEqual(prod_index, -1)
         self.assertNotEqual(sprint_index, -1)
         self.assertLess(prod_index, sprint_index, "Product Backlog column should come before Sprint Backlog column")
+
+    def test_product_backlog_does_not_contain_three_dots_or_create_actions(self):
+        url = reverse("backlog:product_backlog")
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Sprint Options")
+        self.assertNotContains(response, "bi-three-dots-vertical")
+        self.assertNotContains(response, "Create new task")
+        self.assertNotContains(response, "Create new sprint")
+
+    def test_admin_does_not_see_deleted_links_or_create_buttons(self):
+        admin_user = User.objects.create_user(
+            username="backlog_admin",
+            is_staff=True,
+            is_superuser=True,
+        )
+        AccountSecurity.objects.filter(user=admin_user).update(must_change_password=False)
+        self.client.force_login(admin_user)
+
+        url = reverse("backlog:product_backlog")
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Deleted Tasks")
+        self.assertNotContains(response, "Deleted Sprints")
+        self.assertNotContains(response, reverse("backlog:deleted_tasks"))
+        self.assertNotContains(response, reverse("backlog:deleted_sprints"))
+        self.assertNotContains(response, "Create new task")
+        self.assertNotContains(response, "Create new sprint")
+

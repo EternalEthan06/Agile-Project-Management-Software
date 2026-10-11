@@ -48,26 +48,26 @@ class US23RecoveryTests(TestCase):
             200,
         )
 
-        self.assertContains(
+        self.assertNotContains(
             response,
             reverse(
                 "backlog:deleted_tasks"
             ),
         )
 
-        self.assertContains(
+        self.assertNotContains(
             response,
             reverse(
                 "backlog:deleted_sprints"
             ),
         )
 
-        self.assertContains(
+        self.assertNotContains(
             response,
             "Deleted Tasks",
         )
 
-        self.assertContains(
+        self.assertNotContains(
             response,
             "Deleted Sprints",
         )
