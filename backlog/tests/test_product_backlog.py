@@ -118,8 +118,8 @@ class ProductBacklogTests(TestCase):
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.context["page_title"], "Sprint Backlog Management")
-        self.assertContains(response, '<h1 class="backlog-title">Sprint Backlog Management</h1>')
+        self.assertEqual(response.context["page_title"], "Sprint Board")
+        self.assertContains(response, '<h1 class="backlog-title">Sprint Board</h1>')
 
     def test_backlog_header_title_with_selected_sprint(self):
         self.sprint2.team_members.add(self.user)
@@ -131,7 +131,9 @@ class ProductBacklogTests(TestCase):
         self.assertContains(response, f'<h1 class="backlog-title">{self.sprint2.name} Backlog Management</h1>')
 
     def test_column_order_product_backlog_on_left_sprint_backlog_on_right(self):
-        url = reverse("backlog:product_backlog")
+        """In sprint backlog management view, product backlog is on left and sprint backlog on right."""
+        self.sprint2.team_members.add(self.user)
+        url = reverse("backlog:sprint_backlog", args=[self.sprint2.id])
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
@@ -142,6 +144,15 @@ class ProductBacklogTests(TestCase):
         self.assertNotEqual(prod_index, -1)
         self.assertNotEqual(sprint_index, -1)
         self.assertLess(prod_index, sprint_index, "Product Backlog column should come before Sprint Backlog column")
+
+    def test_sprint_board_without_selected_sprint_has_no_product_backlog_column(self):
+        """Sprint board general view contains only sprint backlog information and has no product backlog column."""
+        url = reverse("backlog:product_backlog")
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'id="product-backlog-dropzone"')
+        self.assertContains(response, 'Sprint Backlog</h2>')
 
     def test_sprint_backlog_management_removes_three_dots_and_create_actions(self):
         """In the sprint backlog management view (selected sprint), 3 dots and create/deleted actions are removed."""
@@ -158,18 +169,18 @@ class ProductBacklogTests(TestCase):
         self.assertNotContains(response, "Deleted Sprints")
 
     def test_general_backlog_has_create_task_and_three_dots(self):
-        """On general product backlog (/backlog/), users see Create new task and sprint 3 dots."""
+        """On sprint board (/backlog/), users see sprint options but no create task (task creation is in product backlog)."""
         self.sprint2.team_members.add(self.user)
         url = reverse("backlog:product_backlog")
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Create new task")
+        self.assertNotContains(response, "Create new task")
         self.assertContains(response, "Sprint Options")
         self.assertContains(response, "bi-three-dots-vertical")
 
     def test_admin_sees_deleted_links_and_create_sprint_on_general_backlog(self):
-        """On general product backlog (/backlog/), admin sees Deleted Tasks, Deleted Sprints, and Create new sprint."""
+        """On sprint board (/backlog/), admin sees Deleted Sprints and Create sprint, but task actions are in product backlog."""
         admin_user = User.objects.create_user(
             username="backlog_admin",
             is_staff=True,
@@ -182,11 +193,11 @@ class ProductBacklogTests(TestCase):
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Deleted Tasks")
+        self.assertNotContains(response, "Deleted Tasks")
         self.assertContains(response, "Deleted Sprints")
-        self.assertContains(response, reverse("backlog:deleted_tasks"))
+        self.assertNotContains(response, reverse("backlog:deleted_tasks"))
         self.assertContains(response, reverse("backlog:deleted_sprints"))
-        self.assertContains(response, "Create new task")
+        self.assertNotContains(response, "Create new task")
         self.assertContains(response, "Create new sprint")
 
     def test_sprint_stopped_status_displays_as_cancelled(self):

@@ -32,10 +32,10 @@
             Product Backlog
         </a>
         <a href="{% if current_sprint %}{% url 'backlog:sprint_backlog' current_sprint.id %}{% else %}{% url 'backlog:product_backlog' %}{% endif %}" class="text-decoration-none py-2 px-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
-            Backlog
+            Sprint Board
         </a>
         <a href="{% if current_sprint %}{% url 'backlog:sprint_board_detail' current_sprint.id %}{% else %}{% url 'backlog:sprint_board' %}{% endif %}" class="text-decoration-none py-2 px-4 fw-semibold text-primary border-bottom border-primary border-2" style="margin-bottom: -2px;">
-            Board
+            Kanban Board
         </a>
     </div>
 

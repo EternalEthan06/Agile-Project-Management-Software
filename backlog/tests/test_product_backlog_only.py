@@ -170,19 +170,25 @@ class ProductBacklogOnlyViewTests(TestCase):
         self.assertEqual(response.context["bug_count"], 1)
 
     def test_tab_strip_includes_product_backlog_tab(self):
-        """The tab bar across backlog/board views includes the 'Product Backlog' tab."""
+        """The tab bar across backlog/board views includes the 3 tabs: Product Backlog, Sprint Board, and Kanban Board."""
         self.client.force_login(self.user)
-        # Check sprint board tab bar
+        # Check kanban board tab bar
         response_board = self.client.get(reverse("backlog:sprint_board"))
         self.assertContains(response_board, "Product Backlog")
+        self.assertContains(response_board, "Sprint Board")
+        self.assertContains(response_board, "Kanban Board")
         self.assertContains(response_board, self.url)
 
-        # Check sprint backlog management tab bar
+        # Check sprint board tab bar
         response_backlog = self.client.get(reverse("backlog:product_backlog"))
         self.assertContains(response_backlog, "Product Backlog")
+        self.assertContains(response_backlog, "Sprint Board")
+        self.assertContains(response_backlog, "Kanban Board")
         self.assertContains(response_backlog, self.url)
 
         # Check product backlog standalone view itself
         response_pb = self.client.get(self.url)
         self.assertContains(response_pb, "Product Backlog")
+        self.assertContains(response_pb, "Sprint Board")
+        self.assertContains(response_pb, "Kanban Board")
         self.assertContains(response_pb, self.url)

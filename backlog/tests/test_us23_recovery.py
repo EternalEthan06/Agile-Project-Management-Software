@@ -37,42 +37,25 @@ class US23RecoveryTests(TestCase):
         )
 
     def test_product_backlog_has_deleted_tasks_and_deleted_sprints_links(self):
+        # Product Backlog view has Deleted Tasks link
+        pb_response = self.client.get(
+            reverse("backlog:product_backlog_only")
+        )
+        self.assertEqual(pb_response.status_code, 200)
+        self.assertContains(pb_response, reverse("backlog:deleted_tasks"))
+        self.assertContains(pb_response, "Deleted Tasks")
+
+        # Sprint Board (/backlog/) has Deleted Sprints link, but no Deleted Tasks
         response = self.client.get(
-            reverse(
-                "backlog:product_backlog"
-            )
+            reverse("backlog:product_backlog")
         )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("backlog:deleted_tasks"))
+        self.assertNotContains(response, "Deleted Tasks")
+        self.assertContains(response, reverse("backlog:deleted_sprints"))
+        self.assertContains(response, "Deleted Sprints")
 
-        self.assertEqual(
-            response.status_code,
-            200,
-        )
-
-        self.assertContains(
-            response,
-            reverse(
-                "backlog:deleted_tasks"
-            ),
-        )
-
-        self.assertContains(
-            response,
-            reverse(
-                "backlog:deleted_sprints"
-            ),
-        )
-
-        self.assertContains(
-            response,
-            "Deleted Tasks",
-        )
-
-        self.assertContains(
-            response,
-            "Deleted Sprints",
-        )
-
-        # But in sprint backlog management view, they should be removed
+        # But in single sprint view, Deleted Sprints is removed
         sprint_response = self.client.get(
             reverse("backlog:sprint_backlog", args=[self.active_sprint.id])
         )

@@ -137,7 +137,7 @@ def product_backlog(request, sprint_id=None):
         'accessible_sprints': accessible_sprints,
         'selected_sprint': selected_sprint,
         'backlog_url': request.path,
-        'page_title': f'{selected_sprint.name} Backlog Management' if selected_sprint else 'Sprint Backlog Management',
+        'page_title': f'{selected_sprint.name} Backlog Management' if selected_sprint else 'Sprint Board',
         'all_tags': all_tags,
         'selected_tags': selected_tags,
         'selected_priority': selected_priority,
@@ -364,7 +364,7 @@ def delete_task(request, task_id):
                 f'Deleted Tasks recovery limit of 50 has been reached.',
             )
 
-            return redirect("backlog:product_backlog")
+            return redirect("backlog:product_backlog_only")
 
         # Normal soft delete while fewer than 50 recoverable tasks exist.
         task.is_deleted = True
@@ -384,7 +384,7 @@ def delete_task(request, task_id):
             f'"{task.title}" was deleted from the Product Backlog.',
         )
 
-        return redirect("backlog:product_backlog")
+        return redirect("backlog:product_backlog_only")
 
     return render(
         request,
