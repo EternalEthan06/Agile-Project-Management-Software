@@ -843,7 +843,7 @@
             <!-- Metrics Subheader and Sort Toolbar -->
             <div class="dash-metrics-toolbar">
                 <h3 class="dash-metrics-title">
-                    Average time a team member spent on the project per day
+                    Average time spent per day · <span id="analyticsTeamNameHeading" class="text-primary fw-bold">Team 1</span>
                     <span class="fs-7 fw-normal" style="color: var(--muted);">({{ total_days|default:30 }} calendar days)</span>
                 </h3>
                 <div class="d-flex align-items-center gap-2">
@@ -856,41 +856,9 @@
                 </div>
             </div>
 
-            <!-- Team Members Pill List (Wireframe 1 - Connected to Database) -->
+            <!-- Team Members Pill List (Filtered dynamically to Selected Team) -->
             <div class="dash-member-list" id="memberCapsuleList" role="list">
-                {% for member in members %}
-                <div class="dash-member-card" role="listitem" tabindex="0" data-member="{{ member.display_name }}" data-seconds="{{ member.avg_seconds }}">
-                    <div class="dash-member-left">
-                        <span class="dash-member-avatar">{{ member.initials }}</span>
-                        <span class="dash-member-name">{{ member.display_name }}</span>
-                    </div>
-                    <div class="dash-member-right">
-                        <span>{{ member.avg_time_formatted }}</span>
-                        <i class="bi bi-arrow-right-short fs-5" style="color: var(--accent);"></i>
-                    </div>
-                </div>
-                {% empty %}
-                <div class="dash-member-card" role="listitem" tabindex="0" data-member="Chloe Lai" data-seconds="47769">
-                    <div class="dash-member-left">
-                        <span class="dash-member-avatar">CL</span>
-                        <span class="dash-member-name">Chloe Lai</span>
-                    </div>
-                    <div class="dash-member-right">
-                        <span>Average time spent: 13 hours 16 minutes 9 seconds</span>
-                        <i class="bi bi-arrow-right-short fs-5" style="color: var(--accent);"></i>
-                    </div>
-                </div>
-                <div class="dash-member-card" role="listitem" tabindex="0" data-member="Hiromu Tao" data-seconds="46030">
-                    <div class="dash-member-left">
-                        <span class="dash-member-avatar">HT</span>
-                        <span class="dash-member-name">Hiromu Tao</span>
-                    </div>
-                    <div class="dash-member-right">
-                        <span>Average time spent: 12 hours 47 minutes 10 seconds</span>
-                        <i class="bi bi-arrow-right-short fs-5" style="color: var(--accent);"></i>
-                    </div>
-                </div>
-                {% endfor %}
+                <!-- Dynamically populated with only the members of the selected team -->
             </div>
 
             <!-- Pagination Dots -->
@@ -1234,6 +1202,27 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const memberWorkLogs = Object.keys(dbWorkLogs).length > 0 ? dbWorkLogs : fallbackWorkLogs;
 
+    // Database members dataset (calculated user averages from views.py)
+    let dbMembersList = [];
+    try {
+        dbMembersList = JSON.parse('{{ members_json|default:"[]"|escapejs }}');
+    } catch (e) {
+        console.error("Could not parse db members json:", e);
+    }
+    const dbMembersMap = {};
+    dbMembersList.forEach(m => {
+        if (m.username) dbMembersMap[m.username.toLowerCase()] = m;
+        if (m.display_name) dbMembersMap[m.display_name.toLowerCase()] = m;
+    });
+
+    const fallbackStats = {
+        "Chloe Lai": { avg_seconds: 47769, avg_time_formatted: "Average time spent: 13 hours 16 minutes 9 seconds" },
+        "Hiromu Tao": { avg_seconds: 46030, avg_time_formatted: "Average time spent: 12 hours 47 minutes 10 seconds" },
+        "Ethan Tiang": { avg_seconds: 29151, avg_time_formatted: "Average time spent: 8 hours 5 minutes 51 seconds" },
+        "Siddharth Mahendran": { avg_seconds: 21599, avg_time_formatted: "Average time spent: 5 hours 59 minutes 59 seconds" },
+        "Li YaoXing": { avg_seconds: 18000, avg_time_formatted: "Average time spent: 5 hours 0 minutes 0 seconds" }
+    };
+
     let selectedTeam = "Team 1";
     let activeMode = "members"; // "members", "analytics", "summary"
     let previousModeBeforeSummary = "members";
@@ -1259,6 +1248,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Render team roster table
     function renderTeamRoster(teamName) {
         selectedTeam = teamName;
+        renderTeamAnalytics(teamName);
         currentTeamDisplayTitle.textContent = teamName;
         const modalTeamSpan = document.getElementById("modalTeamNameSpan");
         if (modalTeamSpan) modalTeamSpan.textContent = teamName;
@@ -1392,6 +1382,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const removed = teamsData[selectedTeam].splice(memberIndexPendingRemoval, 1)[0];
             memberIndexPendingRemoval = null;
             renderTeamRoster(selectedTeam);
+            renderTeamAnalytics(selectedTeam);
             updateSidebarTeamCounters();
             bootstrap.Modal.getInstance(document.getElementById("modalConfirmRemoveMember")).hide();
             showToast(`${removed.name} was removed from ${selectedTeam}.`, "bi-trash-fill text-danger");
@@ -1431,6 +1422,82 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    // Render time analytics list (Only members of the selected team!)
+    function renderTeamAnalytics(teamName) {
+        selectedTeam = teamName;
+        const heading = document.getElementById("analyticsTeamNameHeading");
+        if (heading) heading.textContent = teamName;
+
+        const members = teamsData[teamName] || [];
+        memberCapsuleList.innerHTML = "";
+
+        if (members.length === 0) {
+            memberCapsuleList.innerHTML = `
+                <div class="text-center py-5 text-muted">
+                    <i class="bi bi-people fs-2 d-block mb-2 text-secondary" style="opacity: 0.5;"></i>
+                    <h6 class="fw-bold mb-1" style="color: var(--ink);">No members in ${teamName}</h6>
+                    <p class="small text-muted mb-0">Add members to this team to track their work hours.</p>
+                </div>
+            `;
+            return;
+        }
+
+        members.forEach(m => {
+            const dbMatch = dbMembersMap[(m.username || "").toLowerCase()] || dbMembersMap[(m.name || "").toLowerCase()] || {};
+            const fb = fallbackStats[m.name] || { avg_seconds: 0, avg_time_formatted: "Average time spent: 0 hours 0 minutes 0 seconds" };
+
+            const seconds = dbMatch.avg_seconds !== undefined && dbMatch.avg_seconds > 0 ? dbMatch.avg_seconds : fb.avg_seconds;
+            const timeText = dbMatch.avg_time_formatted && dbMatch.avg_seconds > 0 ? dbMatch.avg_time_formatted : fb.avg_time_formatted;
+
+            const card = document.createElement("div");
+            card.className = "dash-member-card";
+            card.setAttribute("role", "listitem");
+            card.setAttribute("tabindex", "0");
+            card.setAttribute("data-member", m.name);
+            card.setAttribute("data-seconds", seconds);
+
+            card.innerHTML = `
+                <div class="dash-member-left">
+                    <span class="dash-member-avatar">${m.initials}</span>
+                    <span class="dash-member-name">${m.name}</span>
+                </div>
+                <div class="dash-member-right">
+                    <span>${timeText}</span>
+                    <i class="bi bi-arrow-right-short fs-5" style="color: var(--accent);"></i>
+                </div>
+            `;
+
+            card.addEventListener("click", function () {
+                previousModeBeforeSummary = "analytics";
+                showUserSummaryView(m.name);
+            });
+
+            memberCapsuleList.appendChild(card);
+        });
+
+        applyMemberSort();
+    }
+
+    function applyMemberSort() {
+        const items = Array.from(memberCapsuleList.querySelectorAll(".dash-member-card"));
+        if (!items.length) return;
+        const mode = memberSortBy.value;
+
+        items.sort((a, b) => {
+            const secA = parseInt(a.getAttribute("data-seconds"), 10) || 0;
+            const secB = parseInt(b.getAttribute("data-seconds"), 10) || 0;
+            const nameA = a.getAttribute("data-member") || "";
+            const nameB = b.getAttribute("data-member") || "";
+
+            if (mode === "desc") return secB - secA;
+            if (mode === "asc") return secA - secB;
+            if (mode === "name") return nameA.localeCompare(nameB);
+            return 0;
+        });
+
+        items.forEach(el => memberCapsuleList.appendChild(el));
+    }
+
     // View switching functions
     function showTeamMembersView() {
         activeMode = "members";
@@ -1444,6 +1511,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function showAnalyticsView() {
         activeMode = "analytics";
+        renderTeamAnalytics(selectedTeam);
         viewAdminDashboard.classList.remove("d-none");
         viewTeamMembers.classList.add("d-none");
         viewUserSummary.classList.add("d-none");
@@ -1623,6 +1691,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         renderTeamRoster(selectedTeam);
+        renderTeamAnalytics(selectedTeam);
         updateSidebarTeamCounters();
 
         select.value = "";
@@ -1659,6 +1728,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 document.querySelectorAll(".team-select-btn").forEach(b => b.classList.remove("active"));
                 this.classList.add("active");
                 renderTeamRoster(name);
+                renderTeamAnalytics(name);
                 showTeamMembersView();
             });
             document.getElementById("teamsListContainer").appendChild(btn);
@@ -1676,27 +1746,11 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Sort team members in Analytics
-    memberSortBy.addEventListener("change", function () {
-        const items = Array.from(memberCapsuleList.querySelectorAll(".dash-member-card"));
-        const mode = this.value;
-
-        items.sort((a, b) => {
-            const secA = parseInt(a.getAttribute("data-seconds"), 10) || 0;
-            const secB = parseInt(b.getAttribute("data-seconds"), 10) || 0;
-            const nameA = a.getAttribute("data-member") || "";
-            const nameB = b.getAttribute("data-member") || "";
-
-            if (mode === "desc") return secB - secA;
-            if (mode === "asc") return secA - secB;
-            if (mode === "name") return nameA.localeCompare(nameB);
-            return 0;
-        });
-
-        items.forEach(el => memberCapsuleList.appendChild(el));
-    });
+    memberSortBy.addEventListener("change", applyMemberSort);
 
     // Initial render: default to Team 1
     renderTeamRoster("Team 1");
+    renderTeamAnalytics("Team 1");
 });
 </script>
 {% endblock %}

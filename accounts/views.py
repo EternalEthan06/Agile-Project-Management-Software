@@ -291,6 +291,7 @@ def admin_dashboard_ui(request):
 
     context = {
         "members": members_data,
+        "members_json": json.dumps(members_data),
         "chart_data_json": json.dumps(chart_data_map),
         "start_date": start_date.strftime("%Y-%m-%d"),
         "end_date": end_date.strftime("%Y-%m-%d"),
