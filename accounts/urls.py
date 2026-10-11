@@ -35,4 +35,11 @@ urlpatterns = [
         views.register_account_ui,
         name="register_account",
     ),
+
+    # US-24, US-25, US-26
+    path(
+        "dashboard/",
+        views.admin_dashboard_ui,
+        name="admin_dashboard",
+    ),
 ]

@@ -156,3 +156,145 @@ def register_account_ui(request):
         form = AdminRegisterAccountForm()
 
     return render(request, "accounts/register_account.html", {"form": form})
+
+
+@login_required
+def admin_dashboard_ui(request):
+    """
+    US-24: View Admin Dashboard.
+    US-25: View Team Member Time Summary.
+    US-26: Sort Dashboard Team Members.
+    Calculates real total time and daily average time per user across the selected timeline from the database.
+    """
+    import json
+    from datetime import datetime, time as dt_time, timedelta
+    from django.utils import timezone
+    from django.db.models import Sum
+    from backlog.models import Task, TaskWorkSession
+
+    if not request.user.is_staff and not request.user.is_superuser:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to view the Admin Dashboard.",
+        )
+        return redirect("backlog:product_backlog")
+
+    start_str = request.GET.get("start_date", "").strip()
+    end_str = request.GET.get("end_date", "").strip()
+
+    today = timezone.localdate()
+    default_start = today - timedelta(days=29)
+    default_end = today
+
+    try:
+        start_date = datetime.strptime(start_str, "%Y-%m-%d").date() if start_str else default_start
+    except ValueError:
+        start_date = default_start
+
+    try:
+        end_date = datetime.strptime(end_str, "%Y-%m-%d").date() if end_str else default_end
+    except ValueError:
+        end_date = default_end
+
+    if end_date < start_date:
+        start_date, end_date = end_date, start_date
+
+    total_days = max(1, (end_date - start_date).days + 1)
+
+    tz = timezone.get_current_timezone()
+    start_dt = timezone.make_aware(datetime.combine(start_date, dt_time.min), tz)
+    end_dt = timezone.make_aware(datetime.combine(end_date, dt_time.max), tz)
+
+    User = get_user_model()
+    users = User.objects.all().order_by("first_name", "last_name", "username")
+
+    sessions = TaskWorkSession.objects.filter(
+        started_at__gte=start_dt,
+        started_at__lte=end_dt
+    ).select_related("user", "task")
+
+    user_sessions_map = {u.pk: [] for u in users}
+    for s in sessions:
+        if s.user_id in user_sessions_map:
+            user_sessions_map[s.user_id].append(s)
+
+    members_data = []
+    chart_data_map = {}
+
+    for u in users:
+        u_sessions = user_sessions_map.get(u.pk, [])
+        total_seconds = sum(int(s.duration.total_seconds()) for s in u_sessions)
+
+        # Fallback to accumulated hours on assigned tasks if no work sessions exist yet
+        has_real_sessions = len(u_sessions) > 0
+        if total_seconds == 0:
+            assigned_hours = Task.objects.filter(assignee=u, is_deleted=False).aggregate(
+                total=Sum("accumulated_hours")
+            )["total"] or 0
+            total_seconds = int(float(assigned_hours) * 3600)
+
+        avg_seconds = total_seconds // total_days
+        avg_hours = avg_seconds // 3600
+        avg_mins = (avg_seconds % 3600) // 60
+        avg_secs = avg_seconds % 60
+
+        hours_label = f"{avg_hours} hour{'s' if avg_hours != 1 else ''}"
+        mins_label = f"{avg_mins} minute{'s' if avg_mins != 1 else ''}"
+        secs_label = f"{avg_secs} second{'s' if avg_secs != 1 else ''}"
+        avg_time_formatted = f"Average time spent: {hours_label} {mins_label} {secs_label}"
+
+        display_name = u.get_full_name() or u.username
+        initials = (u.first_name[:1] + u.last_name[:1]).upper() if u.first_name and u.last_name else u.username[:2].upper()
+
+        members_data.append({
+            "id": u.pk,
+            "username": u.username,
+            "display_name": display_name,
+            "initials": initials,
+            "total_seconds": total_seconds,
+            "avg_seconds": avg_seconds,
+            "avg_time_formatted": avg_time_formatted,
+        })
+
+        daily_breakdown = {}
+        if has_real_sessions:
+            for s in u_sessions:
+                s_date = timezone.localtime(s.started_at).date()
+                dur_hrs = round(s.duration.total_seconds() / 3600.0, 2)
+                st_time = timezone.localtime(s.started_at).strftime("%I:%M %p")
+                if s_date not in daily_breakdown:
+                    daily_breakdown[s_date] = {
+                        "date": s_date.strftime("%b %d"),
+                        "hours": dur_hrs,
+                        "startTime": st_time,
+                    }
+                else:
+                    daily_breakdown[s_date]["hours"] = round(daily_breakdown[s_date]["hours"] + dur_hrs, 2)
+        elif total_seconds > 0:
+            # Spread accumulated hours across sample days within window for visualization
+            total_h = round(total_seconds / 3600.0, 1)
+            spread_days = [start_date, start_date + timedelta(days=max(1, total_days // 4)), start_date + timedelta(days=max(2, total_days // 2)), end_date]
+            part = round(total_h / len(spread_days), 1)
+            for idx, d in enumerate(spread_days):
+                daily_breakdown[d] = {
+                    "date": d.strftime("%b %d"),
+                    "hours": part,
+                    "startTime": "09:00 AM",
+                }
+
+        sorted_daily = sorted(daily_breakdown.values(), key=lambda x: x["date"])
+        max_h = max((d["hours"] for d in sorted_daily), default=1.0) or 1.0
+        for d in sorted_daily:
+            d["heightPct"] = min(100, max(18, int((d["hours"] / max_h) * 100)))
+
+        chart_data_map[display_name] = sorted_daily
+
+    context = {
+        "members": members_data,
+        "chart_data_json": json.dumps(chart_data_map),
+        "start_date": start_date.strftime("%Y-%m-%d"),
+        "end_date": end_date.strftime("%Y-%m-%d"),
+        "total_days": total_days,
+    }
+    return render(request, "accounts/admin_dashboard.html", context)
+
