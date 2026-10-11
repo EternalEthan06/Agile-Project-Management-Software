@@ -848,10 +848,10 @@
                 </h3>
                 <div class="d-flex align-items-center gap-2">
                     <label for="memberSortBy" class="small fw-bold mb-0" style="color: var(--muted);">Sort by:</label>
-                    <select class="form-select form-select-sm dash-sort-select" id="memberSortBy" aria-label="Sort team members">
-                        <option value="desc" selected>Highest to Lowest</option>
-                        <option value="asc">Lowest to Highest</option>
-                        <option value="name">Name (A-Z)</option>
+                    <select class="form-select form-select-sm dash-sort-select" id="memberSortBy" aria-label="Sort team members by average time">
+                        <option value="desc" {% if current_sort == 'desc' or not current_sort %}selected{% endif %}>Highest → Lowest</option>
+                        <option value="asc" {% if current_sort == 'asc' %}selected{% endif %}>Lowest → Highest</option>
+                        <option value="name" {% if current_sort == 'name' %}selected{% endif %}>Name (A-Z)</option>
                     </select>
                 </div>
             </div>

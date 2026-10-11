@@ -289,6 +289,15 @@ def admin_dashboard_ui(request):
 
         chart_data_map[display_name] = sorted_daily
 
+    sort_order = request.GET.get("sort", "desc").strip().lower()
+    if sort_order == "asc":
+        members_data.sort(key=lambda x: x["avg_seconds"])
+    elif sort_order == "name":
+        members_data.sort(key=lambda x: x["display_name"].lower())
+    else:
+        members_data.sort(key=lambda x: x["avg_seconds"], reverse=True)
+        sort_order = "desc"
+
     context = {
         "members": members_data,
         "members_json": json.dumps(members_data),
@@ -296,6 +305,7 @@ def admin_dashboard_ui(request):
         "start_date": start_date.strftime("%Y-%m-%d"),
         "end_date": end_date.strftime("%Y-%m-%d"),
         "total_days": total_days,
+        "current_sort": sort_order,
     }
     return render(request, "accounts/admin_dashboard.html", context)
 
