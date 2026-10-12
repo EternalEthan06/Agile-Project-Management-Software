@@ -85,10 +85,10 @@ document.addEventListener('DOMContentLoaded', () => {
             e.dataTransfer.clearData();
             e.dataTransfer.setData('text/plain', draggedTaskId);
 
-            // Highlight valid drop zones (not completed or stopped sprints)
+            // Highlight valid drop zones (not completed or cancelled sprints)
             dropzones.forEach((dropzone) => {
                 const status = dropzone.dataset.status;
-                if (status !== 'completed' && status !== 'stopped') {
+                if (status !== 'completed' && status !== 'stopped' && status !== 'cancelled') {
                     dropzone.classList.add('sprint-drop-active');
                 }
             });
@@ -110,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         dropzone.addEventListener('dragover', (e) => {
             const status = dropzone.dataset.status;
-            if (status === 'completed' || status === 'stopped') return; // Cannot drop into completed/stopped sprints
+            if (status === 'completed' || status === 'stopped' || status === 'cancelled') return; // Cannot drop into completed/cancelled sprints
 
             e.preventDefault();
             e.dataTransfer.dropEffect = 'move';
@@ -133,8 +133,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!taskId) return;
 
-            if (sprintStatus === 'completed' || sprintStatus === 'stopped') {
-                alert(`Tasks cannot be moved into a ${sprintStatus} Sprint.`);
+            if (sprintStatus === 'completed' || sprintStatus === 'stopped' || sprintStatus === 'cancelled') {
+                const displayStatus = (sprintStatus === 'stopped' || sprintStatus === 'cancelled') ? 'Cancelled' : 'Completed';
+                alert(`Tasks cannot be moved into a ${displayStatus} Sprint.`);
                 return;
             }
 

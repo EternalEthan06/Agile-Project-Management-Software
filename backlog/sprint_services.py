@@ -70,11 +70,12 @@ def move_task(*, task_id, sprint_id, changed_by, assignee_action=None):
             ) from error
 
     if target_sprint is not None:
-        if target_sprint.status != 'active':
+        if target_sprint.status in ['stopped', 'cancelled', 'completed']:
+            status_display = 'cancelled' if target_sprint.status in ['stopped', 'cancelled'] else 'completed'
             raise ValidationError(
                 {
                     'sprint_id': (
-                        'Tasks can only be moved into an active Sprint.'
+                        f'Tasks cannot be moved into a {status_display} Sprint.'
                     )
                 }
             )
@@ -310,7 +311,7 @@ def save_board_preference(
 
 
 @transaction.atomic
-def change_sprint_status(*, sprint_id, status):
+def change_sprint_status(*, sprint_id, status, changed_by=None):
     """
     Update Sprint status while enforcing the single-active-Sprint rule.
     """
@@ -341,13 +342,25 @@ def change_sprint_status(*, sprint_id, status):
             }
         )
 
-    if sprint.status == status:
+    if status == 'cancelled':
+        status = 'stopped'
+
+    current_status = 'stopped' if sprint.status == 'cancelled' else sprint.status
+    if current_status == status:
         return sprint, False
 
-    if status == 'stopped' and sprint.status != 'active':
+    # AC: Once a sprint is started, it cannot be changed back to not started or planning
+    if current_status in ['active', 'stopped', 'completed'] and status in ['not_started', 'planning']:
         raise ValidationError(
             {
-                'status': 'Only active sprints can be stopped.'
+                'status': 'A started sprint cannot be changed back to not started or planning.'
+            }
+        )
+
+    if status == 'stopped' and current_status != 'active':
+        raise ValidationError(
+            {
+                'status': 'Only active sprints can be cancelled.'
             }
         )
 
@@ -370,10 +383,22 @@ def change_sprint_status(*, sprint_id, status):
             )
 
     sprint.status = status
+    if changed_by is not None:
+        sprint._changed_by = changed_by
+    update_fields = ['status']
+
+    # AC: If by manual the sprint is set to cancelled or completed, change end date to current date
+    if status in ['stopped', 'completed']:
+        today = timezone.localdate()
+        sprint.end_date = today
+        update_fields.append('end_date')
+        if sprint.start_date and sprint.start_date > today:
+            sprint.start_date = today
+            update_fields.append('start_date')
 
     try:
         sprint.save(
-            update_fields=['status']
+            update_fields=update_fields
         )
     except IntegrityError as error:
         raise ValidationError(
@@ -487,3 +512,92 @@ def _work_session_interval_label(entry):
     start = timezone.localtime(entry.started_at).strftime("%Y-%m-%d %H:%M")
     end = timezone.localtime(entry.ended_at).strftime("%Y-%m-%d %H:%M")
     return f"{start} - {end} ({entry.duration_label})"
+
+
+def check_sprint_date_overlap(start_date, end_date, exclude_sprint_id=None):
+    """
+    Check if a given date range overlaps with any existing non-deleted sprint.
+    Two date ranges [S1, E1] and [S2, E2] overlap if S1 <= E2 and E1 >= S2.
+    Returns the first conflicting Sprint instance or None.
+    """
+    if not start_date or not end_date:
+        return None
+
+    qs = Sprint.objects.filter(
+        is_deleted=False,
+        start_date__isnull=False,
+        end_date__isnull=False,
+        start_date__lte=end_date,
+        end_date__gte=start_date,
+    )
+    if exclude_sprint_id:
+        qs = qs.exclude(pk=exclude_sprint_id)
+
+    return qs.first()
+
+
+def auto_update_sprint_statuses(reference_date=None):
+    """
+    Automatically updates sprint statuses based on dates:
+    1. Active sprints whose end date has arrived (today >= end_date) are completed.
+    2. Not started / planning sprints whose start date has arrived (today >= start_date)
+       are automatically started (or completed if today >= end_date as well),
+       respecting the single-active-sprint constraint.
+    """
+    today = reference_date or timezone.localdate()
+    updated_sprints = []
+
+    # Step 1: Auto-complete active sprints whose end date has arrived
+    active_to_complete = list(
+        Sprint.objects.filter(
+            is_deleted=False,
+            status='active',
+            end_date__isnull=False,
+            end_date__lte=today,
+        )
+    )
+    for sprint in active_to_complete:
+        sprint.status = 'completed'
+        sprint.save(update_fields=['status'])
+        SprintHistory.objects.create(
+            sprint=sprint,
+            changed_by=None,
+            description=f"Sprint automatically completed on end date {sprint.end_date}.",
+        )
+        updated_sprints.append(sprint)
+
+    # Step 2: Auto-start unstarted sprints whose start date has arrived
+    has_active = Sprint.objects.filter(is_deleted=False, status='active').exists()
+
+    candidates = list(
+        Sprint.objects.filter(
+            is_deleted=False,
+            status__in=['not_started', 'planning'],
+            start_date__isnull=False,
+            start_date__lte=today,
+        ).order_by('start_date', 'id')
+    )
+
+    for sprint in candidates:
+        if sprint.end_date and sprint.end_date <= today:
+            sprint.status = 'completed'
+            sprint.save(update_fields=['status'])
+            SprintHistory.objects.create(
+                sprint=sprint,
+                changed_by=None,
+                description=f"Sprint automatically completed on end date {sprint.end_date}.",
+            )
+            updated_sprints.append(sprint)
+        elif not has_active:
+            sprint.status = 'active'
+            sprint.save(update_fields=['status'])
+            SprintHistory.objects.create(
+                sprint=sprint,
+                changed_by=None,
+                description=f"Sprint automatically started on start date {sprint.start_date}.",
+            )
+            updated_sprints.append(sprint)
+            has_active = True
+
+    return updated_sprints
+
