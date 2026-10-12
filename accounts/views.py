@@ -5,8 +5,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from django.db import transaction
 
+from django.http import JsonResponse
+import json
+
 from .forms import AdminRegisterAccountForm, EmailLoginForm, ResetPasswordForm, InitialPasswordChangeForm
-from .models import AccountSecurity
+from .models import AccountSecurity, UserThemePreference
 
 
 def login_view(request):
@@ -352,4 +355,54 @@ def admin_dashboard_ui(request):
         "current_sort": sort_order,
     }
     return render(request, "accounts/admin_dashboard.html", context)
+
+
+@login_required
+@require_POST
+def update_theme_preference(request):
+    """
+    Persist personal theme and light/dark mode preferences per user.
+    Accepts JSON payload or form data: { "theme": "...", "mode": "..." }
+    """
+    theme = None
+    mode = None
+
+    if request.content_type == "application/json":
+        try:
+            data = json.loads(request.body.decode("utf-8"))
+            theme = data.get("theme")
+            mode = data.get("mode")
+        except (ValueError, UnicodeDecodeError):
+            return JsonResponse({"status": "error", "message": "Invalid JSON body"}, status=400)
+    else:
+        theme = request.POST.get("theme")
+        mode = request.POST.get("mode")
+
+    pref = UserThemePreference.get_for_user(request.user)
+
+    valid_themes = [choice[0] for choice in UserThemePreference.THEME_CHOICES]
+    valid_modes = [choice[0] for choice in UserThemePreference.MODE_CHOICES]
+
+    if theme is not None:
+        if theme in valid_themes:
+            pref.theme = theme
+        else:
+            return JsonResponse({"status": "error", "message": f"Invalid theme '{theme}'"}, status=400)
+
+    if mode is not None:
+        if mode in valid_modes:
+            pref.mode = mode
+        else:
+            return JsonResponse({"status": "error", "message": f"Invalid mode '{mode}'"}, status=400)
+
+    pref.save()
+
+    return JsonResponse({
+        "status": "success",
+        "theme": pref.theme,
+        "mode": pref.mode,
+        "theme_name": pref.get_theme_display(),
+        "mode_name": pref.get_mode_display(),
+    })
+
 

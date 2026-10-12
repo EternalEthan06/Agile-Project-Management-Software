@@ -229,7 +229,7 @@
                         <h2 class="sidebar-title mb-0">Sprint Backlog</h2>
                         {% if not selected_sprint %}
                             {% if user.is_staff or user.is_superuser %}
-                            <a href="{% url 'backlog:deleted_sprints' %}" class="text-decoration-underline fw-bold fs-6" style="color: #4b3f72 !important;">Deleted Sprints</a>
+                            <a href="{% url 'backlog:deleted_sprints' %}" class="text-decoration-underline fw-bold fs-6 deleted-sprints-link" style="color: var(--theme-accent) !important;">Deleted Sprints</a>
                             {% endif %}
                         {% endif %}
                     </div>
@@ -254,8 +254,8 @@
                                         Manage sprint
                                     </a>
                                     <div class="dropdown ms-1">
-                                        <button class="btn btn-light btn-sm rounded-circle shadow-sm border d-flex align-items-center justify-content-center" style="width: 30px; height: 30px; padding: 0;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Sprint Options">
-                                            <i class="bi bi-three-dots-vertical text-dark"></i>
+                                        <button class="btn btn-light btn-sm rounded-circle shadow-sm border d-flex align-items-center justify-content-center sprint-options-btn" style="width: 30px; height: 30px; padding: 0;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Sprint Options">
+                                            <i class="bi bi-three-dots-vertical"></i>
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm fs-7">
                                             <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_detail' sprint.id %}"><i class="bi bi-info-circle me-2 text-muted"></i>Sprint Information</a></li>

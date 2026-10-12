@@ -102,7 +102,7 @@
                 <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2">
                     <h2 class="sidebar-title mb-0">Product Backlog Items</h2>
                     {% if user.is_staff or user.is_superuser %}
-                    <a href="{% url 'backlog:deleted_tasks' %}" class="text-decoration-underline fw-bold fs-6" style="color: #4b3f72 !important;">Deleted Tasks</a>
+                    <a href="{% url 'backlog:deleted_tasks' %}" class="text-decoration-underline fw-bold fs-6 deleted-tasks-link" style="color: var(--theme-accent) !important;">Deleted Tasks</a>
                     {% endif %}
                 </div>
 

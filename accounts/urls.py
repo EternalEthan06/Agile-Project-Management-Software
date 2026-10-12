@@ -42,4 +42,11 @@ urlpatterns = [
         views.admin_dashboard_ui,
         name="admin_dashboard",
     ),
+
+    # Theme Preferences
+    path(
+        "theme/update/",
+        views.update_theme_preference,
+        name="update_theme_preference",
+    ),
 ]
