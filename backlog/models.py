@@ -76,6 +76,48 @@ class Sprint(models.Model):
             return 'badge-sprint-active'
         return 'badge-sprint-planning'
 
+    def save(self, *args, **kwargs):
+        is_cancelling = False
+        if self.pk:
+            orig_status = (
+                Sprint.objects.filter(pk=self.pk)
+                .values_list('status', flat=True)
+                .first()
+            )
+            if (
+                orig_status
+                and orig_status not in ['stopped', 'cancelled']
+                and self.status in ['stopped', 'cancelled']
+            ):
+                is_cancelling = True
+
+        super().save(*args, **kwargs)
+
+        if is_cancelling:
+            self.return_incomplete_tasks_to_product_backlog()
+
+    def return_incomplete_tasks_to_product_backlog(self):
+        """
+        When a sprint is cancelled, all incomplete tasks (status != 'completed')
+        automatically return to the product backlog (sprint=None).
+        Tasks with status 'completed' remain attached to the sprint.
+        """
+        changed_by = getattr(self, '_changed_by', None)
+        user_name = (
+            changed_by.get_full_name() or changed_by.username
+            if changed_by else "System"
+        )
+        incomplete_tasks = list(self.tasks.exclude(status='completed'))
+        for task in incomplete_tasks:
+            task.sprint = None
+            task.save(update_fields=['sprint', 'updated_at'])
+            TaskHistory.objects.create(
+                task=task,
+                changed_by=changed_by,
+                description=f"{user_name} moved {task.title[:100]} back to Product Backlog because sprint '{self.name[:50]}' was cancelled",
+            )
+        return incomplete_tasks
+
 
 class SprintBurndownSnapshot(models.Model):
     """The latest measured workload for one Sprint on one local calendar day."""

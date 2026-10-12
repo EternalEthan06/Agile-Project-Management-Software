@@ -474,11 +474,14 @@ def update_task_status(request, task_id):
     """
     US: Update Task Status from backlog list view.
     """
-    if request.method == "POST":
-        task = get_object_or_404(Task, pk=task_id, is_deleted=False)
+    task = get_object_or_404(Task, pk=task_id, is_deleted=False)
+    next_url = request.POST.get('next') or request.GET.get('next')
 
+    if request.method == "POST":
         if task.sprint and not (request.user.is_staff or request.user.is_superuser or task.sprint.team_members.filter(id=request.user.id).exists()):
             messages.error(request, "You must be a team member of this sprint to update its tasks.")
+            if next_url and next_url.startswith('/'):
+                return redirect(next_url)
             return redirect("backlog:product_backlog")
         new_status = request.POST.get('status')
         if new_status in dict(Task.STATUS_CHOICES):
@@ -490,7 +493,14 @@ def update_task_status(request, task_id):
                 changed_by=request.user,
                 description=f"{request.user.get_full_name() or request.user.username} updated status to '{task.get_status_display()}'"
             )
-            
+
+    if next_url and next_url.startswith('/'):
+        return redirect(next_url)
+
+    referer = request.META.get('HTTP_REFERER')
+    if referer and task.sprint_id and f'/sprints/{task.sprint_id}/backlog/' in referer:
+        return redirect('backlog:sprint_backlog', sprint_id=task.sprint_id)
+
     return redirect('backlog:product_backlog')
 
 @login_required
@@ -567,7 +577,7 @@ def edit_sprint(request, sprint_id):
         form = SprintEditForm(request.POST, instance=sprint)
         if form.is_valid():
             changed_fields = form.changed_data
-            sprint = form.save()
+            sprint = form.save(user=request.user)
 
             if changed_fields:
                 for field in changed_fields:

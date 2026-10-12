@@ -288,8 +288,10 @@ class SprintEditForm(forms.ModelForm):
 
         return cleaned_data
 
-    def save(self, commit=True):
+    def save(self, commit=True, user=None):
         sprint = super().save(commit=False)
+        if user:
+            sprint._changed_by = user
         status = self.cleaned_data.get("status")
         if status in ["stopped", "completed"]:
             if self.cleaned_data.get("end_date"):

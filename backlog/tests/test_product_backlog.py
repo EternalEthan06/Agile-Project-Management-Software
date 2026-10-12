@@ -179,6 +179,58 @@ class ProductBacklogTests(TestCase):
         self.assertContains(response, "Sprint Options")
         self.assertContains(response, "bi-three-dots-vertical")
 
+    def test_sprint_backlog_management_has_back_button_to_sprint_board(self):
+        """In sprint backlog management view, a back button returns to the sprint board where all sprints are."""
+        self.sprint2.team_members.add(self.user)
+        url = reverse("backlog:sprint_backlog", args=[self.sprint2.id])
+        response = self.client.get(url)
+
+        self.assertEqual(response.status_code, 200)
+        sprint_board_url = reverse("backlog:product_backlog")
+        self.assertContains(response, 'id="backToSprintBoardBtn"')
+        self.assertContains(response, f'href="{sprint_board_url}"')
+        self.assertContains(response, "Back to Sprint Board")
+
+        # In the sprint board view (where all sprints are already displayed), the back button is not present
+        general_response = self.client.get(sprint_board_url)
+        self.assertNotContains(general_response, 'id="backToSprintBoardBtn"')
+
+    def test_update_task_status_from_sprint_backlog_view_redirects_back_to_sprint_backlog(self):
+        """Updating task status from sprint backlog management view stays on that sprint's backlog view."""
+        self.sprint2.team_members.add(self.user)
+        self.task2.sprint = self.sprint2
+        self.task2.save()
+        sprint_backlog_url = reverse("backlog:sprint_backlog", args=[self.sprint2.id])
+
+        # Verify HTML form contains hidden next input with sprint backlog url
+        get_response = self.client.get(sprint_backlog_url)
+        self.assertContains(get_response, f'<input type="hidden" name="next" value="{sprint_backlog_url}">')
+
+        # POST with next parameter
+        post_response = self.client.post(
+            reverse("backlog:update_task_status", args=[self.task2.id]),
+            {"status": "in_progress", "next": sprint_backlog_url},
+        )
+        self.assertRedirects(post_response, sprint_backlog_url)
+        self.task2.refresh_from_db()
+        self.assertEqual(self.task2.status, "in_progress")
+
+    def test_update_task_status_with_referer_redirects_back_to_sprint_backlog(self):
+        """Updating task status without next param but with referer redirects back to sprint backlog."""
+        self.sprint2.team_members.add(self.user)
+        self.task2.sprint = self.sprint2
+        self.task2.save()
+        sprint_backlog_url = reverse("backlog:sprint_backlog", args=[self.sprint2.id])
+
+        post_response = self.client.post(
+            reverse("backlog:update_task_status", args=[self.task2.id]),
+            {"status": "completed"},
+            HTTP_REFERER=f"http://testserver{sprint_backlog_url}",
+        )
+        self.assertRedirects(post_response, sprint_backlog_url)
+        self.task2.refresh_from_db()
+        self.assertEqual(self.task2.status, "completed")
+
     def test_admin_sees_deleted_links_and_create_sprint_on_general_backlog(self):
         """On sprint board (/backlog/), admin sees Deleted Sprints and Create sprint, but task actions are in product backlog."""
         admin_user = User.objects.create_user(

@@ -311,7 +311,7 @@ def save_board_preference(
 
 
 @transaction.atomic
-def change_sprint_status(*, sprint_id, status):
+def change_sprint_status(*, sprint_id, status, changed_by=None):
     """
     Update Sprint status while enforcing the single-active-Sprint rule.
     """
@@ -383,6 +383,8 @@ def change_sprint_status(*, sprint_id, status):
             )
 
     sprint.status = status
+    if changed_by is not None:
+        sprint._changed_by = changed_by
     update_fields = ['status']
 
     # AC: If by manual the sprint is set to cancelled or completed, change end date to current date

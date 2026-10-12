@@ -428,6 +428,7 @@ def sprint_status_endpoint(request, sprint_id):
         sprint, changed = change_sprint_status(
             sprint_id=sprint_id,
             status=form.cleaned_data['status'],
+            changed_by=request.user,
         )
     except ValidationError as error:
         return JsonResponse(
