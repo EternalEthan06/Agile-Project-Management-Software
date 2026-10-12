@@ -34,17 +34,17 @@
         <a href="{% url 'backlog:product_backlog_only' %}" class="text-decoration-none py-2 px-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
             Product Backlog
         </a>
+        {% if user.is_staff or user.is_superuser %}
+        <a href="{% url 'accounts:admin_dashboard' %}" class="text-decoration-none py-2 px-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
+            <i class="bi bi-speedometer2 me-1"></i> Dashboard
+        </a>
+        {% endif %}
     </div>
 
     <div class="mb-3">
         <a href="{% url 'backlog:product_backlog' %}" class="back-link d-inline-flex align-items-center gap-1" id="backToSprintBoardFromKanban">
             <i class="bi bi-arrow-left"></i> Back to Sprint Board
         </a>
-        {% if user.is_staff or user.is_superuser %}
-        <a href="{% url 'accounts:admin_dashboard' %}" class="text-decoration-none py-2 px-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
-            <i class="bi bi-speedometer2 me-1"></i> Dashboard
-        </a>
-        {% endif %}
     </div>
 
     <!-- Top Sprint Selection & Controls -->
