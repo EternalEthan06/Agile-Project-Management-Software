@@ -22,6 +22,7 @@ from .sprint_forms import (
 )
 
 from .sprint_services import (
+    auto_update_sprint_statuses,
     change_sprint_status,
     change_sprint_task_status,
     move_task,
@@ -427,6 +428,7 @@ def sprint_status_endpoint(request, sprint_id):
         sprint, changed = change_sprint_status(
             sprint_id=sprint_id,
             status=form.cleaned_data['status'],
+            changed_by=request.user,
         )
     except ValidationError as error:
         return JsonResponse(
@@ -446,6 +448,9 @@ def sprint_status_endpoint(request, sprint_id):
                 'status': sprint.status,
                 'status_label': (
                     sprint.get_status_display()
+                ),
+                'end_date': (
+                    sprint.end_date.isoformat() if sprint.end_date else None
                 ),
             },
         }

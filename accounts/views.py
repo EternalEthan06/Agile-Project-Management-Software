@@ -10,8 +10,9 @@ from .models import AccountSecurity
 
 
 def login_view(request):
+    next_url = request.POST.get("next") or request.GET.get("next")
     if request.user.is_authenticated:
-        return redirect("backlog:home")
+        return redirect(next_url or "backlog:product_backlog")
 
     if request.method == "POST":
         form = EmailLoginForm(
@@ -24,7 +25,7 @@ def login_view(request):
             login(request, form.user)
             if security.must_change_password:
                 return redirect("accounts:change_password")
-            return redirect("backlog:home")
+            return redirect(next_url or "backlog:product_backlog")
     else:
         form = EmailLoginForm(request=request)
 

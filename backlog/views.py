@@ -1,14 +1,26 @@
+from datetime import datetime, time, timedelta
+
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
+from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required, user_passes_test
-from .forms import SprintCreateForm, SprintEditForm, TaskCreateForm, TaskEditForm
 from django.db.models import Sum, Q, Case, When, Value, IntegerField
-from .models import Task, Tag, Sprint, SprintHistory, TaskHistory, SprintBoardPreference
-from .sprint_forms import WorkSessionForm
-from .sprint_services import work_time_unavailable_reason
-from .burndown import build_sprint_burndown
 from django.utils import timezone
 from django.urls import reverse
+
+from .forms import SprintCreateForm, SprintEditForm, TaskCreateForm, TaskEditForm
+from .models import (
+    Task,
+    Tag,
+    Sprint,
+    SprintHistory,
+    TaskHistory,
+    SprintBoardPreference,
+    TaskWorkSession,
+)
+from .sprint_forms import WorkSessionForm
+from .sprint_services import work_time_unavailable_reason, auto_update_sprint_statuses
+from .burndown import build_sprint_burndown
 
 
 def available_sprints(user):
@@ -20,7 +32,7 @@ def available_sprints(user):
 
 @login_required
 def home(request):
-    return redirect("backlog:sprint_board")
+    return redirect("backlog:product_backlog")
 
 
 @login_required
@@ -115,7 +127,7 @@ def product_backlog(request, sprint_id=None):
             or request.user.pk in {sprint.product_owner_id, sprint.scrum_master_id}
             or any(member.pk == request.user.pk for member in sprint.team_members.all())
         )
-        sprint.can_drop = sprint.can_edit and sprint.status == 'active'
+        sprint.can_drop = sprint.can_edit and sprint.status not in ['stopped', 'cancelled', 'completed']
         sprint.can_drag = sprint.can_edit and sprint.status != 'completed'
 
     context = {
@@ -125,7 +137,7 @@ def product_backlog(request, sprint_id=None):
         'accessible_sprints': accessible_sprints,
         'selected_sprint': selected_sprint,
         'backlog_url': request.path,
-        'page_title': f'{selected_sprint.name} Backlog' if selected_sprint else 'Backlog Management',
+        'page_title': f'{selected_sprint.name} Backlog Management' if selected_sprint else 'Sprint Board',
         'all_tags': all_tags,
         'selected_tags': selected_tags,
         'selected_priority': selected_priority,
@@ -141,6 +153,91 @@ def product_backlog(request, sprint_id=None):
 
     # Original US-03 return statement
     return render(request, 'backlog/product_backlog.html', context)
+
+
+@login_required
+def product_backlog_only(request):
+    """
+    Standalone Product Backlog view.
+    Displays only product backlog tasks (tasks where sprint__isnull=True)
+    without any sprint backlog, sprint creation, or sprint recovery elements.
+    """
+    all_product_tasks = Task.objects.filter(is_deleted=False, sprint__isnull=True)
+    tasks = all_product_tasks.select_related('assignee').prefetch_related('tags')
+
+    search_query = request.GET.get('search', '').strip()
+    selected_tags = request.GET.getlist('tag')
+    selected_priority = request.GET.get('priority', '').strip()
+    selected_type = request.GET.get('type', '').strip()
+    selected_status = request.GET.get('status', '').strip()
+    sort_by = request.GET.get('sort', 'urgent_to_lowest').strip()
+
+    if search_query:
+        tasks = tasks.filter(
+            Q(title__icontains=search_query) |
+            Q(description__icontains=search_query) |
+            Q(acceptance_criteria__icontains=search_query)
+        )
+
+    if selected_tags:
+        for tag_name in selected_tags:
+            if tag_name:
+                tasks = tasks.filter(tags__name=tag_name)
+
+    if selected_priority:
+        tasks = tasks.filter(priority=selected_priority)
+
+    if selected_type:
+        tasks = tasks.filter(item_type=selected_type)
+
+    if selected_status:
+        tasks = tasks.filter(status=selected_status)
+
+    priority_order = Case(
+        When(priority='urgent', then=Value(4)),
+        When(priority='important', then=Value(3)),
+        When(priority='medium', then=Value(2)),
+        When(priority='low', then=Value(1)),
+        default=Value(0),
+        output_field=IntegerField(),
+    )
+
+    if sort_by in ['priority_asc', 'lowest_to_urgent']:
+        tasks = tasks.annotate(p_val=priority_order).order_by('p_val', '-created_at')
+    elif sort_by in ['priority_desc', 'urgent_to_lowest']:
+        tasks = tasks.annotate(p_val=priority_order).order_by('-p_val', '-created_at')
+    elif sort_by in ['created_asc', 'oldest_to_recent']:
+        tasks = tasks.order_by('created_at')
+    elif sort_by in ['created_desc', 'recent_to_oldest']:
+        tasks = tasks.order_by('-created_at')
+    else:
+        tasks = tasks.annotate(p_val=priority_order).order_by('-p_val', '-created_at')
+
+    total_items = all_product_tasks.count()
+    total_points = all_product_tasks.aggregate(total=Sum('story_points'))['total'] or 0
+    story_count = all_product_tasks.filter(item_type='story').count()
+    bug_count = all_product_tasks.filter(item_type='bug').count()
+
+    all_tags = Tag.objects.all()
+
+    context = {
+        'tasks': tasks,
+        'backlog_url': request.path,
+        'page_title': 'Product Backlog',
+        'all_tags': all_tags,
+        'selected_tags': selected_tags,
+        'selected_priority': selected_priority,
+        'selected_type': selected_type,
+        'selected_status': selected_status,
+        'search_query': search_query,
+        'sort_by': sort_by,
+        'total_items': total_items,
+        'total_points': total_points,
+        'story_count': story_count,
+        'bug_count': bug_count,
+    }
+
+    return render(request, 'backlog/product_backlog_only.html', context)
 
 
 @login_required
@@ -267,7 +364,7 @@ def delete_task(request, task_id):
                 f'Deleted Tasks recovery limit of 50 has been reached.',
             )
 
-            return redirect("backlog:product_backlog")
+            return redirect("backlog:product_backlog_only")
 
         # Normal soft delete while fewer than 50 recoverable tasks exist.
         task.is_deleted = True
@@ -287,7 +384,7 @@ def delete_task(request, task_id):
             f'"{task.title}" was deleted from the Product Backlog.',
         )
 
-        return redirect("backlog:product_backlog")
+        return redirect("backlog:product_backlog_only")
 
     return render(
         request,
@@ -377,11 +474,14 @@ def update_task_status(request, task_id):
     """
     US: Update Task Status from backlog list view.
     """
-    if request.method == "POST":
-        task = get_object_or_404(Task, pk=task_id, is_deleted=False)
+    task = get_object_or_404(Task, pk=task_id, is_deleted=False)
+    next_url = request.POST.get('next') or request.GET.get('next')
 
+    if request.method == "POST":
         if task.sprint and not (request.user.is_staff or request.user.is_superuser or task.sprint.team_members.filter(id=request.user.id).exists()):
             messages.error(request, "You must be a team member of this sprint to update its tasks.")
+            if next_url and next_url.startswith('/'):
+                return redirect(next_url)
             return redirect("backlog:product_backlog")
         new_status = request.POST.get('status')
         if new_status in dict(Task.STATUS_CHOICES):
@@ -393,7 +493,14 @@ def update_task_status(request, task_id):
                 changed_by=request.user,
                 description=f"{request.user.get_full_name() or request.user.username} updated status to '{task.get_status_display()}'"
             )
-            
+
+    if next_url and next_url.startswith('/'):
+        return redirect(next_url)
+
+    referer = request.META.get('HTTP_REFERER')
+    if referer and task.sprint_id and f'/sprints/{task.sprint_id}/backlog/' in referer:
+        return redirect('backlog:sprint_backlog', sprint_id=task.sprint_id)
+
     return redirect('backlog:product_backlog')
 
 @login_required
@@ -470,7 +577,7 @@ def edit_sprint(request, sprint_id):
         form = SprintEditForm(request.POST, instance=sprint)
         if form.is_valid():
             changed_fields = form.changed_data
-            sprint = form.save()
+            sprint = form.save(user=request.user)
 
             if changed_fields:
                 for field in changed_fields:
@@ -910,8 +1017,8 @@ def delete_sprint(request, sprint_id):
         messages.error(request, "Sprint was not found.")
         return redirect("backlog:product_backlog")
 
-    if sprint.status not in ["stopped", "not_started"]:
-        messages.error(request, "Only stopped or not-started sprints can be deleted.")
+    if sprint.status not in ["stopped", "cancelled", "not_started"]:
+        messages.error(request, "Only cancelled or not-started sprints can be deleted.")
         return redirect("backlog:product_backlog")
 
     if request.method == "POST":
@@ -924,4 +1031,246 @@ def delete_sprint(request, sprint_id):
         request,
         "backlog/delete_sprint.html",
         {"sprint": sprint},
+    )
+
+def _dashboard_date_range(request):
+    """
+    Parse the dashboard start and end dates.
+
+    If no dates are supplied, today's date is used.
+    If the start date is after the end date, the dates are swapped.
+    """
+    today = timezone.localdate()
+
+    start_date_text = request.GET.get("start_date", "").strip()
+    end_date_text = request.GET.get("end_date", "").strip()
+
+    try:
+        start_date = (
+            datetime.strptime(start_date_text, "%Y-%m-%d").date()
+            if start_date_text
+            else today
+        )
+    except ValueError:
+        start_date = today
+
+    try:
+        end_date = (
+            datetime.strptime(end_date_text, "%Y-%m-%d").date()
+            if end_date_text
+            else today
+        )
+    except ValueError:
+        end_date = today
+
+    if start_date > end_date:
+        start_date, end_date = end_date, start_date
+
+    current_timezone = timezone.get_current_timezone()
+
+    range_start = timezone.make_aware(
+        datetime.combine(start_date, time.min),
+        current_timezone,
+    )
+
+    range_end = timezone.make_aware(
+        datetime.combine(
+            end_date + timedelta(days=1),
+            time.min,
+        ),
+        current_timezone,
+    )
+
+    day_count = (end_date - start_date).days + 1
+
+    return start_date, end_date, range_start, range_end, day_count
+
+
+def _session_seconds_in_range(session, range_start, range_end):
+    """
+    Return only the portion of a work session that falls inside
+    the selected dashboard date range.
+    """
+    overlap_start = max(session.started_at, range_start)
+    overlap_end = min(session.ended_at, range_end)
+
+    if overlap_end <= overlap_start:
+        return 0
+
+    return (overlap_end - overlap_start).total_seconds()
+
+
+@login_required
+def admin_dashboard(request):
+    """
+    US-24: View Admin Dashboard.
+    US-26: Sort Dashboard Team Members.
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to view the admin dashboard.",
+        )
+        return redirect("backlog:product_backlog")
+
+    (
+        start_date,
+        end_date,
+        range_start,
+        range_end,
+        day_count,
+    ) = _dashboard_date_range(request)
+
+    User = get_user_model()
+
+    team_members = User.objects.filter(
+        is_active=True,
+        is_staff=False,
+        is_superuser=False,
+    ).order_by(
+        "first_name",
+        "last_name",
+        "username",
+    )
+
+    members = []
+
+    for member in team_members:
+        sessions = TaskWorkSession.objects.filter(
+            user=member,
+            started_at__lt=range_end,
+            ended_at__gt=range_start,
+        )
+
+        total_seconds = sum(
+            _session_seconds_in_range(
+                session,
+                range_start,
+                range_end,
+            )
+            for session in sessions
+        )
+
+        average_seconds = total_seconds / day_count
+
+        members.append(
+            {
+                "user": member,
+                "total_seconds": total_seconds,
+                "average_seconds": average_seconds,
+                "total_hours": round(total_seconds / 3600, 2),
+                "average_hours": round(average_seconds / 3600, 2),
+            }
+        )
+
+    sort_order = request.GET.get("sort", "").strip()
+
+    if sort_order == "low_to_high":
+        members.sort(
+            key=lambda member: member["average_seconds"]
+        )
+
+    elif sort_order == "high_to_low":
+        members.sort(
+            key=lambda member: member["average_seconds"],
+            reverse=True,
+        )
+
+    context = {
+        "members": members,
+        "start_date": start_date,
+        "end_date": end_date,
+        "day_count": day_count,
+        "sort_order": sort_order,
+    }
+
+    return render(
+        request,
+        "backlog/admin_dashboard.html",
+        context,
+    )
+
+
+@login_required
+def dashboard_member_detail(request, user_id):
+    """
+    US-24 AC8:
+    Allow the admin to view time information for one team member.
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to view dashboard details.",
+        )
+        return redirect("backlog:product_backlog")
+
+    (
+        start_date,
+        end_date,
+        range_start,
+        range_end,
+        day_count,
+    ) = _dashboard_date_range(request)
+
+    User = get_user_model()
+
+    member = get_object_or_404(
+        User,
+        pk=user_id,
+        is_active=True,
+        is_staff=False,
+        is_superuser=False,
+    )
+
+    sessions = (
+        TaskWorkSession.objects.filter(
+            user=member,
+            started_at__lt=range_end,
+            ended_at__gt=range_start,
+        )
+        .select_related(
+            "task",
+            "task__sprint",
+        )
+        .order_by("-started_at")
+    )
+
+    session_rows = []
+    total_seconds = 0
+
+    for session in sessions:
+        duration_seconds = _session_seconds_in_range(
+            session,
+            range_start,
+            range_end,
+        )
+
+        total_seconds += duration_seconds
+
+        session_rows.append(
+            {
+                "session": session,
+                "duration_seconds": duration_seconds,
+                "duration_hours": round(duration_seconds / 3600, 2),
+            }
+        )
+
+    average_seconds = total_seconds / day_count
+
+    context = {
+        "member": member,
+        "sessions": session_rows,
+        "start_date": start_date,
+        "end_date": end_date,
+        "day_count": day_count,
+        "total_seconds": total_seconds,
+        "average_seconds": average_seconds,
+        "total_hours": round(total_seconds / 3600, 2),
+        "average_hours": round(average_seconds / 3600, 2),
+    }
+
+    return render(
+        request,
+        "backlog/dashboard_member_detail.html",
+        context,
     )
