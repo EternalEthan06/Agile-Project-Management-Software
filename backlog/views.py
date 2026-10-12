@@ -32,7 +32,7 @@ def available_sprints(user):
 
 @login_required
 def home(request):
-    return redirect("backlog:sprint_board")
+    return redirect("backlog:product_backlog")
 
 
 @login_required

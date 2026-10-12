@@ -189,11 +189,49 @@ class ProductBacklogTests(TestCase):
         sprint_board_url = reverse("backlog:product_backlog")
         self.assertContains(response, 'id="backToSprintBoardBtn"')
         self.assertContains(response, f'href="{sprint_board_url}"')
-        self.assertContains(response, "Back to Sprint Board")
+        self.assertContains(response, "Back")
 
         # In the sprint board view (where all sprints are already displayed), the back button is not present
         general_response = self.client.get(sprint_board_url)
         self.assertNotContains(general_response, 'id="backToSprintBoardBtn"')
+
+    def test_sprint_board_header_manage_sprint_and_dblclick_and_sprint_info(self):
+        """On sprint board, each sprint header has Manage sprint button, dblclick on name navigates to edit, and 3-dots has Sprint Information."""
+        self.sprint2.team_members.add(self.user)
+        sprint_board_url = reverse("backlog:product_backlog")
+        response = self.client.get(sprint_board_url)
+
+        self.assertEqual(response.status_code, 200)
+        # Manage sprint button exists and links to sprint backlog
+        sprint_backlog_url = reverse("backlog:sprint_backlog", args=[self.sprint2.id])
+        self.assertContains(response, "Manage sprint")
+        self.assertContains(response, sprint_backlog_url)
+
+        # Sprint name has ondblclick pointing to edit sprint
+        edit_sprint_url = reverse("backlog:edit_sprint", args=[self.sprint2.id])
+        self.assertContains(response, edit_sprint_url)
+        self.assertContains(response, "ondblclick=")
+
+        # 3 dots menu has Sprint Information and View Board, not Edit Sprint
+        sprint_detail_url = reverse("backlog:sprint_detail", args=[self.sprint2.id])
+        self.assertContains(response, "Sprint Information")
+        self.assertContains(response, sprint_detail_url)
+        self.assertNotContains(response, "Edit Sprint")
+        view_board_url = reverse("backlog:sprint_board_detail", args=[self.sprint2.id])
+        self.assertContains(response, "View Board")
+        self.assertContains(response, view_board_url)
+        self.assertNotContains(response, "View Kanban Board")
+
+    def test_edit_sprint_page_has_manage_sprint_button(self):
+        """On top of edit sprint form, a Manage Sprint button takes the user to the sprint backlog management view."""
+        self.sprint2.team_members.add(self.user)
+        response = self.client.get(reverse("backlog:edit_sprint", args=[self.sprint2.id]))
+
+        self.assertEqual(response.status_code, 200)
+        sprint_backlog_url = reverse("backlog:sprint_backlog", args=[self.sprint2.id])
+        self.assertContains(response, "Manage Sprint")
+        self.assertContains(response, sprint_backlog_url)
+        self.assertContains(response, 'id="manageSprintTopBtn"')
 
     def test_update_task_status_from_sprint_backlog_view_redirects_back_to_sprint_backlog(self):
         """Updating task status from sprint backlog management view stays on that sprint's backlog view."""

@@ -170,25 +170,41 @@ class ProductBacklogOnlyViewTests(TestCase):
         self.assertEqual(response.context["bug_count"], 1)
 
     def test_tab_strip_includes_product_backlog_tab(self):
-        """The tab bar across backlog/board views includes the 3 tabs: Product Backlog, Sprint Board, and Kanban Board."""
+        """The tab bar has Sprint Board first, Product Backlog second, and Kanban Board tab removed."""
         self.client.force_login(self.user)
-        # Check kanban board tab bar
-        response_board = self.client.get(reverse("backlog:sprint_board"))
-        self.assertContains(response_board, "Product Backlog")
-        self.assertContains(response_board, "Sprint Board")
-        self.assertContains(response_board, "Kanban Board")
-        self.assertContains(response_board, self.url)
+        def get_tab_strip(html):
+            start = html.find('class="d-flex border-bottom mb-4')
+            self.assertNotEqual(start, -1, "Tab strip container not found in view")
+            end = html.find('</div>', start)
+            return html[start:end]
 
-        # Check sprint board tab bar
+        # Check kanban board view tab strip
+        response_board = self.client.get(reverse("backlog:sprint_board"))
+        tab_board = get_tab_strip(response_board.content.decode())
+        self.assertIn("Sprint Board", tab_board)
+        self.assertIn("Product Backlog", tab_board)
+        self.assertNotIn("Kanban Board", tab_board)
+        self.assertTrue(tab_board.index("Sprint Board") < tab_board.index("Product Backlog"))
+        self.assertContains(response_board, "Back to Sprint Board")
+
+        # Check sprint board tab bar - Kanban Board is not in tab bar
         response_backlog = self.client.get(reverse("backlog:product_backlog"))
-        self.assertContains(response_backlog, "Product Backlog")
-        self.assertContains(response_backlog, "Sprint Board")
-        self.assertContains(response_backlog, "Kanban Board")
-        self.assertContains(response_backlog, self.url)
+        tab_backlog = get_tab_strip(response_backlog.content.decode())
+        self.assertIn("Sprint Board", tab_backlog)
+        self.assertIn("Product Backlog", tab_backlog)
+        self.assertNotIn("Kanban Board", tab_backlog)
+        self.assertTrue(tab_backlog.index("Sprint Board") < tab_backlog.index("Product Backlog"))
 
         # Check product backlog standalone view itself
         response_pb = self.client.get(self.url)
-        self.assertContains(response_pb, "Product Backlog")
-        self.assertContains(response_pb, "Sprint Board")
-        self.assertContains(response_pb, "Kanban Board")
-        self.assertContains(response_pb, self.url)
+        tab_pb = get_tab_strip(response_pb.content.decode())
+        self.assertIn("Sprint Board", tab_pb)
+        self.assertIn("Product Backlog", tab_pb)
+        self.assertNotIn("Kanban Board", tab_pb)
+        self.assertTrue(tab_pb.index("Sprint Board") < tab_pb.index("Product Backlog"))
+
+    def test_default_landing_view_is_sprint_board(self):
+        """Authenticated users visiting the home URL or logging in land on the Sprint Board."""
+        self.client.force_login(self.user)
+        response_home = self.client.get(reverse("backlog:home"))
+        self.assertRedirects(response_home, reverse("backlog:product_backlog"))
