@@ -157,12 +157,11 @@ class CreateTaskTests(TestCase):
 
     def test_required_information_is_enforced(self):
         """
-        Required task information cannot be empty.
+        Required task information (title, description) cannot be empty.
         """
         invalid_data = self.valid_data.copy()
         invalid_data["title"] = ""
         invalid_data["description"] = ""
-        invalid_data["assignee"] = ""
 
         response = self.client.post(
             self.url,
@@ -174,8 +173,24 @@ class CreateTaskTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("title", form.errors)
         self.assertIn("description", form.errors)
-        self.assertIn("assignee", form.errors)
         self.assertEqual(Task.objects.count(), 0)
+
+    def test_create_task_with_empty_assignee(self):
+        """
+        Task assignee is optional and can be left empty.
+        """
+        data = self.valid_data.copy()
+        data["assignee"] = ""
+
+        response = self.client.post(
+            self.url,
+            data,
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Task.objects.count(), 1)
+        task = Task.objects.first()
+        self.assertIsNone(task.assignee)
 
     def test_removed_fields_are_not_in_create_form(self):
         """

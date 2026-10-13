@@ -174,10 +174,6 @@
                                         Team member
                                     </option>
 
-                                    <option value="owner" {% if form.role.value == 'owner' %}selected{% endif %}>
-                                        Product owner
-                                    </option>
-
                                     <option value="admin" {% if form.role.value == 'admin' %}selected{% endif %}>
                                         Administrator
                                     </option>
@@ -210,70 +206,6 @@
                                 </select>
                             </div>
 
-                            <div class="col-12 col-md-6">
-                                <label for="temporary-password"
-                                       class="form-label">
-                                    Temporary password <span>*</span>
-                                </label>
-
-                                <div class="password-control">
-                                    <input
-                                        id="temporary-password"
-                                        name="password"
-                                        type="password"
-                                        class="form-control {% if form.password.errors %}is-invalid{% endif %}"
-                                        autocomplete="new-password"
-                                        placeholder="Enter a temporary password"
-                                        minlength="8"
-                                        required>
-
-                                    <button
-                                        class="password-toggle"
-                                        type="button"
-                                        data-password-toggle="temporary-password"
-                                        aria-label="Show temporary password">
-                                        <i class="bi bi-eye"></i>
-                                    </button>
-                                </div>
-                                {% if form.password.errors %}
-                                <div class="invalid-feedback d-block">
-                                    {{ form.password.errors.0 }}
-                                </div>
-                                {% endif %}
-                            </div>
-
-                            <div class="col-12 col-md-6">
-                                <label for="temporary-password-confirm"
-                                       class="form-label">
-                                    Confirm password <span>*</span>
-                                </label>
-
-                                <div class="password-control">
-                                    <input
-                                        id="temporary-password-confirm"
-                                        name="password_confirm"
-                                        type="password"
-                                        class="form-control {% if form.password_confirm.errors %}is-invalid{% endif %}"
-                                        autocomplete="new-password"
-                                        placeholder="Re-enter the password"
-                                        minlength="8"
-                                        required>
-
-                                    <button
-                                        class="password-toggle"
-                                        type="button"
-                                        data-password-toggle="temporary-password-confirm"
-                                        aria-label="Show confirmed password">
-                                        <i class="bi bi-eye"></i>
-                                    </button>
-                                </div>
-                                {% if form.password_confirm.errors %}
-                                <div class="invalid-feedback d-block">
-                                    {{ form.password_confirm.errors.0 }}
-                                </div>
-                                {% endif %}
-                            </div>
-
                         </div>
                     </div>
 
@@ -296,30 +228,4 @@
         </div>
     </div>
 </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-document.querySelectorAll("[data-password-toggle]").forEach((button) => {
-    button.addEventListener("click", () => {
-        const input = document.getElementById(
-            button.dataset.passwordToggle
-        );
-
-        const passwordIsVisible = input.type === "text";
-
-        input.type = passwordIsVisible ? "password" : "text";
-
-        button.setAttribute(
-            "aria-label",
-            passwordIsVisible ? "Show password" : "Hide password"
-        );
-
-        button.querySelector("i").className =
-            passwordIsVisible
-                ? "bi bi-eye"
-                : "bi bi-eye-slash";
-    });
-});
-</script>
 {% endblock %}

@@ -1,135 +1,153 @@
-/**
- * AgileFlow Sprint Board Interactivity (US15-18)
- * Handles:
- * - Kanban drag-and-drop between columns (Not Started, Active, Completed)
- * - List view task status menu dropdown updates
- * - Kanban / List view toggle switch with saved preference
- */
-
+/** Drag and Drop logic for Kanban Board — Optimistic UI */
 document.addEventListener('DOMContentLoaded', () => {
-    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || getCookie('csrftoken');
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+    let draggedItem = null;   // the .sprint-task-item wrapper
+    let originZone = null;    // the zone the task came from
 
+    function updateColumnCount(zone) {
+        const columnBox = zone.closest('.kanban-column-box');
+        if (!columnBox) return;
+        const count = zone.querySelectorAll('.sprint-task-item').length;
+        const badge = columnBox.querySelector('.column-count');
+        if (badge) badge.textContent = count;
 
+        // Toggle the empty placeholder
+        let placeholder = zone.querySelector('.empty-placeholder');
+        if (count === 0) {
+            if (!placeholder) {
+                placeholder = document.createElement('div');
+                placeholder.className = 'text-center text-muted p-4 border border-dashed rounded empty-placeholder';
+                placeholder.innerHTML = '<small>No tasks in this status</small>';
+                zone.appendChild(placeholder);
+            }
+        } else {
+            if (placeholder) placeholder.remove();
+        }
+    }
 
-    /* =========================================================
-       3. Kanban Drag and Drop (US-16)
-       ========================================================= */
-    let draggedCard = null;
+    function bindTaskEvents(taskItem) {
+        const card = taskItem.querySelector('.sticky-task-card');
+        if (!card || !card.draggable) return;
 
-    // Attach drag events to all cards
-    document.querySelectorAll('.sticky-task-card').forEach((card) => {
-        card.addEventListener('dragstart', (e) => {
-            draggedCard = card;
-            card.classList.add('is-dragging');
-            e.dataTransfer.effectAllowed = 'move';
+        taskItem.addEventListener('dragstart', (e) => {
+            draggedItem = taskItem;
+            originZone = taskItem.closest('.kanban-tasks-container');
             e.dataTransfer.setData('text/plain', card.dataset.taskId);
+            e.dataTransfer.effectAllowed = 'move';
+            // Delay adding class so the drag ghost renders cleanly
+            requestAnimationFrame(() => card.classList.add('dragging'));
         });
 
-        card.addEventListener('dragend', () => {
-            card.classList.remove('is-dragging');
-            document.querySelectorAll('.kanban-column-box').forEach((col) => col.classList.remove('drag-over'));
-            draggedCard = null;
+        taskItem.addEventListener('dragend', () => {
+            card.classList.remove('dragging');
+            draggedItem = null;
+            originZone = null;
+            document.querySelectorAll('.kanban-tasks-container').forEach(z => z.classList.remove('drag-over'));
         });
-    });
+    }
 
-    // Attach drop events to all 3 columns
-    document.querySelectorAll('.kanban-column-box').forEach((column) => {
-        column.addEventListener('dragover', (e) => {
+    // Bind existing task items
+    document.querySelectorAll('.sprint-task-item').forEach(bindTaskEvents);
+
+    // Drop zone logic
+    document.querySelectorAll('.kanban-tasks-container').forEach(zone => {
+        zone.addEventListener('dragover', (e) => {
             e.preventDefault();
             e.dataTransfer.dropEffect = 'move';
-            column.classList.add('drag-over');
-        });
-
-        column.addEventListener('dragleave', (e) => {
-            if (!column.contains(e.relatedTarget)) {
-                column.classList.remove('drag-over');
+            if (!zone.classList.contains('drag-over')) {
+                document.querySelectorAll('.kanban-tasks-container').forEach(z => z.classList.remove('drag-over'));
+                zone.classList.add('drag-over');
             }
         });
 
-        column.addEventListener('drop', (e) => {
+        zone.addEventListener('dragleave', (e) => {
+            // Only remove if actually leaving the zone, not entering a child
+            if (!zone.contains(e.relatedTarget)) {
+                zone.classList.remove('drag-over');
+            }
+        });
+
+        zone.addEventListener('drop', async (e) => {
             e.preventDefault();
-            column.classList.remove('drag-over');
+            zone.classList.remove('drag-over');
 
-            if (!draggedCard) return;
+            if (!draggedItem) return;
+            const columnBox = zone.closest('.kanban-column-box');
+            if (!columnBox) return;
 
-            const taskId = draggedCard.dataset.taskId;
-            const targetStatus = column.dataset.status;
-            const currentStatus = draggedCard.dataset.status;
+            const newStatus = columnBox.dataset.status;
+            const card = draggedItem.querySelector('.sticky-task-card');
+            const taskId = card?.dataset.taskId;
+            if (!taskId) return;
 
-            if (targetStatus === currentStatus) return;
+            const oldStatus = card.dataset.status;
+            const storyPoints = Number(card.dataset.storyPoints) || 0;
 
-            const targetContainer = column.querySelector('.kanban-tasks-container');
-            const placeholder = targetContainer.querySelector('.empty-placeholder');
+            // Optimistic UI: move the card immediately
+            const placeholder = zone.querySelector('.empty-placeholder');
             if (placeholder) placeholder.remove();
+            zone.appendChild(draggedItem);
+            updateColumnCount(originZone);
+            updateColumnCount(zone);
 
-            targetContainer.appendChild(draggedCard);
-            draggedCard.dataset.status = targetStatus;
-
-            // Update badge color inside card
-            const badge = draggedCard.querySelector('.sticky-task-meta .badge:nth-child(2)');
-            if (badge) {
-                if (targetStatus === 'completed') {
-                    badge.className = 'badge bg-success text-white rounded-pill px-2';
-                } else if (targetStatus === 'in_progress') {
-                    badge.className = 'badge bg-warning text-dark rounded-pill px-2';
-                } else {
-                    badge.className = 'badge bg-secondary text-white rounded-pill px-2';
-                }
+            // If dropped in the same status column, no status update is needed
+            if (oldStatus === newStatus) {
+                return;
             }
 
-            updateColumnCounts();
+            // Immediately update card status attribute
+            card.dataset.status = newStatus;
 
-            // Send AJAX update
-            updateTaskStatus(taskId, targetStatus);
+            // Instantly update burndown chart (simultaneous optimistic update)
+            document.dispatchEvent(new CustomEvent('sprint-task-status-optimistic', {
+                detail: {
+                    taskId,
+                    oldStatus,
+                    newStatus,
+                    storyPoints,
+                },
+            }));
+
+            // Save to server in background
+            const data = new FormData();
+            data.append('status', newStatus);
+            try {
+                const response = await fetch(`/tasks/${taskId}/sprint-status/`, {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrfToken },
+                    body: data,
+                });
+
+                if (response.redirected) {
+                    window.location.assign(response.url);
+                    return;
+                }
+
+                const result = await response.json();
+                if (!response.ok || !result.ok) {
+                    throw new Error(Object.values(result.errors || {}).flat().join(' ') || 'Unable to update task status.');
+                }
+
+                // Dispatch event with authoritative burndown from server
+                document.dispatchEvent(new CustomEvent('sprint-task-status-changed', {
+                    detail: {
+                        taskId,
+                        newStatus,
+                        burndown: result.burndown,
+                    },
+                }));
+            } catch (err) {
+                // Rollback: move card back to origin
+                card.dataset.status = oldStatus;
+                if (originZone) {
+                    originZone.appendChild(draggedItem);
+                    updateColumnCount(zone);
+                    updateColumnCount(originZone);
+                }
+                alert(err.message || 'Unable to update task status. Please try again.');
+                // Re-sync burndown chart in case of rollback
+                document.dispatchEvent(new CustomEvent('sprint-task-status-changed'));
+            }
         });
     });
-
-    function updateTaskStatus(taskId, newStatus, callback) {
-        const formData = new FormData();
-        formData.append('status', newStatus);
-
-        fetch(`/tasks/${taskId}/sprint-status/`, {
-            method: 'POST',
-            headers: {
-                'X-CSRFToken': csrfToken,
-            },
-            body: formData,
-        })
-            .then((res) => res.json())
-            .then((data) => {
-                if (!data.ok) {
-                    alert('Could not update task status: ' + (data.errors?.task || data.errors?.status || 'Unknown error'));
-                    window.location.reload();
-                } else if (callback) {
-                    callback(data);
-                }
-            })
-            .catch((err) => {
-                console.error('Task status update failed:', err);
-                if (callback) callback();
-            });
-    }
-
-    function updateColumnCounts() {
-        document.querySelectorAll('.kanban-column-box').forEach((col) => {
-            const count = col.querySelectorAll('.sticky-task-card').length;
-            const badge = col.querySelector('.column-count');
-            if (badge) badge.textContent = count;
-        });
-    }
-
-    function getCookie(name) {
-        let cookieValue = null;
-        if (document.cookie && document.cookie !== '') {
-            const cookies = document.cookie.split(';');
-            for (let i = 0; i < cookies.length; i++) {
-                const cookie = cookies[i].trim();
-                if (cookie.substring(0, name.length + 1) === name + '=') {
-                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
-                    break;
-                }
-            }
-        }
-        return cookieValue;
-    }
 });

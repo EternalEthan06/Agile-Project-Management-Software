@@ -8,6 +8,7 @@ app_name = "accounts"
 urlpatterns = [
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),
+    path("password/change/", views.change_password_ui, name="change_password"),
 
     # US-11
     path(
@@ -35,10 +36,17 @@ urlpatterns = [
         name="register_account",
     ),
 
-    # US-25
+    # US-24, US-25, US-26
     path(
-        "accounts/team-member-summary/",
-        views.team_member_summary_ui,
-        name="team_member_summary",
+        "admin-dashboard/",
+        views.admin_dashboard_ui,
+        name="admin_dashboard",
+    ),
+
+    # Theme Preferences
+    path(
+        "theme/update/",
+        views.update_theme_preference,
+        name="update_theme_preference",
     ),
 ]

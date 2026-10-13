@@ -1,7 +1,9 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 
 from .models import Sprint, Task
+from .sprint_services import check_sprint_date_overlap
 
 
 class SprintCreateForm(forms.ModelForm):
@@ -83,6 +85,14 @@ class SprintCreateForm(forms.ModelForm):
                     "end_date",
                     "End date cannot be earlier than start date."
                 )
+            else:
+                # AC: Check for overlapping sprint date ranges
+                conflict = check_sprint_date_overlap(start_date, end_date)
+                if conflict:
+                    self.add_error(
+                        "start_date",
+                        f"Sprint dates cannot overlap with an existing sprint ({conflict.name}: {conflict.start_date} to {conflict.end_date})."
+                    )
 
         return cleaned_data
 
@@ -160,16 +170,79 @@ class SprintEditForm(forms.ModelForm):
             lambda obj: obj.get_full_name() or obj.username
         )
 
+        is_started = bool(
+            self.instance
+            and getattr(self.instance, "pk", None)
+            and self.instance.status in ["active", "stopped", "cancelled", "completed"]
+        )
+
+        clean_choices = []
+        seen_labels = set()
+        for code, label in Sprint.STATUS_CHOICES:
+            if code in ["not_started", "planning"]:
+                # AC: Once a sprint is started, it cannot be changed back to not started or planning
+                if is_started and not self.is_bound:
+                    continue
+                if label not in seen_labels:
+                    seen_labels.add(label)
+                    clean_choices.append((code, label))
+            elif code in ["stopped", "cancelled"]:
+                # Cancelled is only allowed if the sprint is currently active (or already cancelled)
+                is_active_or_cancelled = bool(
+                    self.instance
+                    and getattr(self.instance, "pk", None)
+                    and self.instance.status in ["active", "stopped", "cancelled"]
+                )
+                if not is_active_or_cancelled and not self.is_bound:
+                    continue
+                if "Cancelled" not in seen_labels:
+                    seen_labels.add("Cancelled")
+                    clean_choices.append(("stopped", "Cancelled"))
+            else:
+                if label not in seen_labels:
+                    seen_labels.add(label)
+                    clean_choices.append((code, label))
+
+        if self.is_bound:
+            # Allow codes during POST so clean_status can validate and give precise error messages
+            clean_choices.append(("cancelled", "Cancelled"))
+            clean_choices.append(("not_started", "Not Started"))
+            clean_choices.append(("planning", "Planning"))
+
+        self.fields["status"].choices = clean_choices
+
     def clean_name(self):
         name = self.cleaned_data.get("name", "").strip()
         if not name:
             raise forms.ValidationError("Sprint name is required.")
         return name
 
+    def clean_status(self):
+        status = self.cleaned_data.get("status")
+        if status == "cancelled":
+            status = "stopped"
+
+        current_status = getattr(self.instance, "status", None) if self.instance and self.instance.pk else None
+
+        # AC: Once a sprint is started, it cannot be changed back to not started or planning
+        if current_status in ["active", "stopped", "cancelled", "completed"]:
+            if status in ["not_started", "planning"]:
+                raise forms.ValidationError(
+                    "A started sprint cannot be changed back to not started or planning."
+                )
+
+        # AC: Cancelled status is only allowed if the sprint is currently active
+        if status == "stopped":
+            if current_status not in ["active", "stopped", "cancelled"]:
+                raise forms.ValidationError("Only active sprints can be cancelled.")
+
+        return status
+
     def clean(self):
         cleaned_data = super().clean()
         start_date = cleaned_data.get("start_date")
         end_date = cleaned_data.get("end_date")
+        status = cleaned_data.get("status")
 
         # Validate start date and end date
         if start_date and end_date:
@@ -178,8 +251,57 @@ class SprintEditForm(forms.ModelForm):
                     "end_date",
                     "End date cannot be earlier than start date."
                 )
+            else:
+                # AC: Check for overlapping sprint date ranges
+                conflict = check_sprint_date_overlap(
+                    start_date,
+                    end_date,
+                    exclude_sprint_id=self.instance.pk if self.instance else None
+                )
+                if conflict:
+                    self.add_error(
+                        "start_date",
+                        f"Sprint dates cannot overlap with an existing sprint ({conflict.name}: {conflict.start_date} to {conflict.end_date})."
+                    )
+
+        # Enforce single active sprint rule
+        if status == "active":
+            another_active = (
+                Sprint.objects.exclude(pk=self.instance.pk if self.instance else None)
+                .filter(status="active")
+                .exists()
+            )
+            if another_active:
+                self.add_error(
+                    "status",
+                    "Another Sprint is already active. Complete it first."
+                )
+
+        # AC: If by manual the sprint is set to cancelled or completed, change end date to current date
+        if status in ["stopped", "completed"]:
+            current_status = getattr(self.instance, "status", None) if self.instance and self.instance.pk else None
+            if current_status != status:
+                today = timezone.localdate()
+                cleaned_data["end_date"] = today
+                if start_date and start_date > today:
+                    cleaned_data["start_date"] = today
 
         return cleaned_data
+
+    def save(self, commit=True, user=None):
+        sprint = super().save(commit=False)
+        if user:
+            sprint._changed_by = user
+        status = self.cleaned_data.get("status")
+        if status in ["stopped", "completed"]:
+            if self.cleaned_data.get("end_date"):
+                sprint.end_date = self.cleaned_data.get("end_date")
+            if self.cleaned_data.get("start_date"):
+                sprint.start_date = self.cleaned_data.get("start_date")
+        if commit:
+            sprint.save()
+            self.save_m2m()
+        return sprint
 
 
 class TaskCreateForm(forms.ModelForm):
@@ -191,7 +313,6 @@ class TaskCreateForm(forms.ModelForm):
             "title",
             "item_type",
             "story_points",
-            "accumulated_hours",
             "tags",
             "priority",
             "assignee",
@@ -214,14 +335,6 @@ class TaskCreateForm(forms.ModelForm):
                     "min": 0,
                     "max": 10,
                     "step": 1,
-                }
-            ),
-            "accumulated_hours": forms.NumberInput(
-                attrs={
-                    "class": "form-control",
-                    "min": 0,
-                    "step": "0.1",
-                    "placeholder": "0.0",
                 }
             ),
             "tags": forms.CheckboxSelectMultiple,
@@ -248,17 +361,15 @@ class TaskCreateForm(forms.ModelForm):
         self.fields["title"].required = True
         self.fields["description"].required = True
         self.fields["tags"].required = True
-        self.fields["assignee"].required = True
-        self.fields["accumulated_hours"].required = False
+        self.fields["assignee"].required = False
 
         self.fields["item_type"].initial = "story"
         self.fields["story_points"].initial = 0
-        self.fields["accumulated_hours"].initial = 0.0
         self.fields["priority"].initial = "medium"
         self.fields["status"].initial = "not_started"
         self.fields["stage"].initial = "planning"
 
-        self.fields["assignee"].empty_label = "Choose an assignee"
+        self.fields["assignee"].empty_label = "Unassigned"
         
         User = get_user_model()
         user_queryset = User.objects.filter(is_superuser=False).order_by("first_name", "last_name", "username")
@@ -282,12 +393,6 @@ class TaskCreateForm(forms.ModelForm):
 
         return story_points
 
-    def clean_accumulated_hours(self):
-        hours = self.cleaned_data.get("accumulated_hours")
-        if hours is not None and hours < 0:
-            raise forms.ValidationError("Accumulated hours cannot be negative.")
-        return hours if hours is not None else 0.0
-
     def clean_attachment(self):
         attachment = self.cleaned_data.get("attachment")
 
@@ -308,7 +413,6 @@ class TaskEditForm(forms.ModelForm):
             "title",
             "item_type",
             "story_points",
-            "accumulated_hours",
             "tags",
             "priority",
             "assignee",
@@ -331,14 +435,6 @@ class TaskEditForm(forms.ModelForm):
                     "min": 0,
                     "max": 10,
                     "step": 1,
-                }
-            ),
-            "accumulated_hours": forms.NumberInput(
-                attrs={
-                    "class": "form-control",
-                    "min": 0,
-                    "step": "0.1",
-                    "placeholder": "0.0",
                 }
             ),
             "tags": forms.CheckboxSelectMultiple,
@@ -365,8 +461,8 @@ class TaskEditForm(forms.ModelForm):
         self.fields["title"].required = True
         self.fields["description"].required = True
         self.fields["tags"].required = True
-        self.fields["assignee"].required = True
-        self.fields["accumulated_hours"].required = False
+        self.fields["assignee"].required = False
+        self.fields["assignee"].empty_label = "Unassigned"
 
         User = get_user_model()
         user_queryset = User.objects.filter(is_superuser=False).order_by("first_name", "last_name", "username")
@@ -389,9 +485,3 @@ class TaskEditForm(forms.ModelForm):
             )
 
         return story_points
-
-    def clean_accumulated_hours(self):
-        hours = self.cleaned_data.get("accumulated_hours")
-        if hours is not None and hours < 0:
-            raise forms.ValidationError("Accumulated hours cannot be negative.")
-        return hours if hours is not None else 0.0    

@@ -24,20 +24,25 @@ class US15MoveTasksTestCase(TestCase):
             first_name="Sprint",
             last_name="Developer",
         )
+        from accounts.models import AccountSecurity
+        AccountSecurity.objects.filter(user=self.user).update(must_change_password=False)
         self.client.force_login(self.user)
 
         self.active_sprint = Sprint.objects.create(
             name="Sprint 1 - Core Features",
             status="active",
         )
+        self.active_sprint.team_members.add(self.user)
         self.planning_sprint = Sprint.objects.create(
             name="Sprint 2 - Future Work",
             status="planning",
         )
+        self.planning_sprint.team_members.add(self.user)
         self.completed_sprint = Sprint.objects.create(
             name="Sprint 0 - Inception",
             status="completed",
         )
+        self.completed_sprint.team_members.add(self.user)
 
         self.backlog_task = Task.objects.create(
             title="Implement user profile page",
@@ -92,11 +97,24 @@ class US15MoveTasksTestCase(TestCase):
         self.assertIn(self.active_sprint.name, history_entry.description)
         self.assertIn("Product Backlog", history_entry.description)
 
-    def test_reject_move_into_planning_sprint(self):
-        """AC 3: Reject moving tasks into a non-active sprint (planning)."""
+    def test_allow_move_into_planning_sprint(self):
+        """Moving tasks into a non-active sprint (planning/not_started) is allowed except cancelled or completed."""
         response = self.client.post(
             reverse("backlog:move_task", args=[self.backlog_task.pk]),
             {"sprint_id": self.planning_sprint.pk},
+        )
+        self.assertEqual(response.status_code, 200)
+
+        self.backlog_task.refresh_from_db()
+        self.assertEqual(self.backlog_task.sprint, self.planning_sprint)
+
+    def test_reject_move_into_cancelled_sprint(self):
+        """Reject moving tasks into a cancelled sprint."""
+        cancelled_sprint = Sprint.objects.create(name="Cancelled Sprint", status="stopped")
+        cancelled_sprint.team_members.add(self.user)
+        response = self.client.post(
+            reverse("backlog:move_task", args=[self.backlog_task.pk]),
+            {"sprint_id": cancelled_sprint.pk},
         )
         self.assertEqual(response.status_code, 409)
 
@@ -147,3 +165,61 @@ class US15MoveTasksTestCase(TestCase):
             {"sprint_id": 99999},
         )
         self.assertEqual(response.status_code, 409)
+
+    def test_move_task_with_assignee_not_in_sprint_prompts_decision(self):
+        """Moving task with assignee not in sprint returns needs_assignee_decision."""
+        other_user = User.objects.create_user(username="other_dev", password="Password123!")
+        self.backlog_task.assignee = other_user
+        self.backlog_task.save(update_fields=["assignee"])
+
+        response = self.client.post(
+            reverse("backlog:move_task", args=[self.backlog_task.pk]),
+            {"sprint_id": self.active_sprint.pk},
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertFalse(data["ok"])
+        self.assertTrue(data["needs_assignee_decision"])
+        self.assertEqual(data["assignee_id"], other_user.id)
+
+    def test_move_task_with_assignee_not_in_sprint_add_to_sprint(self):
+        """Action add_to_sprint adds the assignee to team_members and keeps task assignee."""
+        other_user = User.objects.create_user(username="other_dev_add", password="Password123!")
+        self.backlog_task.assignee = other_user
+        self.backlog_task.save(update_fields=["assignee"])
+
+        response = self.client.post(
+            reverse("backlog:move_task", args=[self.backlog_task.pk]),
+            {
+                "sprint_id": self.active_sprint.pk,
+                "assignee_action": "add_to_sprint",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["ok"])
+
+        self.backlog_task.refresh_from_db()
+        self.assertEqual(self.backlog_task.sprint, self.active_sprint)
+        self.assertEqual(self.backlog_task.assignee, other_user)
+        self.assertTrue(self.active_sprint.team_members.filter(id=other_user.id).exists())
+
+    def test_move_task_with_assignee_not_in_sprint_remove_assignee(self):
+        """Action remove_assignee clears task assignee when moving into sprint."""
+        other_user = User.objects.create_user(username="other_dev_remove", password="Password123!")
+        self.backlog_task.assignee = other_user
+        self.backlog_task.save(update_fields=["assignee"])
+
+        response = self.client.post(
+            reverse("backlog:move_task", args=[self.backlog_task.pk]),
+            {
+                "sprint_id": self.active_sprint.pk,
+                "assignee_action": "remove_assignee",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["ok"])
+
+        self.backlog_task.refresh_from_db()
+        self.assertEqual(self.backlog_task.sprint, self.active_sprint)
+        self.assertIsNone(self.backlog_task.assignee)
+

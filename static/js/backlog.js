@@ -73,18 +73,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 3. Drag & Drop Backlog Tasks (US-15 & US-21)
     let draggedTaskId = null;
+    const manager = document.querySelector('[data-backlog-manager]');
+    const draggableTasks = manager?.querySelectorAll('[draggable="true"][data-task-id]') || [];
+    const dropzones = manager?.querySelectorAll('.dropzone[data-can-drop="true"]') || [];
 
-    document.querySelectorAll('.backlog-task-row, .task-card').forEach((taskEl) => {
+    draggableTasks.forEach((taskEl) => {
         taskEl.addEventListener('dragstart', (e) => {
             draggedTaskId = taskEl.dataset.taskId;
             taskEl.classList.add('is-dragging');
             e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.clearData();
             e.dataTransfer.setData('text/plain', draggedTaskId);
 
-            // Highlight valid drop zones (not completed sprints)
-            document.querySelectorAll('.dropzone').forEach((dropzone) => {
+            // Highlight valid drop zones (not completed or cancelled sprints)
+            dropzones.forEach((dropzone) => {
                 const status = dropzone.dataset.status;
-                if (status !== 'completed') {
+                if (status !== 'completed' && status !== 'stopped' && status !== 'cancelled') {
                     dropzone.classList.add('sprint-drop-active');
                 }
             });
@@ -92,17 +96,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
         taskEl.addEventListener('dragend', () => {
             taskEl.classList.remove('is-dragging');
-            document.querySelectorAll('.dropzone').forEach((dropzone) => {
+            dropzones.forEach((dropzone) => {
                 dropzone.classList.remove('sprint-drop-active', 'sprint-drop-hover');
             });
             draggedTaskId = null;
         });
     });
 
-    document.querySelectorAll('.dropzone').forEach((dropzone) => {
+    dropzones.forEach((dropzone) => {
+        dropzone.addEventListener('dragenter', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        });
         dropzone.addEventListener('dragover', (e) => {
             const status = dropzone.dataset.status;
-            if (status === 'completed') return; // Cannot drop into completed sprints
+            if (status === 'completed' || status === 'stopped' || status === 'cancelled') return; // Cannot drop into completed/cancelled sprints
 
             e.preventDefault();
             e.dataTransfer.dropEffect = 'move';
@@ -125,36 +133,97 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!taskId) return;
 
-            if (sprintStatus === 'completed') {
-                alert('Tasks cannot be moved into a completed Sprint.');
+            if (sprintStatus === 'completed' || sprintStatus === 'stopped' || sprintStatus === 'cancelled') {
+                const displayStatus = (sprintStatus === 'stopped' || sprintStatus === 'cancelled') ? 'Cancelled' : 'Completed';
+                alert(`Tasks cannot be moved into a ${displayStatus} Sprint.`);
                 return;
             }
 
-            const formData = new FormData();
-            formData.append('sprint_id', sprintId);
-
-            fetch(`/tasks/${taskId}/move/`, {
-                method: 'POST',
-                headers: {
-                    'X-CSRFToken': csrfToken,
-                },
-                body: formData,
-            })
-                .then((res) => res.json())
-                .then((data) => {
-                    if (data.ok) {
-                        window.location.reload();
-                    } else {
-                        const errorMsg = data.errors?.task?.[0] || data.errors?.sprint_id?.[0] || 'Validation error';
-                        alert('Could not move task: ' + errorMsg);
-                    }
-                })
-                .catch((err) => {
-                    console.error('Move task request failed:', err);
-                    alert('Network error moving task.');
-                });
+            performMoveTask(taskId, sprintId, null);
         });
     });
+
+    function performMoveTask(taskId, sprintId, assigneeAction) {
+        const activeCsrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || getCookie('csrftoken');
+        const formData = new FormData();
+        formData.append('sprint_id', sprintId);
+        if (activeCsrfToken) {
+            formData.append('csrfmiddlewaretoken', activeCsrfToken);
+        }
+        if (assigneeAction) {
+            formData.append('assignee_action', assigneeAction);
+        }
+
+        fetch(`/tasks/${taskId}/move/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': activeCsrfToken,
+            },
+            body: formData,
+        })
+            .then(async (res) => {
+                const data = await res.json().catch(() => null);
+                if (res.ok && data && data.ok) {
+                    window.location.reload();
+                    return;
+                }
+
+                if (data && data.needs_assignee_decision) {
+                    const modalEl = document.getElementById('assigneeDecisionModal');
+                    if (modalEl) {
+                        document.getElementById('assigneeModalName').textContent = data.assignee_name;
+                        document.getElementById('assigneeModalNamePrompt').textContent = data.assignee_name;
+                        document.getElementById('assigneeModalSprint').textContent = data.sprint_name;
+
+                        const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                        const btnAdd = document.getElementById('btnAddAssigneeToSprint');
+                        const btnRemove = document.getElementById('btnRemoveAssignee');
+
+                        const handleAdd = () => {
+                            cleanup();
+                            bsModal.hide();
+                            performMoveTask(taskId, sprintId, 'add_to_sprint');
+                        };
+
+                        const handleRemove = () => {
+                            cleanup();
+                            bsModal.hide();
+                            performMoveTask(taskId, sprintId, 'remove_assignee');
+                        };
+
+                        const cleanup = () => {
+                            btnAdd.removeEventListener('click', handleAdd);
+                            btnRemove.removeEventListener('click', handleRemove);
+                        };
+
+                        btnAdd.addEventListener('click', handleAdd);
+                        btnRemove.addEventListener('click', handleRemove);
+
+                        bsModal.show();
+                    } else {
+                        if (confirm(`${data.assignee_name} is not in ${data.sprint_name}.\n\nClick OK to add them to the sprint, or Cancel to remove the assignee from the task.`)) {
+                            performMoveTask(taskId, sprintId, 'add_to_sprint');
+                        } else {
+                            performMoveTask(taskId, sprintId, 'remove_assignee');
+                        }
+                    }
+                    return;
+                }
+
+                if (data && data.errors) {
+                    const errorMsg = data.errors?.task?.[0] || data.errors?.sprint_id?.[0] || data.errors?.non_field_errors?.[0] || 'Validation error';
+                    alert('Could not move task: ' + errorMsg);
+                } else if (res.status === 403) {
+                    alert('Permission denied or CSRF token expired. Please refresh the page.');
+                } else {
+                    alert('Could not move task. Please refresh the page.');
+                }
+            })
+            .catch((err) => {
+                console.error('Move task request failed:', err);
+                alert('Network error moving task.');
+            });
+    }
 
     // 4. Sprint Status Dropdown Handler (US-18)
     document.querySelectorAll('.sprint-status-option').forEach((optionBtn) => {

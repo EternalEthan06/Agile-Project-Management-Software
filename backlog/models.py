@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db.models import Q
+from django.utils import timezone
 
 class Tag(models.Model):
     name = models.CharField(max_length=50, unique=True)
@@ -18,6 +19,8 @@ class Sprint(models.Model):
     STATUS_CHOICES = [
         ('not_started', 'Not Started'),
         ('active', 'Active'),
+        ('stopped', 'Cancelled'),
+        ('cancelled', 'Cancelled'),
         ('completed', 'Completed'),
         ('planning', 'Planning'),
     ]
@@ -67,9 +70,73 @@ class Sprint(models.Model):
     def status_badge_class(self):
         if self.status == 'completed':
             return 'badge-sprint-completed'
+        elif self.status in ['stopped', 'cancelled']:
+            return 'badge-sprint-stopped'
         elif self.status in ['active', 'in_progress']:
             return 'badge-sprint-active'
         return 'badge-sprint-planning'
+
+    def save(self, *args, **kwargs):
+        is_cancelling = False
+        if self.pk:
+            orig_status = (
+                Sprint.objects.filter(pk=self.pk)
+                .values_list('status', flat=True)
+                .first()
+            )
+            if (
+                orig_status
+                and orig_status not in ['stopped', 'cancelled']
+                and self.status in ['stopped', 'cancelled']
+            ):
+                is_cancelling = True
+
+        super().save(*args, **kwargs)
+
+        if is_cancelling:
+            self.return_incomplete_tasks_to_product_backlog()
+
+    def return_incomplete_tasks_to_product_backlog(self):
+        """
+        When a sprint is cancelled, all incomplete tasks (status != 'completed')
+        automatically return to the product backlog (sprint=None).
+        Tasks with status 'completed' remain attached to the sprint.
+        """
+        changed_by = getattr(self, '_changed_by', None)
+        user_name = (
+            changed_by.get_full_name() or changed_by.username
+            if changed_by else "System"
+        )
+        incomplete_tasks = list(self.tasks.exclude(status='completed'))
+        for task in incomplete_tasks:
+            task.sprint = None
+            task.save(update_fields=['sprint', 'updated_at'])
+            TaskHistory.objects.create(
+                task=task,
+                changed_by=changed_by,
+                description=f"{user_name} moved {task.title[:100]} back to Product Backlog because sprint '{self.name[:50]}' was cancelled",
+            )
+        return incomplete_tasks
+
+
+class SprintBurndownSnapshot(models.Model):
+    """The latest measured workload for one Sprint on one local calendar day."""
+
+    sprint = models.ForeignKey(Sprint, on_delete=models.CASCADE, related_name="burndown_snapshots")
+    date = models.DateField(default=timezone.localdate)
+    total_story_points = models.PositiveIntegerField()
+    remaining_story_points = models.PositiveIntegerField()
+    measured_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["date"]
+        constraints = [
+            models.UniqueConstraint(fields=["sprint", "date"], name="unique_sprint_burndown_day"),
+            models.CheckConstraint(
+                condition=Q(remaining_story_points__lte=models.F("total_story_points")),
+                name="burndown_remaining_lte_total",
+            ),
+        ]
 
 
 class SprintHistory(models.Model):
@@ -217,6 +284,10 @@ class TaskHistory(models.Model):
         max_length=255,
         help_text="Human-readable summary, e.g. 'Angela created Task 1'"
     )
+    is_time_entry_change = models.BooleanField(
+        default=False,
+        help_text="Time-entry changes are only shown to the member who made them.",
+    )
     timestamp = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -224,6 +295,40 @@ class TaskHistory(models.Model):
 
     def __str__(self):
         return f"{self.timestamp:%Y-%m-%d %H:%M} — {self.description}"
+
+
+class TaskWorkSession(models.Model):
+    """One member's work interval; duration is derived from its timestamps."""
+
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="work_sessions")
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="work_sessions")
+    started_at = models.DateTimeField()
+    ended_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-started_at", "-pk"]
+        indexes = [models.Index(fields=["user", "started_at"], name="work_session_user_start")]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(ended_at__gt=models.F("started_at")),
+                name="work_session_positive_duration",
+            ),
+        ]
+
+    @property
+    def duration(self):
+        return self.ended_at - self.started_at
+
+    @property
+    def duration_label(self):
+        hours, minutes = divmod(int(self.duration.total_seconds()) // 60, 60)
+        return f"{hours}h {minutes:02d}m"
+
+    def __str__(self):
+        return f"{self.user} — {self.task} ({self.duration_label})"
+
 
 class SprintBoardPreference(models.Model):
     """Stores each user's preferred layout for an individual Sprint board."""

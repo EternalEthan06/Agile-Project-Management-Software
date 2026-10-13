@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}Product 1 Backlog | AgileFlow{% endblock %}
+{% block title %}{{ page_title }} | AgileFlow{% endblock %}
 
 {% block content %}
 <style>
@@ -20,7 +20,27 @@
         outline-offset: -2px;
     }
 </style>
-<div class="container-fluid px-4">
+<div class="container-fluid px-4" data-backlog-manager>
+    <div class="d-flex border-bottom mb-4">
+        <a href="{% url 'backlog:product_backlog' %}" class="text-decoration-none py-2 px-4 fw-semibold text-primary border-bottom border-primary border-2" style="margin-bottom: -2px;">
+            Sprint Board
+        </a>
+        <a href="{% url 'backlog:product_backlog_only' %}" class="text-decoration-none py-2 px-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
+            Product Backlog
+        </a>
+        {% if user.is_staff or user.is_superuser %}
+        <a href="{% url 'accounts:admin_dashboard' %}" class="text-decoration-none py-2 px-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
+            <i class="bi bi-speedometer2 me-1"></i> Dashboard
+        </a>
+        {% endif %}
+    </div>
+    {% if selected_sprint %}
+    <div class="mb-3">
+        <a href="{% url 'backlog:product_backlog' %}" class="back-link d-inline-flex align-items-center gap-1" id="backToSprintBoardBtn">
+            <i class="bi bi-arrow-left"></i> Back
+        </a>
+    </div>
+    {% endif %}
     <div class="backlog-layout">
         <!-- ========================================================= -->
         <!-- MAIN WORKSPACE: Sprints and Product Backlog               -->
@@ -28,10 +48,10 @@
         <section class="backlog-content w-100">
             
             <!-- Backlog Top Controls Toolbar -->
-            <form method="GET" action="{% url 'backlog:product_backlog' %}" id="filterForm">
+            <form method="GET" action="{{ backlog_url }}" id="filterForm">
                 <div class="backlog-header">
                     <div>
-                        <h1 class="backlog-title">Product 1 Backlog</h1>
+                        <h1 class="backlog-title">{{ page_title }}</h1>
                         <div class="text-muted fs-7 mt-1">
                             <span class="fw-semibold text-dark">{{ total_items }}</span> total items &bull; 
                             <span class="fw-semibold text-dark">{{ total_points }}</span> story points &bull; 
@@ -82,7 +102,7 @@
                                 <p class="text-muted fs-8 mb-2">No tags available</p>
                                 {% endfor %}
                                 <div class="d-flex justify-content-between pt-2 border-top mt-2">
-                                    <a href="{% url 'backlog:product_backlog' %}" class="btn btn-sm btn-link text-decoration-none px-0 text-muted">Clear</a>
+                                    <a href="{{ backlog_url }}" class="btn btn-sm btn-link text-decoration-none px-0 text-muted">Clear</a>
                                     <button type="submit" class="btn btn-sm btn-primary px-3">Apply</button>
                                 </div>
                             </div>
@@ -103,190 +123,13 @@
             </form>
 
             <div class="row m-0 w-100 align-items-start" style="height: calc(100vh - 160px);">
+                {% if selected_sprint %}
                 <!-- ========================================================= -->
-                <!-- LEFT COLUMN: Sprint Backlog                               -->
+                <!-- LEFT COLUMN: Product Backlog (In Sprint Backlog Mgmt)     -->
                 <!-- ========================================================= -->
-                <div class="col-lg-6 ps-0 pe-lg-3 mb-4 d-flex flex-column h-100">
-                    <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-shrink-0">
-                        <h2 class="sidebar-title mb-0">Sprint Backlog</h2>
-                        <a href="{% url 'backlog:deleted_sprints' %}" class="text-decoration-underline fw-bold fs-6" style="color: #4b3f72 !important;">Deleted Sprints</a>
-                    </div>
-                    
-                    <div class="flex-grow-1 overflow-y-auto pe-2 pb-5" style="scrollbar-width: thin;">
-                    {% if sprints %}
-                        {% for sprint in sprints %}
-                        <div class="sprint-backlog-container mb-3 border rounded shadow-sm bg-white dropzone" data-sprint-id="{{ sprint.id }}" data-status="{{ sprint.status }}">
-                            <!-- Collapsible Header -->
-                            <div class="sprint-header d-flex justify-content-between align-items-center p-2 border-bottom bg-light rounded-top user-select-none" style="cursor: pointer;" onclick="toggleSprintCollapse(event, 'sprintCollapse{{ sprint.id }}')" aria-expanded="{% if sprint.status == 'active' %}true{% else %}false{% endif %}">
-                                <div class="d-flex align-items-center gap-2">
-                                    <i class="bi bi-chevron-down text-muted ms-1 sprint-chevron" style="transition: transform 0.2s; font-size: 0.95rem; {% if sprint.status != 'active' %}transform: rotate(-90deg);{% endif %}"></i>
-                                    <a href="{% url 'backlog:sprint_detail' sprint.id %}" class="fs-6 mb-0 fw-bold text-decoration-none text-dark">
-                                        {{ sprint.name }}
-                                    </a>
-                                </div>
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="text-muted fs-8 fw-medium me-1">{{ sprint.filtered_tasks|length }} tasks</span>
-                                    <span class="badge {{ sprint.status_badge_class }} py-1 px-2 fs-8 rounded-pill">{{ sprint.get_status_display }}</span>
-                                    <div class="dropdown ms-2">
-                                        <button class="btn btn-light btn-sm rounded-circle shadow-sm border d-flex align-items-center justify-content-center" style="width: 30px; height: 30px; padding: 0;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Sprint Options">
-                                            <i class="bi bi-three-dots-vertical text-dark"></i>
-                                        </button>
-                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm fs-7">
-                                            {% if user.is_staff or user.is_superuser %}
-                                                <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
-                                                <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Sprint Board</a></li>
-                                            {% else %}
-                                                <li>
-                                                    <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#scrumMasterModal{{ sprint.id }}">
-                                                        <i class="bi bi-person-badge me-2 text-muted"></i>Select Scrum Master
-                                                    </button>
-                                                </li>
-                                                <li>
-                                                    <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#productOwnerModal{{ sprint.id }}">
-                                                        <i class="bi bi-person-check me-2 text-muted"></i>Select Product Owner
-                                                    </button>
-                                                </li>
-                                                <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Sprint Board</a></li>
-                                            {% endif %}
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <!-- Collapsible Body -->
-                            <div class="collapse {% if sprint.status == 'active' %}show{% endif %}" id="sprintCollapse{{ sprint.id }}">
-                                <div class="p-2 pt-3">
-                            
-                            <!-- LIST VIEW -->
-                            <div class="list-view-container overflow-x-auto pb-2" style="scrollbar-width: thin;">
-                                <div style="min-width: 550px;">
-                                    <div class="backlog-list-header mb-1 text-uppercase text-muted" style="grid-template-columns: 1fr 100px 90px 45px 120px; font-size: 0.75rem;">
-                                        <div>Task name</div>
-                                        <div class="text-center">Tags</div>
-                                        <div class="text-center">Priority</div>
-                                        <div class="text-center">Pts</div>
-                                        <div class="text-center">Status</div>
-                                    </div>
-
-                                    <div class="backlog-items-wrapper">
-                                        {% for task in sprint.filtered_tasks %}
-                                        <div class="backlog-task-row bg-white border rounded shadow-sm mb-2" style="grid-template-columns: 1fr 100px 90px 45px 120px;" draggable="true" data-task-id="{{ task.id }}">
-                                            <a href="{% url 'backlog:task_detail' task.id %}" class="task-name-box border-0 text-decoration-none shadow-none align-items-center" style="min-width: 0;" title="{{ task.title }}">
-                                                <div class="d-flex align-items-center gap-2 w-100" style="min-width: 0;">
-                                                    {% if task.item_type == 'bug' %}
-                                                        <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1 fs-8 fw-bold flex-shrink-0">Bug</span>
-                                                    {% else %}
-                                                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 fs-8 fw-bold flex-shrink-0">Story</span>
-                                                    {% endif %}
-                                                    <span class="task-title-text text-truncate">{{ task.title }}</span>
-                                                </div>
-                                            </a>
-
-                                            <div class="tags-box fs-8 d-flex align-items-center justify-content-center px-1" style="min-width: 0;">
-                                                <span class="text-truncate w-100 text-center">
-                                                    {% for tag in task.tags.all %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-white-50 font-italic">No tags</span>{% endfor %}
-                                                </span>
-                                            </div>
-
-                                            <div class="d-flex align-items-center justify-content-center">
-                                                <div class="priority-box {{ task.priority }} fs-8 w-100" style="min-height: 0; padding: 0.25rem 0.5rem; height: fit-content;">
-                                                    {{ task.get_priority_display }}
-                                                </div>
-                                            </div>
-
-                                            <div class="d-flex align-items-center justify-content-center">
-                                                <div class="story-points-box fs-8" style="min-height: 0; padding: 0.25rem 0.5rem; height: fit-content; min-width: 32px;">
-                                                    {{ task.story_points }}
-                                                </div>
-                                            </div>
-
-                                            <div class="d-flex align-items-center p-1">
-                                                <form action="{% url 'backlog:update_task_status' task.id %}" method="POST" class="w-100 m-0 p-0">
-                                                    {% csrf_token %}
-                                                    <select name="status" class="form-select form-select-sm fs-8 shadow-none border-secondary-subtle" onchange="this.form.submit()">
-                                                        <option value="not_started" {% if task.status == 'not_started' %}selected{% endif %}>Not Started</option>
-                                                        <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>In Progress</option>
-                                                        <option value="completed" {% if task.status == 'completed' %}selected{% endif %}>Completed</option>
-                                                    </select>
-                                                </form>
-                                            </div>
-                                        </div>
-                                        {% empty %}
-                                        <div class="card text-center p-3 border-dashed mt-2 shadow-sm">
-                                            <p class="text-muted fs-8 mb-0">No tasks in this sprint.</p>
-                                        </div>
-                                        {% endfor %}
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <!-- CARD VIEW -->
-                            <div class="card-view-container" style="display: none;">
-                                <div class="card-view-grid" style="grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));">
-                                    {% for task in sprint.filtered_tasks %}
-                                    <div class="task-card priority-card-{{ task.priority }} text-decoration-none" draggable="true" data-task-id="{{ task.id }}">
-                                        <div class="task-card-header">
-                                            {% if task.item_type == 'bug' %}
-                                                <span class="task-card-type-badge task-card-type-bug"><i class="bi bi-bug-fill"></i> Bug</span>
-                                            {% else %}
-                                                <span class="task-card-type-badge task-card-type-story"><i class="bi bi-bookmark-fill"></i> Story</span>
-                                            {% endif %}
-                                            <span class="task-card-points">{{ task.story_points }}</span>
-                                        </div>
-                                        <a href="{% url 'backlog:task_detail' task.id %}" class="task-card-title text-dark text-decoration-none d-block">{{ task.title }}</a>
-                                        <div class="task-card-divider my-2"></div>
-                                        <div class="task-card-tags">
-                                            {% for tag in task.tags.all %}<span class="task-card-tag">{{ tag.name }}</span>{% empty %}<span class="task-card-no-tag">No tags</span>{% endfor %}
-                                        </div>
-                                        <div class="task-card-footer mt-2 mb-2">
-                                            <span class="task-card-priority-label">{{ task.get_priority_display }}</span>
-                                        </div>
-                                        <form action="{% url 'backlog:update_task_status' task.id %}" method="POST" class="w-100 m-0 p-0 border-top pt-2 mt-2">
-                                            {% csrf_token %}
-                                            <select name="status" class="form-select form-select-sm fs-8 shadow-none" onchange="this.form.submit()">
-                                                <option value="not_started" {% if task.status == 'not_started' %}selected{% endif %}>Not Started</option>
-                                                <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>In Progress</option>
-                                                <option value="completed" {% if task.status == 'completed' %}selected{% endif %}>Completed</option>
-                                            </select>
-                                        </form>
-                                    </div>
-                                    {% empty %}
-                                    <div class="card text-center p-3 border-dashed mt-2 shadow-sm" style="grid-column: 1 / -1;">
-                                        <p class="text-muted fs-8 mb-0">No tasks in this sprint.</p>
-                                    </div>
-                                    {% endfor %}
-                                </div>
-                            </div>
-                                </div> <!-- end p-2 pt-3 -->
-                            </div> <!-- end collapse -->
-
-                        </div>
-                        {% endfor %}
-                    {% else %}
-                        <div class="card text-center p-5 border-dashed mt-3 shadow-sm bg-white">
-                            <div class="text-muted fs-2 mb-2"><i class="bi bi-calendar-x"></i></div>
-                            <h5 class="fs-5">No sprint has been created</h5>
-                            <p class="text-muted fs-7">Sprints help you organize your tasks into achievable goals.</p>
-                        </div>
-                    {% endif %}
-
-                    {% if user.is_staff or user.is_superuser %}
-                    <div class="mt-4 pt-2">
-                        <a href="{% url 'backlog:create_sprint' %}" class="btn btn-create-task shadow-sm w-100 text-center">
-                            Create new sprint
-                        </a>
-                    </div>
-                    {% endif %}
-                    </div> <!-- End of scrollable area -->
-                </div>
-
-                <!-- ========================================================= -->
-                <!-- RIGHT COLUMN: Product Backlog                             -->
-                <!-- ========================================================= -->
-                <div class="col-lg-6 ps-lg-3 pe-0 mb-4 d-flex flex-column h-100 dropzone" id="product-backlog-dropzone">
+                <div class="col-lg-6 ps-0 pe-lg-3 mb-4 d-flex flex-column h-100 dropzone" data-can-drop="true" id="product-backlog-dropzone">
                     <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-shrink-0">
                         <h2 class="sidebar-title mb-0">Product Backlog</h2>
-                        <a href="{% url 'backlog:deleted_tasks' %}" class="text-decoration-underline fw-bold fs-6" style="color: #4b3f72 !important;">Deleted Tasks</a>
                     </div>
 
                     <div class="flex-grow-1 overflow-y-auto pe-2 pb-5" style="scrollbar-width: thin;">
@@ -304,7 +147,7 @@
                             <div class="backlog-items-wrapper">
                                 {% for task in product_tasks %}
                                 <div class="backlog-task-row bg-white border rounded shadow-sm mb-2" style="grid-template-columns: 1fr 100px 90px 45px;" draggable="true" data-task-id="{{ task.id }}">
-                                    <a href="{% url 'backlog:task_detail' task.id %}" class="task-name-box border-0 text-decoration-none shadow-none align-items-center" style="min-width: 0;" title="{{ task.title }}">
+                                    <a href="{% url 'backlog:task_detail' task.id %}" draggable="true" data-task-id="{{ task.id }}" class="task-name-box border-0 text-decoration-none shadow-none align-items-center" style="min-width: 0;" title="{{ task.title }}">
                                         <div class="d-flex align-items-center gap-2 w-100" style="min-width: 0;">
                                             {% if task.item_type == 'bug' %}
                                                 <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1 fs-8 fw-bold flex-shrink-0">Bug</span>
@@ -337,7 +180,7 @@
                                 <div class="card text-center p-5 border-dashed mt-2 shadow-sm bg-white">
                                     <div class="text-muted fs-2 mb-2"><i class="bi bi-inbox"></i></div>
                                     <h5 class="fs-5">No backlog items found</h5>
-                                    <p class="text-muted fs-7">Try adjusting your filters or create a new task below.</p>
+                                    <p class="text-muted fs-7">Try adjusting your filters.</p>
                                 </div>
                                 {% endfor %}
                             </div>
@@ -356,7 +199,7 @@
                                     {% endif %}
                                     <span class="task-card-points">{{ task.story_points }}</span>
                                 </div>
-                                <a href="{% url 'backlog:task_detail' task.id %}" class="task-card-title text-dark text-decoration-none d-block">{{ task.title }}</a>
+                                <a href="{% url 'backlog:task_detail' task.id %}" draggable="true" data-task-id="{{ task.id }}" class="task-card-title text-dark text-decoration-none d-block">{{ task.title }}</a>
                                 <div class="task-card-divider my-2"></div>
                                 <div class="task-card-tags">
                                     {% for tag in task.tags.all %}<span class="task-card-tag">{{ tag.name }}</span>{% empty %}<span class="task-card-no-tag">No tags</span>{% endfor %}
@@ -364,14 +207,6 @@
                                 <div class="task-card-footer mt-2 mb-2">
                                     <span class="task-card-priority-label">{{ task.get_priority_display }}</span>
                                 </div>
-                                        <form action="{% url 'backlog:update_task_status' task.id %}" method="POST" class="w-100 m-0 p-0 border-top pt-2 mt-2" style="display: none;">
-                                            {% csrf_token %}
-                                            <select name="status" class="form-select form-select-sm fs-8 shadow-none" onchange="this.form.submit()">
-                                                <option value="not_started" {% if task.status == 'not_started' %}selected{% endif %}>Not Started</option>
-                                                <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>In Progress</option>
-                                                <option value="completed" {% if task.status == 'completed' %}selected{% endif %}>Completed</option>
-                                            </select>
-                                        </form>
                             </div>
                             {% empty %}
                             <div class="card text-center p-5 border-dashed mt-2 shadow-sm bg-white" style="grid-column: 1 / -1;">
@@ -382,11 +217,211 @@
                         </div>
                     </div>
 
-                    <div class="mt-4 pt-2">
-                        <a class="btn btn-create-task shadow-sm w-100 text-center" href="{% url 'backlog:create_task' %}">
-                            Create new task
-                        </a>
+                    </div> <!-- End of scrollable area -->
+                </div>
+                {% endif %}
+
+                <!-- ========================================================= -->
+                <!-- SPRINT BOARD / SPRINT BACKLOG                             -->
+                <!-- ========================================================= -->
+                <div class="{% if selected_sprint %}col-lg-6 ps-lg-3 pe-0{% else %}col-12 px-0{% endif %} mb-4 d-flex flex-column h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-shrink-0">
+                        <h2 class="sidebar-title mb-0">Sprint Backlog</h2>
+                        {% if not selected_sprint %}
+                            {% if user.is_staff or user.is_superuser %}
+                            <a href="{% url 'backlog:deleted_sprints' %}" class="text-decoration-underline fw-bold fs-6 deleted-sprints-link" style="color: var(--theme-accent) !important;">Deleted Sprints</a>
+                            {% endif %}
+                        {% endif %}
                     </div>
+                    
+                    <div class="flex-grow-1 overflow-y-auto pe-2 pb-5" style="scrollbar-width: thin;">
+                    {% if sprints %}
+                        {% for sprint in sprints %}
+                        <div class="sprint-backlog-container mb-3 border rounded shadow-sm bg-white dropzone" data-can-drop="{{ sprint.can_drop|yesno:'true,false' }}" data-sprint-id="{{ sprint.id }}" data-status="{{ sprint.status }}">
+                            <!-- Collapsible Header -->
+                            <div class="sprint-header d-flex justify-content-between align-items-center p-2 border-bottom bg-light rounded-top user-select-none" style="cursor: pointer;" onclick="toggleSprintCollapse(event, 'sprintCollapse{{ sprint.id }}')" aria-expanded="{% if selected_sprint or sprint.status == 'active' %}true{% else %}false{% endif %}">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bi bi-chevron-down text-muted ms-1 sprint-chevron" style="transition: transform 0.2s; font-size: 0.95rem; {% if sprint.status != 'active' %}transform: rotate(-90deg);{% endif %}"></i>
+                                    <span class="fs-6 mb-0 fw-bold text-dark sprint-name-title" style="cursor: pointer;" {% if user.is_staff or user.is_superuser or sprint.can_edit %}ondblclick="event.stopPropagation(); window.location.href='{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}';" title="Double-click to edit sprint"{% endif %}>
+                                        {{ sprint.name }}
+                                    </span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="text-muted fs-8 fw-medium me-1">{{ sprint.filtered_tasks|length }} tasks</span>
+                                    <span class="badge {{ sprint.status_badge_class }} py-1 px-2 fs-8 rounded-pill">{{ sprint.get_status_display }}</span>
+                                    {% if not selected_sprint %}
+                                    <a href="{% url 'backlog:sprint_backlog' sprint.id %}" class="btn btn-sm btn-outline-primary py-1 px-2 fs-8 fw-semibold text-decoration-none shadow-sm" title="Manage sprint backlog" onclick="event.stopPropagation();" id="manageSprintHeaderBtn_{{ sprint.id }}">
+                                        Manage sprint
+                                    </a>
+                                    <div class="dropdown ms-1">
+                                        <button class="btn btn-light btn-sm rounded-circle shadow-sm border d-flex align-items-center justify-content-center sprint-options-btn" style="width: 30px; height: 30px; padding: 0;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Sprint Options">
+                                            <i class="bi bi-three-dots-vertical"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm fs-7">
+                                            <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_detail' sprint.id %}"><i class="bi bi-info-circle me-2 text-muted"></i>Sprint Information</a></li>
+                                            <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Board</a></li>
+                                            {% if user.is_staff or user.is_superuser %}
+                                                {% if sprint.status == 'stopped' or sprint.status == 'cancelled' or sprint.status == 'not_started' %}
+                                                <li><hr class="dropdown-divider"></li>
+                                                <li><a class="dropdown-item py-2 text-danger" href="{% url 'backlog:delete_sprint' sprint.id %}"><i class="bi bi-trash3 me-2 text-danger"></i>Delete Sprint</a></li>
+                                                {% endif %}
+                                            {% else %}
+                                                <li>
+                                                    <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#scrumMasterModal{{ sprint.id }}">
+                                                        <i class="bi bi-person-badge me-2 text-muted"></i>Select Scrum Master
+                                                    </button>
+                                                </li>
+                                                <li>
+                                                    <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#productOwnerModal{{ sprint.id }}">
+                                                        <i class="bi bi-person-check me-2 text-muted"></i>Select Product Owner
+                                                    </button>
+                                                </li>
+                                            {% endif %}
+                                        </ul>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            <!-- Collapsible Body -->
+                            <div class="collapse {% if selected_sprint or sprint.status == 'active' %}show{% endif %}" id="sprintCollapse{{ sprint.id }}">
+                                <div class="p-2 pt-3">
+                            
+                            <!-- LIST VIEW -->
+                            <div class="list-view-container overflow-x-auto pb-2" style="scrollbar-width: thin;">
+                                <div style="min-width: 550px;">
+                                    <div class="backlog-list-header mb-1 text-uppercase text-muted" style="grid-template-columns: 1fr 100px 90px 45px 120px; font-size: 0.75rem;">
+                                        <div>Task name</div>
+                                        <div class="text-center">Tags</div>
+                                        <div class="text-center">Priority</div>
+                                        <div class="text-center">Pts</div>
+                                        <div class="text-center">Status</div>
+                                    </div>
+
+                                    <div class="backlog-items-wrapper">
+                                        {% for task in sprint.filtered_tasks %}
+                                        <div class="backlog-task-row bg-white border rounded shadow-sm mb-2" style="grid-template-columns: 1fr 100px 90px 45px 120px;" {% if sprint.can_drag %}draggable="true"{% endif %} data-task-id="{{ task.id }}">
+                                            <a href="{% url 'backlog:task_detail' task.id %}" draggable="{% if not task.sprint or sprint.can_drag %}true{% else %}false{% endif %}" data-task-id="{{ task.id }}" class="task-name-box border-0 text-decoration-none shadow-none align-items-center" style="min-width: 0;" title="{{ task.title }}">
+                                                <div class="d-flex align-items-center gap-2 w-100" style="min-width: 0;">
+                                                    {% if task.item_type == 'bug' %}
+                                                        <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1 fs-8 fw-bold flex-shrink-0">Bug</span>
+                                                    {% else %}
+                                                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1 fs-8 fw-bold flex-shrink-0">Story</span>
+                                                    {% endif %}
+                                                    <span class="task-title-text text-truncate">{{ task.title }}</span>
+                                                </div>
+                                            </a>
+
+                                            <div class="tags-box fs-8 d-flex align-items-center justify-content-center px-1" style="min-width: 0;">
+                                                <span class="text-truncate w-100 text-center">
+                                                    {% for tag in task.tags.all %}{{ tag.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="text-white-50 font-italic">No tags</span>{% endfor %}
+                                                </span>
+                                            </div>
+
+                                            <div class="d-flex align-items-center justify-content-center">
+                                                <div class="priority-box {{ task.priority }} fs-8 w-100" style="min-height: 0; padding: 0.25rem 0.5rem; height: fit-content;">
+                                                    {{ task.get_priority_display }}
+                                                </div>
+                                            </div>
+
+                                            <div class="d-flex align-items-center justify-content-center">
+                                                <div class="story-points-box fs-8" style="min-height: 0; padding: 0.25rem 0.5rem; height: fit-content; min-width: 32px;">
+                                                    {{ task.story_points }}
+                                                </div>
+                                            </div>
+
+                                            <div class="d-flex align-items-center p-1">
+                                                {% if sprint.can_edit %}
+                                                <form action="{% url 'backlog:update_task_status' task.id %}" method="POST" class="w-100 m-0 p-0">
+                                                    {% csrf_token %}
+                                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                                    <select name="status" class="form-select form-select-sm fs-8 shadow-none border-secondary-subtle" onchange="this.form.submit()">
+                                                        <option value="not_started" {% if task.status == 'not_started' %}selected{% endif %}>Not Started</option>
+                                                        <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                                                        <option value="completed" {% if task.status == 'completed' %}selected{% endif %}>Completed</option>
+                                                    </select>
+                                                </form>
+                                                {% else %}
+                                                <div class="w-100 text-center fs-8 text-secondary">{{ task.get_status_display }}</div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        {% empty %}
+                                        <div class="card text-center p-3 border-dashed mt-2 shadow-sm">
+                                            <p class="text-muted fs-8 mb-0">No tasks in this sprint.</p>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- CARD VIEW -->
+                            <div class="card-view-container" style="display: none;">
+                                <div class="card-view-grid" style="grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));">
+                                    {% for task in sprint.filtered_tasks %}
+                                    <div class="task-card priority-card-{{ task.priority }} text-decoration-none" {% if sprint.can_drag %}draggable="true"{% endif %} data-task-id="{{ task.id }}">
+                                        <div class="task-card-header">
+                                            {% if task.item_type == 'bug' %}
+                                                <span class="task-card-type-badge task-card-type-bug"><i class="bi bi-bug-fill"></i> Bug</span>
+                                            {% else %}
+                                                <span class="task-card-type-badge task-card-type-story"><i class="bi bi-bookmark-fill"></i> Story</span>
+                                            {% endif %}
+                                            <span class="task-card-points">{{ task.story_points }}</span>
+                                        </div>
+                                        <a href="{% url 'backlog:task_detail' task.id %}" draggable="{% if not task.sprint or sprint.can_drag %}true{% else %}false{% endif %}" data-task-id="{{ task.id }}" class="task-card-title text-dark text-decoration-none d-block">{{ task.title }}</a>
+                                        <div class="task-card-divider my-2"></div>
+                                        <div class="task-card-tags">
+                                            {% for tag in task.tags.all %}<span class="task-card-tag">{{ tag.name }}</span>{% empty %}<span class="task-card-no-tag">No tags</span>{% endfor %}
+                                        </div>
+                                        <div class="task-card-footer mt-2 mb-2">
+                                            <span class="task-card-priority-label">{{ task.get_priority_display }}</span>
+                                        </div>
+                                        {% if sprint.can_edit %}
+                                        <form action="{% url 'backlog:update_task_status' task.id %}" method="POST" class="w-100 m-0 p-0 border-top pt-2 mt-2">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                            <select name="status" class="form-select form-select-sm fs-8 shadow-none" onchange="this.form.submit()">
+                                                <option value="not_started" {% if task.status == 'not_started' %}selected{% endif %}>Not Started</option>
+                                                <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                                                <option value="completed" {% if task.status == 'completed' %}selected{% endif %}>Completed</option>
+                                            </select>
+                                        </form>
+                                        {% else %}
+                                        <div class="w-100 m-0 p-0 border-top pt-2 mt-2 text-center fs-8 text-secondary">
+                                            Status: {{ task.get_status_display }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% empty %}
+                                    <div class="card text-center p-3 border-dashed mt-2 shadow-sm" style="grid-column: 1 / -1;">
+                                        <p class="text-muted fs-8 mb-0">No tasks in this sprint.</p>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                                </div> <!-- end p-2 pt-3 -->
+                            </div> <!-- end collapse -->
+
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="card text-center p-5 border-dashed mt-3 shadow-sm bg-white">
+                            <div class="text-muted fs-2 mb-2"><i class="bi bi-calendar-x"></i></div>
+                            <h5 class="fs-5">No sprint has been created</h5>
+                            <p class="text-muted fs-7">Sprints help you organize your tasks into achievable goals.</p>
+                        </div>
+                    {% endif %}
+
+                    {% if not selected_sprint %}
+                        {% if user.is_staff or user.is_superuser %}
+                        <div class="mt-4 pt-2">
+                            <a href="{% url 'backlog:create_sprint' %}" class="btn btn-create-task shadow-sm w-100 text-center">
+                                Create new sprint
+                            </a>
+                        </div>
+                        {% endif %}
+                    {% endif %}
+
                     </div> <!-- End of scrollable area -->
                 </div>
             </div>
@@ -433,6 +468,9 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
+
+
+{% if not selected_sprint %}
 <!-- Modals outside layout constraints -->
 {% for sprint in sprints %}
     <!-- Scrum Master Modal -->
@@ -490,6 +528,47 @@ document.addEventListener('DOMContentLoaded', function() {
             </div>
         </div>
     </div>
-
 {% endfor %}
+{% endif %}
+
+<!-- Assignee Sprint Membership Decision Modal -->
+<div class="modal fade" id="assigneeDecisionModal" tabindex="-1" aria-labelledby="assigneeDecisionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow border-0 rounded-4">
+            <div class="modal-header border-0 pb-0 pt-4 px-4">
+                <h5 class="modal-title fw-bold text-dark fs-5" id="assigneeDecisionModalLabel">
+                    <i class="bi bi-person-exclamation text-warning me-2"></i>Assignee Not in Sprint
+                </h5>
+                <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body px-4 py-3">
+                <p class="text-secondary mb-2">
+                    <strong class="text-dark" id="assigneeModalName"></strong> is currently assigned to this task, but is not a member of <strong class="text-dark" id="assigneeModalSprint"></strong>.
+                </p>
+                <p class="text-secondary mb-0">
+                    Would you like to add <strong class="text-dark" id="assigneeModalNamePrompt"></strong> into this sprint, or remove the assignee from the task?
+                </p>
+            </div>
+            <div class="modal-footer border-0 pt-2 pb-4 px-4 d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger rounded-pill px-3 shadow-sm" id="btnRemoveAssignee">
+                    <i class="bi bi-person-x me-1"></i>Remove Assignee
+                </button>
+                <button type="button" class="btn btn-primary rounded-pill px-3 shadow-sm" id="btnAddAssigneeToSprint">
+                    <i class="bi bi-person-plus me-1"></i>Add to Sprint
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="d-none">
+    {% csrf_token %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    sessionStorage.setItem('last_board_url', window.location.href);
+</script>
 {% endblock %}

@@ -1,7 +1,11 @@
 from django import forms
 from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+
+from .models import AccountSecurity
+
 
 
 class EmailLoginForm(forms.Form):
@@ -76,10 +80,23 @@ def validate_password_complexity(password):
         raise forms.ValidationError("Password must contain at least one number.")
 
 
+class InitialPasswordChangeForm(PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs['class'] = 'form-control'
+
+    def clean_new_password1(self):
+        password = self.cleaned_data['new_password1']
+        validate_password_complexity(password)
+        if self.user.check_password(password):
+            raise forms.ValidationError('Choose a new password different from your current password.')
+        return password
+
+
 class AdminRegisterAccountForm(forms.Form):
     ROLE_CHOICES = [
         ("member", "Team member"),
-        ("owner", "Product owner"),
         ("admin", "Administrator"),
     ]
 
@@ -117,19 +134,7 @@ class AdminRegisterAccountForm(forms.Form):
         required=False,
         initial="active",
     )
-    password = forms.CharField(
-        strip=False,
-        min_length=8,
-        required=True,
-        error_messages={"required": "Temporary password is required."},
-    )
-    password_confirm = forms.CharField(
-        strip=False,
-        min_length=8,
-        required=True,
-        error_messages={"required": "Please confirm the password."},
-    )
-
+    
     def clean_email(self):
         email = self.cleaned_data.get("email", "").strip()
         User = get_user_model()
@@ -144,52 +149,27 @@ class AdminRegisterAccountForm(forms.Form):
             raise forms.ValidationError("This username is already taken.")
         return username
 
-    def clean(self):
-        cleaned_data = super().clean()
-        password = cleaned_data.get("password")
-        password_confirm = cleaned_data.get("password_confirm")
-
-        if password and password_confirm:
-            if password != password_confirm:
-                self.add_error("password_confirm", "Passwords do not match.")
-            else:
-                try:
-                    validate_password_complexity(password)
-                except forms.ValidationError as e:
-                    self.add_error("password", e)
-                else:
-                    try:
-                        temp_user = get_user_model()(
-                            username=cleaned_data.get("username", ""),
-                            email=cleaned_data.get("email", ""),
-                            first_name=cleaned_data.get("first_name", ""),
-                            last_name=cleaned_data.get("last_name", ""),
-                        )
-                        validate_password(password, user=temp_user)
-                    except ValidationError as e:
-                        self.add_error("password", e)
-
-        return cleaned_data
-
     def save(self):
         User = get_user_model()
         role = self.cleaned_data["role"]
         status = self.cleaned_data.get("status", "active")
 
-        is_staff = role in ["admin", "owner"]
+        is_staff = role == "admin"
         is_superuser = role == "admin"
         is_active = status == "active"
 
         user = User.objects.create_user(
             username=self.cleaned_data["username"],
             email=self.cleaned_data["email"],
-            password=self.cleaned_data["password"],
+            password="password123",
             first_name=self.cleaned_data["first_name"],
             last_name=self.cleaned_data["last_name"],
             is_staff=is_staff,
             is_superuser=is_superuser,
             is_active=is_active,
         )
+        AccountSecurity.objects.update_or_create(user=user, defaults={"must_change_password": True})
+
         return user
 
 
@@ -259,4 +239,4 @@ class ResetPasswordForm(forms.Form):
     def save(self):
         self.user.set_password(self.cleaned_data["new_password"])
         self.user.save()
-        return self.user
+        return self.user
