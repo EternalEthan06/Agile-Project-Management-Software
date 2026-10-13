@@ -52,3 +52,32 @@ class LoginTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Invalid email or password.")
         self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_valid_login_with_username_redirects_to_backlog(self):
+        response = self.client.post(
+            self.login_url,
+            {
+                "email": "login_test",
+                "password": "TestPassword123!",
+            },
+        )
+
+        self.assertRedirects(response, self.backlog_url)
+        self.assertEqual(
+            self.client.session.get("_auth_user_id"),
+            str(self.user.pk),
+        )
+
+    def test_nonexistent_user_displays_error(self):
+        response = self.client.post(
+            self.login_url,
+            {
+                "email": "nonexistent_user@example.com",
+                "password": "AnyPassword123!",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Invalid email or password.")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
