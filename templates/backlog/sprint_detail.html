@@ -50,12 +50,12 @@
         <div class="col-lg-7">
             <section class="detail-panel h-100" aria-labelledby="sprint-details-heading">
                 <h2 class="detail-panel-heading" id="sprint-details-heading">Sprint details</h2>
-                <div class="detail-field"><span class="detail-label">Start date:</span> {{ sprint.start_date|date:"j M Y"|default:"Not set" }}</div>
-                <div class="detail-field"><span class="detail-label">End date:</span> {{ sprint.end_date|date:"j M Y"|default:"Not set" }}</div>
+                <div class="detail-field"><span class="detail-label">Start date:</span> <span class="detail-value">{{ sprint.start_date|date:"j M Y"|default:"Not set" }}</span></div>
+                <div class="detail-field"><span class="detail-label">End date:</span> <span class="detail-value">{{ sprint.end_date|date:"j M Y"|default:"Not set" }}</span></div>
                 <div class="detail-field mt-3">
                     <span class="detail-label">Goal:</span>
                     {% if sprint.goal %}
-                        <p class="mb-0 mt-1">{{ sprint.goal|linebreaksbr }}</p>
+                        <p class="mb-0 mt-1 detail-value">{{ sprint.goal|linebreaksbr }}</p>
                     {% else %}
                         <p class="text-muted mb-0 mt-1">No goal set.</p>
                     {% endif %}
@@ -68,19 +68,23 @@
                 <h2 class="detail-panel-heading" id="sprint-team-heading">Sprint team</h2>
                 <div class="detail-field">
                     <span class="detail-label">Product Owner:</span>
+                    <span class="detail-value">
                     {% if sprint.product_owner %}
                         {{ sprint.product_owner.get_full_name|default:sprint.product_owner.username }}
                     {% else %}
                         Not assigned
                     {% endif %}
+                    </span>
                 </div>
                 <div class="detail-field">
                     <span class="detail-label">Scrum Master:</span>
+                    <span class="detail-value">
                     {% if sprint.scrum_master %}
                         {{ sprint.scrum_master.get_full_name|default:sprint.scrum_master.username }}
                     {% else %}
                         Not assigned
                     {% endif %}
+                    </span>
                 </div>
 
                 <h3 class="h6 fw-bold mt-3 mb-2">Team members</h3>

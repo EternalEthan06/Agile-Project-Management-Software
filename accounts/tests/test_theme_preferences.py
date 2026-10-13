@@ -273,4 +273,40 @@ class ThemePreferencesTests(TestCase):
         self.assertIn(".badge.bg-warning", css_content)
         self.assertIn("color: #000000 !important;", css_content)
 
+    def test_dark_theme_font_and_contrast_enhancements(self):
+        """Verify font families and contrast rules for Task Details, Accounts UI, and Admin Dashboard."""
+        with open("static/css/themes.css", "r", encoding="utf-8") as f:
+            css_content = f.read()
+
+        # Font family rules
+        self.assertIn("'Outfit', 'Inter'", css_content)
+        self.assertIn("body.app-body", css_content)
+        self.assertIn("'Inter'", css_content)
+
+        # Task detail contrast engine
+        self.assertIn(".detail-panel", css_content)
+        self.assertIn(".detail-field", css_content)
+        self.assertIn(".detail-value", css_content)
+        self.assertIn(".task-desc-box", css_content)
+        self.assertIn(".task-desc-content", css_content)
+        self.assertIn('body[data-mode="dark"] .detail-field', css_content)
+        self.assertIn('body[data-mode="dark"] .task-desc-content', css_content)
+
+        # Accounts UI contrast rules
+        self.assertIn(".account-panel", css_content)
+        self.assertIn(".account-name", css_content)
+        self.assertIn(".account-username", css_content)
+        self.assertIn(".account-table", css_content)
+        self.assertIn(".role-pill", css_content)
+        self.assertIn(".status-pill", css_content)
+
+        # Admin Dashboard contrast rules & pagination dots suppression
+        self.assertIn(".user-summary-heading", css_content)
+        self.assertIn("#summaryTargetMemberTitle", css_content)
+        self.assertIn("#summaryMemberHeadingText", css_content)
+        self.assertIn(".member-name-text", css_content)
+        self.assertIn(".dash-pagination-dots", css_content)
+        self.assertIn("display: none !important;", css_content)
+
+
 
