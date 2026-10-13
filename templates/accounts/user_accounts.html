@@ -31,6 +31,11 @@
             <i class="bi bi-person-plus me-2"></i>
             Register new account
         </a>
+        <a href="{% url 'accounts:team_member_summary' %}"
+           class="btn btn-outline-primary account-primary-action">
+            <i class="bi bi-bar-chart me-2"></i>
+            Team Member Summary
+        </a>
     </div>
 
     <section class="account-panel mt-4"
@@ -136,20 +141,37 @@
 
                         <td class="text-end">
                             {% if account.id != user.id %}
-                            <button
-                                type="button"
-                                class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
-                                data-bs-toggle="modal"
-                                data-bs-target="#resetPasswordConfirmModal"
-                                data-user-id="{{ account.id }}"
-                                data-username="{{ account.username }}"
-                                data-user-name="{{ account.get_full_name|default:account.username }}"
-                                aria-label="Reset password for {{ account.username }}">
-                                <i class="bi bi-key"></i>
-                                Reset password
-                            </button>
-                            {% endif %}
-                        </td>
+                                <div class="d-inline-flex align-items-center gap-2">
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#resetPasswordConfirmModal"
+                                        data-user-id="{{ account.id }}"
+                                        data-username="{{ account.username }}"
+                                        data-user-name="{{ account.get_full_name|default:account.username }}"
+                                        aria-label="Reset password for {{ account.username }}">
+                                        <i class="bi bi-key"></i>
+                                        Reset password
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#removeMemberConfirmModal"
+                                        data-user-id="{{ account.id }}"
+                                        data-username="{{ account.username }}"
+                                        data-user-name="{{ account.get_full_name|default:account.username }}"
+                                        aria-label="Remove {{ account.username }}">
+                                        <i class="bi bi-person-x"></i>
+                                        Remove
+                                    </button>
+
+                               </div>
+                                {% endif %}
+                            </td>
                     </tr>
 
                     {% empty %}
@@ -209,6 +231,60 @@
             </div>
         </div>
     </div>
+
+    <!-- Confirmation Modal for Removing Team Member -->
+    <div class="modal fade" id="removeMemberConfirmModal" tabindex="-1" aria-labelledby="removeMemberConfirmModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2"
+                        id="removeMemberConfirmModalLabel">
+                        <i class="bi bi-person-x text-danger fs-4"></i>
+                        Remove Team Member
+                    </h5>
+
+                    <button type="button"
+                            class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Close"></button>
+                </div>
+
+                <form method="post" id="removeMemberForm" action="">
+                    {% csrf_token %}
+
+                    <div class="modal-body py-3">
+                        <p class="mb-3 text-secondary">
+                            Are you sure you want to remove
+                            <strong id="removeTargetName" class="text-dark"></strong>
+                            (<span id="removeTargetUsername" class="text-muted"></span>)?
+                        </p>
+
+                        <div class="alert alert-warning d-flex align-items-center gap-2 py-2 px-3 mb-0">
+                            <i class="bi bi-exclamation-triangle-fill text-warning fs-5"></i>
+                            <div>
+                                This team member will no longer be able to access AgileFlow.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-top-0 pt-0">
+                        <button type="button"
+                                class="btn btn-light px-3"
+                                data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+
+                        <button type="submit"
+                                class="btn btn-danger px-4 fw-semibold">
+                            Confirm Remove
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
 </div>
 {% endblock %}
 
@@ -230,22 +306,76 @@ accountSearch?.addEventListener("input", () => {
         });
 });
 
-const resetModal = document.getElementById('resetPasswordConfirmModal');
+const resetModal =
+    document.getElementById("resetPasswordConfirmModal");
+
 if (resetModal) {
-    resetModal.addEventListener('show.bs.modal', (event) => {
+    resetModal.addEventListener("show.bs.modal", (event) => {
         const button = event.relatedTarget;
-        const userId = button.getAttribute('data-user-id');
-        const username = button.getAttribute('data-username');
-        const userName = button.getAttribute('data-user-name');
+        const userId = button.getAttribute("data-user-id");
+        const username = button.getAttribute("data-username");
+        const userName = button.getAttribute("data-user-name");
 
-        const nameEl = document.getElementById('resetTargetName');
-        const usernameEl = document.getElementById('resetTargetUsername');
-        const form = document.getElementById('adminResetPasswordForm');
+        const nameEl =
+            document.getElementById("resetTargetName");
 
-        if (nameEl) nameEl.textContent = userName;
-        if (usernameEl) usernameEl.textContent = `@${username}`;
+        const usernameEl =
+            document.getElementById("resetTargetUsername");
+
+        const form =
+            document.getElementById("adminResetPasswordForm");
+
+        if (nameEl) {
+            nameEl.textContent = userName;
+        }
+
+        if (usernameEl) {
+            usernameEl.textContent = `@${username}`;
+        }
+
         if (form && userId) {
-            form.action = `/accounts/${userId}/reset-password/`;
+            form.action =
+                `/accounts/${userId}/reset-password/`;
+        }
+    });
+}
+
+const removeModal =
+    document.getElementById("removeMemberConfirmModal");
+
+if (removeModal) {
+    removeModal.addEventListener("show.bs.modal", (event) => {
+        const button = event.relatedTarget;
+
+        const userId =
+            button.getAttribute("data-user-id");
+
+        const username =
+            button.getAttribute("data-username");
+
+        const userName =
+            button.getAttribute("data-user-name");
+
+        const nameEl =
+            document.getElementById("removeTargetName");
+
+        const usernameEl =
+            document.getElementById("removeTargetUsername");
+
+        const form =
+            document.getElementById("removeMemberForm");
+
+        if (nameEl) {
+            nameEl.textContent = userName;
+        }
+
+        if (usernameEl) {
+            usernameEl.textContent = `@${username}`;
+        }
+
+        if (form && userId) {
+            form.action =
+                `/accounts/${userId}/remove/`;
         }
     });
 }
