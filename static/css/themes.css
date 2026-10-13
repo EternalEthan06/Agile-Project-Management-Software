@@ -374,11 +374,24 @@ body.app-body {
     }
 }
 
-/* Page wrapper stacking context */
+/* Page wrapper stacking context - do not trap modals inside lower stacking context */
 .main-wrapper {
     position: relative;
-    z-index: 1;
+    z-index: auto !important;
 }
+
+body.modal-open .main-wrapper {
+    z-index: auto !important;
+}
+
+.modal {
+    z-index: 1065 !important;
+}
+
+.modal-backdrop {
+    z-index: 1050 !important;
+}
+
 
 /* Profile Avatar button on top bar */
 .profile-avatar-btn {

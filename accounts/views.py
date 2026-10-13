@@ -1,15 +1,48 @@
+import json
+import os
+import sys
+
+if __name__ == "__main__" and __package__ is None:
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    parent_dir = os.path.dirname(current_dir)
+    if parent_dir not in sys.path:
+        sys.path.insert(0, parent_dir)
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "agileflow_project.settings")
+    import django
+
+    django.setup()
+    from accounts.forms import (
+        AdminRegisterAccountForm,
+        EmailLoginForm,
+        ResetPasswordForm,
+        InitialPasswordChangeForm,
+    )
+    from accounts.models import AccountSecurity, UserThemePreference
+else:
+    try:
+        from .forms import (
+            AdminRegisterAccountForm,
+            EmailLoginForm,
+            ResetPasswordForm,
+            InitialPasswordChangeForm,
+        )
+        from .models import AccountSecurity, UserThemePreference
+    except ImportError:
+        from accounts.forms import (
+            AdminRegisterAccountForm,
+            EmailLoginForm,
+            ResetPasswordForm,
+            InitialPasswordChangeForm,
+        )
+        from accounts.models import AccountSecurity, UserThemePreference
+
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
-from django.db import transaction
-
-from django.http import JsonResponse
-import json
-
-from .forms import AdminRegisterAccountForm, EmailLoginForm, ResetPasswordForm, InitialPasswordChangeForm
-from .models import AccountSecurity, UserThemePreference
 
 
 def login_view(request):
@@ -345,14 +378,42 @@ def admin_dashboard_ui(request):
         members_data.sort(key=lambda x: x["avg_seconds"], reverse=True)
         sort_order = "desc"
 
+    all_users = [
+        {
+            "id": u.pk,
+            "username": u.username,
+            "full_name": u.get_full_name() or u.username,
+            "email": u.email or f"{u.username.lower()}@student.monash.edu",
+        }
+        for u in users
+    ]
+
+    backlog_tasks = list(
+        Task.objects.filter(is_deleted=False)
+        .select_related("sprint")
+        .order_by("-updated_at")
+        .values("id", "title", "status", "priority", "assignee__username")[:30]
+    )
+
+    current_team = request.GET.get("team", "Team 1").strip()
+    current_view = request.GET.get("view", "members").strip()
+    selected_member = request.GET.get("member", "").strip()
+
     context = {
         "members": members_data,
         "members_json": json.dumps(members_data),
         "chart_data_json": json.dumps(chart_data_map),
+        "all_users": all_users,
+        "all_users_json": json.dumps(all_users),
+        "backlog_tasks": backlog_tasks,
+        "backlog_tasks_json": json.dumps(backlog_tasks, default=str),
         "start_date": start_date.strftime("%Y-%m-%d"),
         "end_date": end_date.strftime("%Y-%m-%d"),
         "total_days": total_days,
         "current_sort": sort_order,
+        "current_team": current_team,
+        "current_view": current_view,
+        "selected_member": selected_member,
     }
     return render(request, "accounts/admin_dashboard.html", context)
 
@@ -404,5 +465,9 @@ def update_theme_preference(request):
         "theme_name": pref.get_theme_display(),
         "mode_name": pref.get_mode_display(),
     })
+
+
+if __name__ == "__main__":
+    print("accounts/views.py executed successfully.")
 
 
