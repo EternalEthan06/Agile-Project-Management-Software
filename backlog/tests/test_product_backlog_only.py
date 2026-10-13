@@ -202,6 +202,65 @@ class ProductBacklogOnlyViewTests(TestCase):
         self.assertIn("Product Backlog", tab_pb)
         self.assertNotIn("Kanban Board", tab_pb)
         self.assertTrue(tab_pb.index("Sprint Board") < tab_pb.index("Product Backlog"))
+        # Non-admin user does not see Dashboard in tab bar
+        self.assertNotIn("Dashboard", tab_board)
+        self.assertNotIn("Dashboard", tab_backlog)
+        self.assertNotIn("Dashboard", tab_pb)
+
+    def test_admin_dashboard_tab_visibility_and_access(self):
+        """Dashboard tab is visible across views for admins only, and restricted for regular members."""
+        def get_tab_strip(html):
+            start = html.find('class="d-flex border-bottom mb-4')
+            self.assertNotEqual(start, -1, "Tab strip container not found in view")
+            end = html.find('</div>', start)
+            return html[start:end]
+
+        # 1. Admin user has Dashboard tab across Product Backlog, Sprint Board, and Kanban Board
+        self.client.force_login(self.admin)
+        admin_dash_url = reverse("accounts:admin_dashboard")
+
+        # Product Backlog view
+        resp_pb = self.client.get(self.url)
+        tab_pb = get_tab_strip(resp_pb.content.decode())
+        self.assertIn("Dashboard", tab_pb)
+        self.assertIn(admin_dash_url, tab_pb)
+
+        # Sprint Board view
+        resp_sb = self.client.get(reverse("backlog:product_backlog"))
+        tab_sb = get_tab_strip(resp_sb.content.decode())
+        self.assertIn("Dashboard", tab_sb)
+        self.assertIn(admin_dash_url, tab_sb)
+
+        # Kanban Board view
+        resp_kb = self.client.get(reverse("backlog:sprint_board"))
+        tab_kb = get_tab_strip(resp_kb.content.decode())
+        self.assertIn("Dashboard", tab_kb)
+        self.assertIn(admin_dash_url, tab_kb)
+
+        # Admin dashboard view itself includes tab strip
+        resp_dash = self.client.get(admin_dash_url)
+        self.assertEqual(resp_dash.status_code, 200)
+        tab_dash = get_tab_strip(resp_dash.content.decode())
+        self.assertIn("Sprint Board", tab_dash)
+        self.assertIn("Product Backlog", tab_dash)
+        self.assertIn("Dashboard", tab_dash)
+
+        # 2. Non-admin member never sees Dashboard tab and cannot access admin dashboard
+        self.client.force_login(self.user)
+        resp_pb_member = self.client.get(self.url)
+        tab_pb_member = get_tab_strip(resp_pb_member.content.decode())
+        self.assertNotIn("Dashboard", tab_pb_member)
+        self.assertNotIn(admin_dash_url, tab_pb_member)
+
+        resp_sb_member = self.client.get(reverse("backlog:product_backlog"))
+        tab_sb_member = get_tab_strip(resp_sb_member.content.decode())
+        self.assertNotIn("Dashboard", tab_sb_member)
+        self.assertNotIn(admin_dash_url, tab_sb_member)
+
+        # Direct access to admin dashboard is denied for non-admin
+        resp_dash_member = self.client.get(admin_dash_url, follow=True)
+        self.assertRedirects(resp_dash_member, reverse("backlog:product_backlog"))
+        self.assertContains(resp_dash_member, "Access denied")
 
     def test_default_landing_view_is_sprint_board(self):
         """Authenticated users visiting the home URL or logging in land on the Sprint Board."""

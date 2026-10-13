@@ -1,0 +1,1495 @@
+/* ==========================================================================
+   AgileFlow - Universal Theming Engine (10 Presets: 5 Themes x Light & Dark)
+   Maintainable CSS Variable Presets & Rich Graphic Backgrounds
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. ROOT DEFAULTS (Zara Larsson - Light Mode fallback)
+   -------------------------------------------------------------------------- */
+:root {
+    --theme-id: "zara_larsson";
+    --theme-mode: "light";
+
+    --theme-bg-image: url('/static/images/themes/zara_larsson_light.svg');
+    --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_zara_larsson_light.svg');
+    --theme-bg-gradient: linear-gradient(135deg, #fff7ed 0%, #fdf4ff 50%, #fef2f2 100%);
+    --theme-bg-base: #fff7ed;
+    --theme-navbar-bg: rgba(255, 247, 237, 0.88);
+    --theme-navbar-border: rgba(253, 186, 116, 0.45);
+    --theme-card-bg: rgba(255, 255, 255, 0.94);
+    --theme-card-border: rgba(254, 215, 170, 0.6);
+    --theme-card-shadow: 0 4px 16px rgba(180, 83, 9, 0.08);
+
+    --theme-text-main: #1e293b;
+    --theme-text-muted: #64748b;
+    --theme-text-headings: #0f172a;
+
+    --theme-accent: #f97316;
+    --theme-accent-hover: #ea580c;
+    --theme-accent-subtle: #ffedd5;
+    --theme-accent-text: #ffffff;
+
+    --theme-surface-glass: rgba(255, 255, 255, 0.85);
+    --theme-border-glass: rgba(254, 215, 170, 0.4);
+    --theme-input-bg: #ffffff;
+    --theme-input-border: #fed7aa;
+    --theme-dropdown-bg: #ffffff;
+    --theme-dropdown-border: #fcd34d;
+}
+
+/* --------------------------------------------------------------------------
+   2. THEME 1: ZARA LARSSON
+   -------------------------------------------------------------------------- */
+body[data-theme="zara_larsson"][data-mode="light"],
+[data-theme="zara_larsson"][data-mode="light"] {
+    --theme-bg-image: url('/static/images/themes/zara_larsson_light.svg');
+    --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_zara_larsson_light.svg');
+    --theme-bg-gradient: linear-gradient(135deg, #fff7ed 0%, #fdf4ff 50%, #fef2f2 100%);
+    --theme-bg-base: #fff7ed;
+    --theme-navbar-bg: rgba(255, 247, 237, 0.9);
+    --theme-navbar-border: rgba(253, 186, 116, 0.5);
+    --theme-card-bg: rgba(255, 255, 255, 0.95);
+    --theme-card-border: rgba(254, 215, 170, 0.65);
+    --theme-card-shadow: 0 4px 18px rgba(180, 83, 9, 0.09);
+    --theme-text-main: #1e293b;
+    --theme-text-muted: #64748b;
+    --theme-text-headings: #0f172a;
+    --theme-accent: #f97316;
+    --theme-accent-hover: #ea580c;
+    --theme-accent-subtle: #ffedd5;
+    --theme-accent-text: #ffffff;
+    --theme-surface-glass: rgba(255, 255, 255, 0.88);
+    --theme-border-glass: rgba(254, 215, 170, 0.45);
+    --theme-input-bg: #ffffff;
+    --theme-input-border: #fed7aa;
+    --theme-dropdown-bg: #ffffff;
+    --theme-dropdown-border: #fcd34d;
+}
+
+body[data-theme="zara_larsson"][data-mode="dark"],
+[data-theme="zara_larsson"][data-mode="dark"] {
+    --theme-bg-image: url('/static/images/themes/zara_larsson_dark.svg');
+    --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_zara_larsson_dark.svg');
+    --theme-bg-gradient: linear-gradient(145deg, #130919 0%, #1c0f24 50%, #240f1f 100%);
+    --theme-bg-base: #130919;
+    --theme-navbar-bg: rgba(28, 15, 36, 0.94);
+    --theme-navbar-border: rgba(244, 114, 182, 0.25);
+    --theme-card-bg: rgba(30, 18, 40, 0.88);
+    --theme-card-border: rgba(244, 114, 182, 0.22);
+    --theme-card-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+    --theme-text-main: #fdf4ff;
+    --theme-text-muted: #cbd5e1;
+    --theme-text-headings: #ffffff;
+    --theme-accent: #fb923c;
+    --theme-accent-hover: #f97316;
+    --theme-accent-subtle: rgba(251, 146, 60, 0.2);
+    --theme-accent-text: #130919;
+    --theme-surface-glass: rgba(30, 18, 40, 0.85);
+    --theme-border-glass: rgba(244, 114, 182, 0.25);
+    --theme-input-bg: rgba(20, 11, 26, 0.9);
+    --theme-input-border: rgba(244, 114, 182, 0.3);
+    --theme-dropdown-bg: #1e1228;
+    --theme-dropdown-border: rgba(244, 114, 182, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   3. THEME 2: ICE THEME
+   -------------------------------------------------------------------------- */
+body[data-theme="ice"][data-mode="light"],
+[data-theme="ice"][data-mode="light"] {
+    --theme-bg-image: url('/static/images/themes/ice_light.svg');
+    --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_ice_light.svg');
+    --theme-bg-gradient: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #f8fafc 100%);
+    --theme-bg-base: #f0f9ff;
+    --theme-navbar-bg: rgba(240, 249, 255, 0.92);
+    --theme-navbar-border: rgba(186, 230, 253, 0.7);
+    --theme-card-bg: rgba(255, 255, 255, 0.94);
+    --theme-card-border: rgba(186, 230, 253, 0.65);
+    --theme-card-shadow: 0 4px 18px rgba(3, 105, 161, 0.08);
+    --theme-text-main: #0c4a6e;
+    --theme-text-muted: #0369a1;
+    --theme-text-headings: #082f49;
+    --theme-accent: #0284c7;
+    --theme-accent-hover: #0369a1;
+    --theme-accent-subtle: #e0f2fe;
+    --theme-accent-text: #ffffff;
+    --theme-surface-glass: rgba(255, 255, 255, 0.88);
+    --theme-border-glass: rgba(186, 230, 253, 0.5);
+    --theme-input-bg: #ffffff;
+    --theme-input-border: #7dd3fc;
+    --theme-dropdown-bg: #ffffff;
+    --theme-dropdown-border: #bae6fd;
+}
+
+body[data-theme="ice"][data-mode="dark"],
+[data-theme="ice"][data-mode="dark"] {
+    --theme-bg-image: url('/static/images/themes/ice_dark.svg');
+    --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_ice_dark.svg');
+    --theme-bg-gradient: linear-gradient(145deg, #05101f 0%, #081a30 50%, #0c233c 100%);
+    --theme-bg-base: #05101f;
+    --theme-navbar-bg: rgba(8, 26, 48, 0.94);
+    --theme-navbar-border: rgba(56, 189, 248, 0.3);
+    --theme-card-bg: rgba(10, 31, 58, 0.88);
+    --theme-card-border: rgba(56, 189, 248, 0.22);
+    --theme-card-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+    --theme-text-main: #f0f9ff;
+    --theme-text-muted: #94a3b8;
+    --theme-text-headings: #ffffff;
+    --theme-accent: #38bdf8;
+    --theme-accent-hover: #7dd3fc;
+    --theme-accent-subtle: rgba(56, 189, 248, 0.2);
+    --theme-accent-text: #05101f;
+    --theme-surface-glass: rgba(10, 31, 58, 0.85);
+    --theme-border-glass: rgba(56, 189, 248, 0.25);
+    --theme-input-bg: rgba(6, 20, 38, 0.9);
+    --theme-input-border: rgba(56, 189, 248, 0.35);
+    --theme-dropdown-bg: #0b223d;
+    --theme-dropdown-border: rgba(56, 189, 248, 0.3);
+}
+
+/* --------------------------------------------------------------------------
+   4. THEME 3: CITY THEME (Day / Night)
+   -------------------------------------------------------------------------- */
+body[data-theme="city"][data-mode="light"],
+[data-theme="city"][data-mode="light"] {
+    --theme-bg-image: url('/static/images/themes/city_light.svg');
+    --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_city_light.svg');
+    --theme-bg-gradient: linear-gradient(135deg, #f8fafc 0%, #edf2f7 50%, #e2e8f0 100%);
+    --theme-bg-base: #f8fafc;
+    --theme-navbar-bg: rgba(248, 250, 252, 0.92);
+    --theme-navbar-border: rgba(203, 213, 225, 0.8);
+    --theme-card-bg: rgba(255, 255, 255, 0.95);
+    --theme-card-border: rgba(226, 232, 240, 0.95);
+    --theme-card-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    --theme-text-main: #0f172a;
+    --theme-text-muted: #475569;
+    --theme-text-headings: #020617;
+    --theme-accent: #2563eb;
+    --theme-accent-hover: #1d4ed8;
+    --theme-accent-subtle: #dbeafe;
+    --theme-accent-text: #ffffff;
+    --theme-surface-glass: rgba(255, 255, 255, 0.9);
+    --theme-border-glass: rgba(203, 213, 225, 0.6);
+    --theme-input-bg: #ffffff;
+    --theme-input-border: #cbd5e1;
+    --theme-dropdown-bg: #ffffff;
+    --theme-dropdown-border: #cbd5e1;
+}
+
+body[data-theme="city"][data-mode="dark"],
+[data-theme="city"][data-mode="dark"] {
+    --theme-bg-image: url('/static/images/themes/city_dark.svg');
+    --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_city_dark.svg');
+    --theme-bg-gradient: linear-gradient(145deg, #090d16 0%, #111827 50%, #0f172a 100%);
+    --theme-bg-base: #090d16;
+    --theme-navbar-bg: rgba(15, 23, 42, 0.94);
+    --theme-navbar-border: rgba(6, 182, 212, 0.35);
+    --theme-card-bg: rgba(17, 24, 39, 0.88);
+    --theme-card-border: rgba(51, 65, 85, 0.85);
+    --theme-card-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
+    --theme-text-main: #f8fafc;
+    --theme-text-muted: #94a3b8;
+    --theme-text-headings: #ffffff;
+    --theme-accent: #06b6d4;
+    --theme-accent-hover: #22d3ee;
+    --theme-accent-subtle: rgba(6, 182, 212, 0.2);
+    --theme-accent-text: #090d16;
+    --theme-surface-glass: rgba(17, 24, 39, 0.85);
+    --theme-border-glass: rgba(6, 182, 212, 0.25);
+    --theme-input-bg: rgba(10, 15, 26, 0.9);
+    --theme-input-border: rgba(6, 182, 212, 0.35);
+    --theme-dropdown-bg: #111827;
+    --theme-dropdown-border: rgba(6, 182, 212, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   5. THEME 4: FOREST THEME
+   -------------------------------------------------------------------------- */
+body[data-theme="forest"][data-mode="light"],
+[data-theme="forest"][data-mode="light"] {
+    --theme-bg-image: url('/static/images/themes/forest_light.svg');
+    --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_forest_light.svg');
+    --theme-bg-gradient: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 50%, #f7fee7 100%);
+    --theme-bg-base: #f0fdf4;
+    --theme-navbar-bg: rgba(240, 253, 244, 0.92);
+    --theme-navbar-border: rgba(187, 247, 208, 0.75);
+    --theme-card-bg: rgba(255, 255, 255, 0.95);
+    --theme-card-border: rgba(187, 247, 208, 0.7);
+    --theme-card-shadow: 0 4px 16px rgba(6, 78, 59, 0.08);
+    --theme-text-main: #064e3b;
+    --theme-text-muted: #047857;
+    --theme-text-headings: #022c22;
+    --theme-accent: #059669;
+    --theme-accent-hover: #047857;
+    --theme-accent-subtle: #dcfce7;
+    --theme-accent-text: #ffffff;
+    --theme-surface-glass: rgba(255, 255, 255, 0.9);
+    --theme-border-glass: rgba(187, 247, 208, 0.5);
+    --theme-input-bg: #ffffff;
+    --theme-input-border: #86efac;
+    --theme-dropdown-bg: #ffffff;
+    --theme-dropdown-border: #bbf7d0;
+}
+
+body[data-theme="forest"][data-mode="dark"],
+[data-theme="forest"][data-mode="dark"] {
+    --theme-bg-image: url('/static/images/themes/forest_dark.svg');
+    --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_forest_dark.svg');
+    --theme-bg-gradient: linear-gradient(145deg, #04140d 0%, #082319 50%, #0d3326 100%);
+    --theme-bg-base: #04140d;
+    --theme-navbar-bg: rgba(8, 35, 25, 0.94);
+    --theme-navbar-border: rgba(52, 211, 153, 0.3);
+    --theme-card-bg: rgba(11, 41, 30, 0.88);
+    --theme-card-border: rgba(52, 211, 153, 0.22);
+    --theme-card-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+    --theme-text-main: #f0fdf4;
+    --theme-text-muted: #9ca3af;
+    --theme-text-headings: #ffffff;
+    --theme-accent: #34d399;
+    --theme-accent-hover: #10b981;
+    --theme-accent-subtle: rgba(52, 211, 153, 0.2);
+    --theme-accent-text: #04140d;
+    --theme-surface-glass: rgba(11, 41, 30, 0.85);
+    --theme-border-glass: rgba(52, 211, 153, 0.25);
+    --theme-input-bg: rgba(6, 24, 18, 0.9);
+    --theme-input-border: rgba(52, 211, 153, 0.35);
+    --theme-dropdown-bg: #0b291d;
+    --theme-dropdown-border: rgba(52, 211, 153, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   6. THEME 5: GAME THEME
+   -------------------------------------------------------------------------- */
+body[data-theme="game"][data-mode="light"],
+[data-theme="game"][data-mode="light"] {
+    --theme-bg-image: url('/static/images/themes/game_light.svg');
+    --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_game_light.svg');
+    --theme-bg-gradient: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 50%, #ede9fe 100%);
+    --theme-bg-base: #faf5ff;
+    --theme-navbar-bg: rgba(250, 245, 255, 0.92);
+    --theme-navbar-border: rgba(233, 213, 255, 0.8);
+    --theme-card-bg: rgba(255, 255, 255, 0.95);
+    --theme-card-border: rgba(233, 213, 255, 0.75);
+    --theme-card-shadow: 0 4px 18px rgba(107, 33, 168, 0.08);
+    --theme-text-main: #3b0764;
+    --theme-text-muted: #6b21a8;
+    --theme-text-headings: #2e1065;
+    --theme-accent: #7c3aed;
+    --theme-accent-hover: #6d28d9;
+    --theme-accent-subtle: #f3e8ff;
+    --theme-accent-text: #ffffff;
+    --theme-surface-glass: rgba(255, 255, 255, 0.9);
+    --theme-border-glass: rgba(233, 213, 255, 0.6);
+    --theme-input-bg: #ffffff;
+    --theme-input-border: #c084fc;
+    --theme-dropdown-bg: #ffffff;
+    --theme-dropdown-border: #e9d5ff;
+}
+
+body[data-theme="game"][data-mode="dark"],
+[data-theme="game"][data-mode="dark"] {
+    --theme-bg-image: url('/static/images/themes/game_dark.svg');
+    --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_game_dark.svg');
+    --theme-bg-gradient: linear-gradient(145deg, #090714 0%, #140d24 50%, #1e1138 100%);
+    --theme-bg-base: #090714;
+    --theme-navbar-bg: rgba(20, 13, 36, 0.94);
+    --theme-navbar-border: rgba(192, 132, 252, 0.35);
+    --theme-card-bg: rgba(25, 17, 45, 0.88);
+    --theme-card-border: rgba(192, 132, 252, 0.25);
+    --theme-card-shadow: 0 4px 24px rgba(0, 0, 0, 0.6);
+    --theme-text-main: #f3e8ff;
+    --theme-text-muted: #d8b4fe;
+    --theme-text-headings: #ffffff;
+    --theme-accent: #c084fc;
+    --theme-accent-hover: #a855f7;
+    --theme-accent-subtle: rgba(168, 85, 247, 0.25);
+    --theme-accent-text: #090714;
+    --theme-surface-glass: rgba(25, 17, 45, 0.85);
+    --theme-border-glass: rgba(192, 132, 252, 0.3);
+    --theme-input-bg: rgba(14, 9, 26, 0.9);
+    --theme-input-border: rgba(192, 132, 252, 0.4);
+    --theme-dropdown-bg: #19112d;
+    --theme-dropdown-border: rgba(192, 132, 252, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   7. UNIVERSAL APPLICATION OF THEME TO CORE APP COMPONENTS
+   -------------------------------------------------------------------------- */
+body.app-body {
+    background-image: var(--theme-bg-image) !important;
+    background-color: var(--theme-bg-base) !important;
+    background-repeat: no-repeat !important;
+    background-position: center bottom !important;
+    background-size: cover !important;
+    background-attachment: fixed !important;
+    color: var(--theme-text-main) !important;
+    min-height: 100vh;
+    transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+/* App Navbar Adaptability & Themed Profile Bar Graphics */
+.app-navbar {
+    background: var(--theme-navbar-bg) !important;
+    border-bottom: 1px solid var(--theme-navbar-border) !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    transition: background 0.35s ease, border-color 0.35s ease;
+    position: sticky !important;
+    top: 0 !important;
+    overflow: visible !important; /* CRITICAL: Never clip dropdowns! */
+    z-index: 1050 !important; /* Above main page content */
+    isolation: auto !important;
+}
+.app-navbar::before {
+    content: "" !important;
+    position: absolute !important;
+    right: 155px !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    height: 100% !important;
+    width: 240px !important;
+    background-image: var(--theme-navbar-graphic) !important;
+    background-size: contain !important;
+    background-repeat: no-repeat !important;
+    background-position: right center !important;
+    pointer-events: none !important;
+    z-index: 1 !important;
+    opacity: 0.95 !important;
+    transition: background-image 0.35s ease, opacity 0.35s ease !important;
+}
+.app-navbar::after {
+    display: none !important;
+}
+.app-navbar .container-fluid {
+    position: relative;
+    z-index: 2;
+    overflow: visible !important;
+}
+.app-navbar .brand-title {
+    color: var(--theme-accent) !important;
+}
+@media (max-width: 900px) {
+    .app-navbar::before {
+        display: none !important;
+    }
+}
+
+/* Page wrapper stacking context - do not trap modals inside lower stacking context */
+.main-wrapper {
+    position: relative;
+    z-index: auto !important;
+}
+
+body.modal-open .main-wrapper {
+    z-index: auto !important;
+}
+
+.modal {
+    z-index: 1065 !important;
+}
+
+.modal-backdrop {
+    z-index: 1050 !important;
+}
+
+
+/* Profile Avatar button on top bar */
+.profile-avatar-btn {
+    border: 2px solid var(--theme-accent) !important;
+    box-shadow: 0 0 0 2px var(--theme-card-bg), 0 2px 8px rgba(0, 0, 0, 0.15) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+.profile-avatar-btn:hover {
+    box-shadow: 0 0 0 3px var(--theme-accent-subtle), 0 0 12px var(--theme-accent) !important;
+    transform: scale(1.05);
+}
+
+/* Profile Dropdown Header Bar with Theme Graphics */
+.profile-dropdown-header {
+    background-color: var(--theme-card-bg) !important;
+    border-bottom: 1px solid var(--theme-card-border) !important;
+}
+.profile-header-backdrop {
+    position: absolute;
+    inset: 0;
+    background-image: var(--theme-navbar-graphic);
+    background-size: cover;
+    background-position: center bottom;
+    background-repeat: no-repeat;
+    opacity: 0.32;
+    transition: background-image 0.35s ease;
+}
+body[data-mode="dark"] .profile-header-backdrop {
+    opacity: 0.45;
+}
+.profile-large-avatar {
+    background: var(--theme-accent) !important;
+    border: 3px solid var(--theme-card-bg) !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25) !important;
+}
+.profile-header-name {
+    color: var(--theme-text-headings) !important;
+}
+.profile-header-email {
+    color: var(--theme-text-muted) !important;
+}
+
+/* Cards & Surface Containers with Glassmorphism */
+.card,
+.sprint-item-card,
+.wireframe-task-card,
+.task-item-card,
+.backlog-task-item,
+.sprint-card,
+.sprints-sidebar,
+.wireframe-column,
+.backlog-content,
+.dash-teams-sidebar,
+.dash-main-panel,
+.account-ui-card,
+.task-form-card,
+.kanban-column-box,
+.sprint-list-view-container {
+    background-color: var(--theme-card-bg) !important;
+    border-color: var(--theme-card-border) !important;
+    box-shadow: var(--theme-card-shadow) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    transition: background-color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+}
+
+/* ==========================================================================
+   HIGH-CONTRAST TYPOGRAPHY & FONT COLOUR ENGINE
+   Clear, sharp, readable text across all 10 theme presets
+   ========================================================================== */
+
+/* Universal Body Text */
+body.app-body {
+    color: var(--theme-text-main) !important;
+}
+
+/* Headings & Prominent Titles */
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6,
+.page-title,
+.backlog-title,
+.create-title,
+.sprint-name-title,
+.sidebar-title,
+.dash-main-heading,
+.account-title,
+.kanban-column-heading,
+.sprint-list-header-row,
+.modal-title,
+.card-title,
+.form-section h2,
+.form-section h3,
+.dash-sidebar-title,
+.dash-panel-heading,
+.dash-section-title,
+.dash-stat-value,
+.dash-stat-label,
+.member-name-text,
+.deleted-sprints-title,
+.deleted-tasks-title,
+.task-title-text,
+.login-card h1 {
+    color: var(--theme-text-headings) !important;
+}
+
+/* Subtitles, Muted Labels, Descriptions, Chevrons & Timestamps */
+.text-muted,
+.text-secondary,
+.sidebar-subtitle,
+.sprint-sub-title,
+.sprint-instruction-text,
+.dash-member-counter,
+.account-lead,
+.text-body-secondary,
+small,
+.sprint-chevron,
+.form-text,
+.form-label small,
+.history-timestamp,
+.mockup-pagination a {
+    color: var(--theme-text-muted) !important;
+}
+
+/* Bootstrap .text-dark overrides for guaranteed contrast */
+body[data-mode="dark"] .text-dark,
+body[data-mode="dark"] i.text-dark {
+    color: var(--theme-text-headings) !important;
+}
+body[data-mode="dark"] .text-black,
+body[data-mode="dark"] .text-black-50 {
+    color: var(--theme-text-main) !important;
+}
+body[data-mode="dark"] .text-muted {
+    color: var(--theme-text-muted) !important;
+}
+body[data-mode="light"] .text-dark {
+    color: var(--theme-text-headings) !important;
+}
+
+/* ==========================================================================
+   CARD VIEW TOGGLE SWITCH & LABELS
+   Guaranteed contrast against dark and light themes
+   ========================================================================== */
+.view-toggle-wrapper {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+    user-select: none !important;
+}
+.view-toggle-label,
+#viewLabelCard,
+.list-view-toggle-label {
+    color: var(--theme-text-muted) !important;
+    font-size: 0.85rem !important;
+    font-weight: 600 !important;
+    transition: color 0.2s ease !important;
+}
+.view-toggle-label.active,
+#viewLabelCard.active,
+.list-view-toggle-label.active {
+    color: var(--theme-accent) !important;
+    font-weight: 700 !important;
+}
+body[data-mode="dark"] .view-toggle-label,
+body[data-mode="dark"] #viewLabelCard {
+    color: var(--theme-text-muted) !important;
+}
+body[data-mode="dark"] .view-toggle-label.active,
+body[data-mode="dark"] #viewLabelCard.active {
+    color: var(--theme-accent) !important;
+}
+
+.view-toggle-switch {
+    position: relative !important;
+    display: inline-block !important;
+    cursor: pointer !important;
+    margin: 0 !important;
+}
+.view-toggle-switch input {
+    position: absolute !important;
+    opacity: 0 !important;
+    width: 0 !important;
+    height: 0 !important;
+}
+.view-toggle-track {
+    display: block !important;
+    width: 44px !important;
+    height: 24px !important;
+    background-color: #cbd5e1 !important;
+    border-radius: 999px !important;
+    position: relative !important;
+    transition: background-color 0.25s ease, border-color 0.25s ease !important;
+    border: 1px solid rgba(0, 0, 0, 0.1) !important;
+}
+body[data-mode="dark"] .view-toggle-track {
+    background-color: rgba(255, 255, 255, 0.2) !important;
+    border-color: rgba(255, 255, 255, 0.3) !important;
+}
+.view-toggle-switch input:checked + .view-toggle-track,
+body[data-mode="dark"] .view-toggle-switch input:checked + .view-toggle-track {
+    background-color: var(--theme-accent) !important;
+    border-color: var(--theme-accent) !important;
+}
+.view-toggle-thumb {
+    position: absolute !important;
+    top: 2px !important;
+    left: 2px !important;
+    width: 18px !important;
+    height: 18px !important;
+    background-color: #ffffff !important;
+    border-radius: 50% !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3) !important;
+    transition: transform 0.25s ease !important;
+}
+.view-toggle-switch input:checked + .view-toggle-track .view-toggle-thumb {
+    transform: translateX(20px) !important;
+}
+
+/* ==========================================================================
+   DELETED SPRINTS & DELETED TASKS LINKS
+   ========================================================================== */
+.deleted-sprints-link,
+.deleted-tasks-link,
+a.deleted-sprints-link,
+a.deleted-tasks-link,
+a[href*="deleted_sprints"],
+a[href*="deleted_tasks"] {
+    color: var(--theme-accent) !important;
+    text-decoration: underline !important;
+    font-weight: 700 !important;
+    transition: color 0.2s ease !important;
+}
+.deleted-sprints-link:hover,
+.deleted-tasks-link:hover,
+a.deleted-sprints-link:hover,
+a.deleted-tasks-link:hover,
+a[href*="deleted_sprints"]:hover,
+a[href*="deleted_tasks"]:hover {
+    color: var(--theme-accent-hover) !important;
+}
+
+/* Form Labels, Legends & Checks */
+label,
+.form-label,
+legend.form-label,
+.col-form-label,
+.form-check-label {
+    color: var(--theme-text-headings) !important;
+    font-weight: 600;
+}
+
+/* Top Navigation Tabs (Sprint Board / Product Backlog / Dashboard) */
+.d-flex.border-bottom a.text-muted {
+    color: var(--theme-text-muted) !important;
+    transition: color 0.2s ease, background-color 0.2s ease;
+}
+.d-flex.border-bottom a.text-muted:hover {
+    color: var(--theme-accent) !important;
+    background-color: var(--theme-accent-subtle) !important;
+}
+.d-flex.border-bottom a.text-primary,
+.d-flex.border-bottom a.border-primary {
+    color: var(--theme-accent) !important;
+    border-bottom-color: var(--theme-accent) !important;
+}
+
+/* Back links & Navigation Anchors */
+.back-link,
+a.back-link,
+#backToSprintBoardBtn,
+#backToSprintBoardFromKanban,
+#editSprintBackLink {
+    color: var(--theme-accent) !important;
+    font-weight: 600;
+}
+.back-link:hover,
+a.back-link:hover,
+#backToSprintBoardBtn:hover,
+#backToSprintBoardFromKanban:hover,
+#editSprintBackLink:hover {
+    color: var(--theme-accent-hover) !important;
+    text-decoration: underline !important;
+}
+
+/* Backlog List Header */
+.backlog-list-header {
+    color: var(--theme-text-muted) !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.05em !important;
+}
+
+/* Kanban Columns & Sprints List View */
+.kanban-column-heading {
+    color: var(--theme-text-headings) !important;
+    border-bottom: 1px solid var(--theme-card-border) !important;
+}
+.sprint-list-header-row {
+    color: var(--theme-text-headings) !important;
+    border-bottom: 2px solid var(--theme-card-border) !important;
+}
+.sprint-list-item-row {
+    background-color: var(--theme-surface-glass) !important;
+    border: 1px solid var(--theme-card-border) !important;
+    color: var(--theme-text-main) !important;
+}
+.list-view-toggle-wrapper {
+    background-color: var(--theme-card-bg) !important;
+    border: 1px solid var(--theme-card-border) !important;
+}
+
+/* Dashboard Team Selector & Timeline Controls */
+.team-select-btn {
+    background-color: var(--theme-surface-glass) !important;
+    border: 1px solid var(--theme-card-border) !important;
+    color: var(--theme-text-headings) !important;
+}
+.team-select-btn:hover {
+    background-color: var(--theme-accent-subtle) !important;
+    border-color: var(--theme-accent) !important;
+    color: var(--theme-accent) !important;
+}
+.team-select-btn.active {
+    background-color: var(--theme-accent) !important;
+    border-color: var(--theme-accent) !important;
+    color: var(--theme-accent-text) !important;
+}
+.team-member-counter {
+    color: var(--theme-text-muted) !important;
+}
+.dash-timeline-bar {
+    background-color: var(--theme-surface-glass) !important;
+    border: 1px solid var(--theme-card-border) !important;
+}
+.dash-timeline-label,
+.dash-metrics-title {
+    color: var(--theme-text-headings) !important;
+}
+.dash-mode-tab-btn {
+    color: var(--theme-text-muted) !important;
+}
+.dash-mode-tab-btn:hover {
+    color: var(--theme-accent) !important;
+}
+.dash-mode-tab-btn.active {
+    color: var(--theme-accent-text) !important;
+    background-color: var(--theme-accent) !important;
+}
+
+/* Sticky task cards in Dark Mode vs Light Mode */
+body[data-mode="dark"] .sticky-task-card {
+    background-color: rgba(30, 41, 59, 0.94) !important;
+    border: 1px solid var(--theme-card-border) !important;
+    color: #f8fafc !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+}
+body[data-mode="dark"] .sticky-task-title {
+    color: #ffffff !important;
+}
+body[data-mode="dark"] .sticky-task-meta {
+    color: #cbd5e1 !important;
+}
+body[data-mode="light"] .sticky-task-title {
+    color: #111827 !important;
+}
+body[data-mode="light"] .sticky-task-meta {
+    color: #374151 !important;
+}
+
+/* Inputs & Form Controls */
+.form-control,
+.form-select,
+select,
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="number"],
+input[type="date"],
+textarea {
+    background-color: var(--theme-input-bg) !important;
+    border-color: var(--theme-input-border) !important;
+    color: var(--theme-text-main) !important;
+}
+.form-control:focus,
+.form-select:focus,
+select:focus,
+input:focus,
+textarea:focus {
+    border-color: var(--theme-accent) !important;
+    box-shadow: 0 0 0 0.25rem var(--theme-accent-subtle) !important;
+    color: var(--theme-text-main) !important;
+}
+.form-control::placeholder,
+.form-control::-webkit-input-placeholder {
+    color: var(--theme-text-muted) !important;
+    opacity: 0.8 !important;
+}
+.form-check-label {
+    color: var(--theme-text-main) !important;
+}
+
+/* ==========================================================================
+   SPRINT OPTIONS THREE-DOTS & ICON BUTTONS
+   Guaranteed visible in both Light and Dark modes
+   ========================================================================== */
+.sprint-options-btn,
+.sprint-header .btn-light,
+button[title="Sprint Options"],
+a[title="Sprint Details"],
+.sprint-board-container .btn-light.rounded-circle,
+.detail-panel .btn-light.rounded-circle {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+body[data-mode="dark"] .sprint-options-btn,
+body[data-mode="dark"] .sprint-header .btn-light,
+body[data-mode="dark"] button[title="Sprint Options"],
+body[data-mode="dark"] a[title="Sprint Details"],
+body[data-mode="dark"] .sprint-board-container .btn-light.rounded-circle,
+body[data-mode="dark"] .detail-panel .btn-light.rounded-circle {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+    border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;
+}
+body[data-mode="dark"] .sprint-options-btn:hover,
+body[data-mode="dark"] .sprint-header .btn-light:hover,
+body[data-mode="dark"] button[title="Sprint Options"]:hover,
+body[data-mode="dark"] a[title="Sprint Details"]:hover,
+body[data-mode="dark"] .sprint-board-container .btn-light.rounded-circle:hover,
+body[data-mode="dark"] .detail-panel .btn-light.rounded-circle:hover {
+    background-color: var(--theme-accent) !important;
+    border-color: var(--theme-accent) !important;
+    color: var(--theme-accent-text) !important;
+    transform: scale(1.08) !important;
+}
+body[data-mode="dark"] .sprint-options-btn i,
+body[data-mode="dark"] .sprint-header .btn-light i,
+body[data-mode="dark"] button[title="Sprint Options"] i,
+body[data-mode="dark"] a[title="Sprint Details"] i,
+body[data-mode="dark"] .sprint-board-container .btn-light.rounded-circle i,
+body[data-mode="dark"] .detail-panel .btn-light.rounded-circle i,
+body[data-mode="dark"] .sprint-options-btn i.text-dark,
+body[data-mode="dark"] .sprint-header .btn-light i.text-dark,
+body[data-mode="dark"] button[title="Sprint Options"] i.text-dark,
+body[data-mode="dark"] a[title="Sprint Details"] i.text-dark {
+    color: #ffffff !important;
+}
+body[data-mode="dark"] .sprint-options-btn:hover i,
+body[data-mode="dark"] .sprint-header .btn-light:hover i,
+body[data-mode="dark"] button[title="Sprint Options"]:hover i,
+body[data-mode="dark"] a[title="Sprint Details"]:hover i,
+body[data-mode="dark"] .sprint-board-container .btn-light.rounded-circle:hover i,
+body[data-mode="dark"] .detail-panel .btn-light.rounded-circle:hover i {
+    color: var(--theme-accent-text) !important;
+}
+
+body[data-mode="light"] .sprint-options-btn,
+body[data-mode="light"] .sprint-header .btn-light,
+body[data-mode="light"] button[title="Sprint Options"],
+body[data-mode="light"] a[title="Sprint Details"],
+body[data-mode="light"] .sprint-board-container .btn-light.rounded-circle,
+body[data-mode="light"] .detail-panel .btn-light.rounded-circle {
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #1e293b !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;
+}
+body[data-mode="light"] .sprint-options-btn:hover,
+body[data-mode="light"] .sprint-header .btn-light:hover,
+body[data-mode="light"] button[title="Sprint Options"]:hover,
+body[data-mode="light"] a[title="Sprint Details"]:hover,
+body[data-mode="light"] .sprint-board-container .btn-light.rounded-circle:hover,
+body[data-mode="light"] .detail-panel .btn-light.rounded-circle:hover {
+    background-color: var(--theme-accent-subtle) !important;
+    border-color: var(--theme-accent) !important;
+    color: var(--theme-accent) !important;
+    transform: scale(1.08) !important;
+}
+body[data-mode="light"] .sprint-options-btn i,
+body[data-mode="light"] .sprint-header .btn-light i,
+body[data-mode="light"] button[title="Sprint Options"] i,
+body[data-mode="light"] a[title="Sprint Details"] i,
+body[data-mode="light"] .sprint-board-container .btn-light.rounded-circle i,
+body[data-mode="light"] .detail-panel .btn-light.rounded-circle i,
+body[data-mode="light"] .sprint-options-btn i.text-dark,
+body[data-mode="light"] .sprint-header .btn-light i.text-dark,
+body[data-mode="light"] button[title="Sprint Options"] i.text-dark,
+body[data-mode="light"] a[title="Sprint Details"] i.text-dark {
+    color: #1e293b !important;
+}
+body[data-mode="light"] .sprint-options-btn:hover i,
+body[data-mode="light"] .sprint-header .btn-light:hover i,
+body[data-mode="light"] button[title="Sprint Options"]:hover i,
+body[data-mode="light"] a[title="Sprint Details"]:hover i,
+body[data-mode="light"] .sprint-board-container .btn-light.rounded-circle:hover i,
+body[data-mode="light"] .detail-panel .btn-light.rounded-circle:hover i {
+    color: var(--theme-accent) !important;
+}
+
+/* General .btn-light Controls (Modals & Actions) */
+body[data-mode="dark"] .btn-light {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+}
+body[data-mode="dark"] .btn-light:hover,
+body[data-mode="dark"] .btn-light:focus {
+    background-color: var(--theme-accent) !important;
+    border-color: var(--theme-accent) !important;
+    color: var(--theme-accent-text) !important;
+}
+body[data-mode="light"] .btn-light {
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #1e293b !important;
+}
+body[data-mode="light"] .btn-light:hover,
+body[data-mode="light"] .btn-light:focus {
+    background-color: var(--theme-accent-subtle) !important;
+    border-color: var(--theme-accent) !important;
+    color: var(--theme-accent) !important;
+}
+
+/* Primary buttons & Accent controls */
+.btn-primary {
+    background-color: var(--theme-accent) !important;
+    border-color: var(--theme-accent) !important;
+    color: var(--theme-accent-text) !important;
+}
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: var(--theme-accent-hover) !important;
+    border-color: var(--theme-accent-hover) !important;
+}
+.btn-outline-primary {
+    color: var(--theme-accent) !important;
+    border-color: var(--theme-accent) !important;
+}
+body[data-mode="dark"] .btn-outline-primary {
+    background-color: transparent !important;
+}
+.btn-outline-primary:hover {
+    background-color: var(--theme-accent) !important;
+    color: var(--theme-accent-text) !important;
+}
+.text-primary {
+    color: var(--theme-accent) !important;
+}
+.border-primary {
+    border-color: var(--theme-accent) !important;
+}
+
+/* Dropdowns & Modals */
+.dropdown-menu {
+    background-color: var(--theme-dropdown-bg) !important;
+    border-color: var(--theme-dropdown-border) !important;
+    color: var(--theme-text-main) !important;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25) !important;
+}
+.dropdown-item {
+    color: var(--theme-text-main) !important;
+}
+.dropdown-item:hover,
+.dropdown-item:focus {
+    background-color: var(--theme-accent-subtle) !important;
+    color: var(--theme-accent) !important;
+}
+.dropdown-header {
+    color: var(--theme-text-headings) !important;
+}
+.modal-content {
+    background-color: var(--theme-card-bg) !important;
+    border-color: var(--theme-card-border) !important;
+    color: var(--theme-text-main) !important;
+}
+.modal-header,
+.modal-footer {
+    border-color: var(--theme-card-border) !important;
+}
+.modal-title {
+    color: var(--theme-text-headings) !important;
+}
+
+/* Tables */
+.table {
+    color: var(--theme-text-main) !important;
+    border-color: var(--theme-card-border) !important;
+}
+.table th {
+    color: var(--theme-text-headings) !important;
+    background-color: transparent !important;
+}
+.table td {
+    color: var(--theme-text-main) !important;
+    background-color: transparent !important;
+}
+
+/* Dark Mode Specific Overrides */
+body[data-mode="dark"] .bg-white {
+    background-color: var(--theme-card-bg) !important;
+}
+body[data-mode="dark"] .border-light {
+    border-color: var(--theme-card-border) !important;
+}
+body[data-mode="dark"] .bg-light {
+    background-color: var(--theme-input-bg) !important;
+}
+body[data-mode="dark"] .hover-bg-light:hover {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Story Points & Tags Universal Styling */
+.story-points-box,
+body[data-mode="dark"] .story-points-box,
+body[data-mode="light"] .story-points-box {
+    background: #fef08a !important;
+    color: #713f12 !important;
+    border: 1px solid #eab308 !important;
+    font-weight: 800 !important;
+}
+body[data-mode="dark"] .tags-box {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    border-color: var(--theme-card-border) !important;
+    color: var(--theme-text-main) !important;
+}
+body[data-mode="dark"] .tags-box .text-white-50 {
+    color: var(--theme-text-muted) !important;
+}
+body[data-mode="light"] .tags-box {
+    background-color: rgba(0, 0, 0, 0.04) !important;
+    border-color: rgba(0, 0, 0, 0.1) !important;
+    color: var(--theme-text-main) !important;
+}
+body[data-mode="light"] .tags-box .text-white-50 {
+    color: var(--theme-text-muted) !important;
+}
+
+/* ==========================================================================
+   STRICTLY PROTECTED STATUS & PRIORITY COLOURS
+   Sprint & task status badge colours remain 100% untouched as requested
+   ========================================================================== */
+.badge-sprint-completed,
+a.badge-sprint-completed,
+span.badge-sprint-completed {
+    background-color: #22c55e !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+}
+.badge-sprint-completed:hover,
+.badge-sprint-completed:focus {
+    background-color: #16a34a !important;
+    color: #ffffff !important;
+}
+
+.badge-sprint-stopped,
+.badge-sprint-cancelled,
+a.badge-sprint-stopped,
+a.badge-sprint-cancelled,
+span.badge-sprint-stopped,
+span.badge-sprint-cancelled {
+    background-color: #ef4444 !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+}
+.badge-sprint-stopped:hover,
+.badge-sprint-stopped:focus,
+.badge-sprint-cancelled:hover,
+.badge-sprint-cancelled:focus {
+    background-color: #dc2626 !important;
+    color: #ffffff !important;
+}
+
+.badge-sprint-active,
+a.badge-sprint-active,
+span.badge-sprint-active {
+    background-color: #f59e0b !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+}
+.badge-sprint-active:hover,
+.badge-sprint-active:focus {
+    background-color: #d97706 !important;
+    color: #ffffff !important;
+}
+
+.badge-sprint-planning,
+a.badge-sprint-planning,
+span.badge-sprint-planning {
+    background-color: #64748b !important;
+    color: #ffffff !important;
+    border-color: transparent !important;
+}
+.badge-sprint-planning:hover,
+.badge-sprint-planning:focus {
+    background-color: #475569 !important;
+    color: #ffffff !important;
+}
+
+/* Priority cards in Card View - Protected Status/Priority Colors & Readable Text */
+.priority-card-low,
+.priority-card-low .task-card-title,
+.priority-card-low a,
+body[data-mode="dark"] .priority-card-low .text-dark,
+body[data-mode="dark"] .priority-card-low a {
+    color: #14532d !important;
+}
+.priority-card-low {
+    background-color: #a3e635 !important;
+    border: 1px solid #84cc16 !important;
+}
+.priority-card-low .task-card-points {
+    background-color: #14532d !important;
+    color: #ffffff !important;
+}
+.priority-card-low .task-card-tag {
+    background-color: rgba(20, 83, 45, 0.15) !important;
+    color: #14532d !important;
+}
+.priority-card-low .task-card-divider {
+    background-color: rgba(20, 83, 45, 0.2) !important;
+}
+
+.priority-card-medium,
+.priority-card-medium .task-card-title,
+.priority-card-medium a,
+body[data-mode="dark"] .priority-card-medium .text-dark,
+body[data-mode="dark"] .priority-card-medium a {
+    color: #713f12 !important;
+}
+.priority-card-medium {
+    background-color: #facc15 !important;
+    border: 1px solid #eab308 !important;
+}
+.priority-card-medium .task-card-points {
+    background-color: #713f12 !important;
+    color: #ffffff !important;
+}
+.priority-card-medium .task-card-tag {
+    background-color: rgba(113, 63, 18, 0.15) !important;
+    color: #713f12 !important;
+}
+.priority-card-medium .task-card-divider {
+    background-color: rgba(113, 63, 18, 0.2) !important;
+}
+
+.priority-card-important,
+.priority-card-important .task-card-title,
+.priority-card-important a,
+body[data-mode="dark"] .priority-card-important .text-dark,
+body[data-mode="dark"] .priority-card-important a {
+    color: #431407 !important;
+}
+.priority-card-important {
+    background-color: #fb923c !important;
+    border: 1px solid #f97316 !important;
+}
+.priority-card-important .task-card-points {
+    background-color: #431407 !important;
+    color: #ffffff !important;
+}
+.priority-card-important .task-card-tag {
+    background-color: rgba(67, 20, 7, 0.15) !important;
+    color: #431407 !important;
+}
+.priority-card-important .task-card-divider {
+    background-color: rgba(67, 20, 7, 0.2) !important;
+}
+
+.priority-card-urgent,
+.priority-card-urgent .task-card-title,
+.priority-card-urgent a,
+body[data-mode="dark"] .priority-card-urgent .text-dark,
+body[data-mode="dark"] .priority-card-urgent a {
+    color: #ffffff !important;
+}
+.priority-card-urgent {
+    background-color: #ef4444 !important;
+    border: 1px solid #dc2626 !important;
+}
+.priority-card-urgent .task-card-points {
+    background-color: #7f1d1d !important;
+    color: #ffffff !important;
+}
+.priority-card-urgent .task-card-tag {
+    background-color: rgba(255, 255, 255, 0.2) !important;
+    color: #ffffff !important;
+}
+.priority-card-urgent .task-card-divider {
+    background-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+/* Priority Boxes in List View */
+.priority-box.low,
+body[data-mode="dark"] .priority-box.low {
+    background-color: #a3e635 !important;
+    color: #14532d !important;
+}
+.priority-box.medium,
+body[data-mode="dark"] .priority-box.medium {
+    background-color: #facc15 !important;
+    color: #713f12 !important;
+}
+.priority-box.important,
+body[data-mode="dark"] .priority-box.important {
+    background-color: #fb923c !important;
+    color: #431407 !important;
+}
+.priority-box.urgent,
+body[data-mode="dark"] .priority-box.urgent {
+    background-color: #ef4444 !important;
+    color: #ffffff !important;
+}
+
+/* Standard Badges & High-Contrast Warning Badge */
+.badge.bg-success {
+    background-color: #198754 !important;
+    color: #ffffff !important;
+}
+.badge.bg-danger {
+    background-color: #dc3545 !important;
+    color: #ffffff !important;
+}
+.badge.bg-warning,
+.badge.bg-warning.text-dark,
+body[data-mode="dark"] .badge.bg-warning,
+body[data-mode="dark"] .badge.bg-warning.text-dark,
+.kanban-column-box .badge.bg-warning {
+    background-color: #ffc107 !important;
+    color: #000000 !important;
+}
+.badge.bg-secondary {
+    background-color: #6c757d !important;
+    color: #ffffff !important;
+}
+.badge.bg-dark {
+    background-color: #212529 !important;
+    color: #ffffff !important;
+}
+.badge.bg-info {
+    background-color: #0dcaf0 !important;
+    color: #000000 !important;
+}
+.badge.bg-danger-subtle {
+    background-color: rgba(220, 53, 69, 0.15) !important;
+    color: #dc3545 !important;
+}
+.badge.bg-success-subtle {
+    background-color: rgba(25, 135, 84, 0.15) !important;
+    color: #198754 !important;
+}
+.badge.bg-warning-subtle {
+    background-color: rgba(255, 193, 7, 0.15) !important;
+    color: #b45309 !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. THEME TOGGLE & BACKGROUNDS SELECTOR UI
+   -------------------------------------------------------------------------- */
+/* Light / Dark Mode Toggle Button */
+.theme-mode-toggle-wrap {
+    display: inline-flex;
+    align-items: center;
+}
+.theme-mode-toggle-btn {
+    position: relative;
+    width: 62px;
+    height: 32px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--theme-card-border);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 6px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.06);
+}
+body[data-mode="dark"] .theme-mode-toggle-btn {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: var(--theme-card-border);
+}
+.theme-mode-toggle-thumb {
+    position: absolute;
+    top: 2px;
+    left: 3px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), background 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: #f59e0b;
+}
+body[data-mode="dark"] .theme-mode-toggle-thumb {
+    transform: translateX(30px);
+    background: #1e1b4b;
+    color: #38bdf8;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+.theme-toggle-icon-sun {
+    font-size: 12px;
+    color: #f59e0b;
+}
+.theme-toggle-icon-moon {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+/* Backgrounds Menu Dropdown Button */
+.btn-backgrounds-menu {
+    border-radius: 999px;
+    font-size: 0.825rem;
+    font-weight: 600;
+    padding: 0.35rem 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--theme-surface-glass);
+    border: 1px solid var(--theme-card-border);
+    color: var(--theme-text-main);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    transition: all 0.2s ease;
+}
+.btn-backgrounds-menu:hover,
+.btn-backgrounds-menu:focus {
+    background: var(--theme-accent);
+    color: var(--theme-accent-text);
+    border-color: var(--theme-accent);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
+/* Backgrounds Dropdown Menu & Preview Card */
+.backgrounds-dropdown-panel {
+    width: 360px;
+    max-width: 95vw;
+    border-radius: 18px !important;
+    padding: 1.15rem !important;
+    background: var(--theme-dropdown-bg) !important;
+    border: 1px solid var(--theme-dropdown-border) !important;
+    box-shadow: 0 24px 54px rgba(0, 0, 0, 0.3) !important;
+    animation: dropdownPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 1060 !important;
+}
+@keyframes dropdownPop {
+    0% { opacity: 0; transform: translateY(-8px) scale(0.97); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Live Preview Mockup Card showing Real Theme Artwork */
+.theme-live-preview-card {
+    height: 125px;
+    border-radius: 14px;
+    padding: 10px 12px;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 14px;
+    background-size: cover !important;
+    background-position: center bottom !important;
+    background-repeat: no-repeat !important;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 8px 20px rgba(0, 0, 0, 0.18);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    transition: background-image 0.3s ease, border-color 0.3s ease;
+}
+.theme-preview-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 6px;
+    padding: 4px 8px;
+    background: rgba(0, 0, 0, 0.15);
+}
+.theme-preview-brand {
+    font-size: 0.74rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.theme-preview-mode-tag {
+    font-size: 0.65rem;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+.theme-preview-body-mock {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 6px;
+}
+.theme-preview-mini-card {
+    flex: 1;
+    height: 48px;
+    border-radius: 8px;
+    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.theme-preview-line-title {
+    height: 5px;
+    width: 65%;
+    border-radius: 3px;
+}
+.theme-preview-line-meta {
+    height: 4px;
+    width: 40%;
+    border-radius: 2px;
+}
+
+/* Theme Option Cards in Menu */
+.theme-option-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    margin-bottom: 6px;
+    transition: all 0.22s ease;
+    border: 1px solid transparent;
+}
+.theme-option-item:hover {
+    background: var(--theme-accent-subtle);
+    border-color: var(--theme-card-border);
+    transform: translateX(2px);
+}
+.theme-option-item.active {
+    background: var(--theme-accent-subtle);
+    border-color: var(--theme-accent);
+}
+.theme-option-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.theme-graphic-thumbnail {
+    width: 44px;
+    height: 34px;
+    border-radius: 8px;
+    background-size: cover;
+    background-position: center bottom;
+    background-repeat: no-repeat;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+}
+.theme-option-item:hover .theme-graphic-thumbnail {
+    transform: scale(1.06);
+}
+.theme-option-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--theme-text-headings);
+    line-height: 1.2;
+}
+.theme-option-desc {
+    font-size: 0.74rem;
+    color: var(--theme-text-muted);
+}
+.theme-option-check {
+    font-size: 1.15rem;
+    color: var(--theme-accent);
+    opacity: 0;
+    transform: scale(0.7);
+    transition: all 0.2s ease;
+}
+.theme-option-item.active .theme-option-check {
+    opacity: 1;
+    transform: scale(1);
+}

@@ -669,11 +669,109 @@
     opacity: 1;
     pointer-events: auto;
 }
+
+.timeline-quick-btn,
+.summary-quick-btn {
+    border: 1px solid var(--dash-line);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 0.78rem;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    transition: all 0.15s ease;
+    cursor: pointer;
+}
+
+.timeline-quick-btn:hover,
+.summary-quick-btn:hover {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+}
+
+.timeline-quick-btn.active,
+.summary-quick-btn.active {
+    background: var(--accent);
+    color: #ffffff;
+    border-color: var(--accent);
+}
+
+.member-task-summary-pill {
+    background: #eadcf1;
+    color: #50365e;
+    border: 1px solid #d0b9dc;
+    border-radius: 999px;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+/* Stacking context and clickability guarantees */
+.admin-dash-page,
+.dash-grid-layout,
+.dash-teams-sidebar,
+.dash-main-panel {
+    position: relative;
+    z-index: 2;
+    pointer-events: auto !important;
+}
+
+.team-select-btn,
+.sidebar-bottom-action-btn,
+.dash-mode-tab-btn,
+.btn-add-task-inline,
+.btn-remove-member,
+.task-remove-icon,
+.team-member-click,
+.dash-member-card,
+.dash-page-dot,
+.timeline-quick-btn,
+.summary-quick-btn {
+    pointer-events: auto !important;
+    cursor: pointer !important;
+}
+
+/* Ensure modals always appear in front of backdrops and remain fully clickable */
+.modal {
+    z-index: 1065 !important;
+    pointer-events: auto !important;
+}
+
+.modal-dialog {
+    z-index: 1070 !important;
+    pointer-events: auto !important;
+}
+
+.modal-content {
+    pointer-events: auto !important;
+}
+
+.modal-backdrop {
+    z-index: 1050 !important;
+}
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="container-fluid account-ui-page px-3 px-md-4 py-4 admin-dash-page">
+
+    <div class="d-flex border-bottom mb-4">
+        <a href="{% url 'backlog:product_backlog' %}" class="text-decoration-none py-2 px-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
+            Sprint Board
+        </a>
+        <a href="{% url 'backlog:product_backlog_only' %}" class="text-decoration-none py-2 px-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
+            Product Backlog
+        </a>
+        {% if user.is_staff or user.is_superuser %}
+        <a href="{% url 'accounts:admin_dashboard' %}" class="text-decoration-none py-2 px-4 fw-semibold text-primary border-bottom border-primary border-2" style="margin-bottom: -2px;">
+            <i class="bi bi-speedometer2 me-1"></i> Dashboard
+        </a>
+        {% endif %}
+    </div>
 
     <!-- Top Navigation / Back Link -->
     <div class="mb-3">
@@ -739,7 +837,7 @@
 
             <!-- Dynamic Bottom Action Button: Swaps between "Create team" and "Back" -->
             <div class="pt-4 border-top mt-auto" style="border-color: var(--dash-line) !important;">
-                <button type="button" class="sidebar-bottom-action-btn" id="sidebarActionBtn">
+                <button type="button" class="sidebar-bottom-action-btn" id="sidebarActionBtn" data-bs-toggle="modal" data-bs-target="#modalCreateTeam">
                     <i class="bi bi-plus-circle" id="sidebarActionIcon"></i>
                     <span id="sidebarActionText">Create team</span>
                 </button>
@@ -773,7 +871,7 @@
 
                 <!-- Add Team Member Button (User Requirement) -->
                 <div>
-                    <button type="button" class="btn btn-primary rounded-pill px-3 fw-bold d-flex align-items-center gap-2 shadow-sm" id="btnAddMemberTrigger">
+                    <button type="button" class="btn btn-primary rounded-pill px-3 fw-bold d-flex align-items-center gap-2 shadow-sm" id="btnAddMemberTrigger" data-bs-toggle="modal" data-bs-target="#modalAddTeamMember">
                         <i class="bi bi-person-plus-fill"></i> Add Team Member
                     </button>
                 </div>
@@ -823,12 +921,22 @@
 
             <!-- Timeline Date Range Filter (Form linked to Database) -->
             <form method="GET" action="{% url 'accounts:admin_dashboard' %}" class="dash-timeline-bar" id="timelineFilterForm">
+                <input type="hidden" name="view" value="analytics" id="timelineFilterViewInput">
+                <input type="hidden" name="team" value="{{ current_team|default:'Team 1' }}" id="timelineFilterTeamInput">
                 <span class="dash-timeline-label">
                     <i class="bi bi-calendar-range text-primary"></i> Timeline
                 </span>
                 <input type="date" class="form-control form-control-sm dash-timeline-input" name="start_date" id="dashTimelineStart" value="{{ start_date|default:'2026-08-01' }}" aria-label="Timeline start date">
                 <span class="fw-bold" style="color: var(--muted);">to</span>
                 <input type="date" class="form-control form-control-sm dash-timeline-input" name="end_date" id="dashTimelineEnd" value="{{ end_date|default:'2026-08-31' }}" aria-label="Timeline end date">
+                
+                <div class="d-flex align-items-center gap-1 ms-1">
+                    <button type="button" class="timeline-quick-btn" data-days="7" title="Filter last 7 days">7D</button>
+                    <button type="button" class="timeline-quick-btn" data-days="14" title="Filter last 14 days">14D</button>
+                    <button type="button" class="timeline-quick-btn" data-days="30" title="Filter last 30 days">30D</button>
+                    <button type="button" class="timeline-quick-btn" data-days="90" title="Filter last 90 days">90D</button>
+                </div>
+
                 <button type="submit" class="btn btn-sm btn-primary ms-auto rounded-pill px-3" id="applyTimelineBtn">
                     <i class="bi bi-funnel me-1"></i> Apply Filter
                 </button>
@@ -876,14 +984,24 @@
 
             <h2 id="summaryViewHeading" class="dash-main-heading">User summary</h2>
 
-            <!-- Timeline Date Range (Mirrored) -->
-            <div class="dash-timeline-bar">
+            <!-- Timeline Date Range (Interactive Filter) -->
+            <div class="dash-timeline-bar" id="summaryTimelineBar">
                 <span class="dash-timeline-label">
                     <i class="bi bi-calendar-range text-primary"></i> Timeline
                 </span>
                 <input type="date" class="form-control form-control-sm dash-timeline-input" id="summaryTimelineStart" value="{{ start_date|default:'2026-08-01' }}" aria-label="Summary start date">
                 <span class="fw-bold" style="color: var(--muted);">to</span>
                 <input type="date" class="form-control form-control-sm dash-timeline-input" id="summaryTimelineEnd" value="{{ end_date|default:'2026-08-31' }}" aria-label="Summary end date">
+                
+                <div class="d-flex align-items-center gap-1 ms-1">
+                    <button type="button" class="summary-quick-btn" data-days="7" title="View last 7 days">7D</button>
+                    <button type="button" class="summary-quick-btn" data-days="14" title="View last 14 days">14D</button>
+                    <button type="button" class="summary-quick-btn" data-days="30" title="View last 30 days">30D</button>
+                </div>
+
+                <button type="button" class="btn btn-sm btn-primary ms-auto rounded-pill px-3" id="applySummaryFilterBtn">
+                    <i class="bi bi-funnel me-1"></i> Filter Hours
+                </button>
             </div>
 
             <!-- Selected Member Name -->
@@ -901,6 +1019,21 @@
                 <div class="dash-chart-legend">
                     <span><i class="bi bi-bar-chart-fill me-1" style="color: var(--accent);"></i> Daily logged working hours</span>
                     <span><i class="bi bi-cursor-fill me-1" style="color: var(--sun-coral);"></i> Hover over bars to inspect start times and session durations</span>
+                </div>
+            </div>
+
+            <!-- Member Assigned Tasks Breakdown in User Summary -->
+            <div class="p-3 mb-4 rounded-3 border" style="background: rgba(255,255,255,0.7); border-color: var(--dash-line) !important;">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h4 class="fw-bold mb-0 fs-6" style="color: var(--ink);">
+                        <i class="bi bi-list-check text-primary me-2"></i>Assigned Sprint Tasks
+                    </h4>
+                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" id="btnSummaryAssignTask">
+                        <i class="bi bi-plus-circle me-1"></i> Assign Task
+                    </button>
+                </div>
+                <div id="summaryMemberTasksList" class="d-flex flex-wrap gap-2 pt-1">
+                    <!-- Populated dynamically -->
                 </div>
             </div>
 
@@ -931,11 +1064,15 @@
                     <label for="selectAddUser" class="form-label fw-semibold" style="color: var(--ink);">Select Registered User</label>
                     <select class="form-select dash-timeline-input w-100" id="selectAddUser">
                         <option value="" disabled selected>Choose a user to add...</option>
+                        {% for u in all_users %}
+                        <option value="{{ u.username }}|{{ u.full_name }}|{{ u.email }}">{{ u.full_name }} ({{ u.email }})</option>
+                        {% empty %}
                         <option value="chloe|Chloe Lai|clai0045@student.monash.edu">Chloe Lai (clai0045@student.monash.edu)</option>
                         <option value="hiromu|Hiromu Tao|htao0001@student.monash.edu">Hiromu Tao (htao0001@student.monash.edu)</option>
                         <option value="ethan|Ethan Tiang|etia0001@student.monash.edu">Ethan Tiang (etia0001@student.monash.edu)</option>
                         <option value="siddharth|Siddharth Mahendran|smah0001@student.monash.edu">Siddharth Mahendran (smah0001@student.monash.edu)</option>
                         <option value="yaoxing|Li YaoXing|lyao0001@student.monash.edu">Li YaoXing (lyao0001@student.monash.edu)</option>
+                        {% endfor %}
                         <option value="custom">-- Enter New / Custom Member --</option>
                     </select>
                 </div>
@@ -956,6 +1093,9 @@
                     <label for="inputAssignTaskTitle" class="form-label fw-semibold" style="color: var(--ink);">Assign Initial Task (Optional)</label>
                     <select class="form-select dash-timeline-input w-100 mb-2" id="selectPresetTask">
                         <option value="" selected>-- Select from Sprint Backlog or type below --</option>
+                        {% for t in backlog_tasks %}
+                        <option value="Task {{ t.id }}: {{ t.title }}">Task {{ t.id }}: {{ t.title }}{% if t.status %} [{{ t.status }}]{% endif %}</option>
+                        {% empty %}
                         <option value="Task 1: Design UI/UX Wireframes">Task 1: Design UI/UX Wireframes</option>
                         <option value="Task 2: Implement User Authentication">Task 2: Implement User Authentication</option>
                         <option value="Task 3: Configure Database Storage">Task 3: Configure Database Storage</option>
@@ -963,6 +1103,7 @@
                         <option value="Task 5: Fix Sprint Date Validation">Task 5: Fix Sprint Date Validation</option>
                         <option value="Task 6: Design System Alignment">Task 6: Design System Alignment</option>
                         <option value="Task 7: Implement Analytics">Task 7: Implement Analytics</option>
+                        {% endfor %}
                     </select>
                     <input type="text" class="form-control dash-timeline-input w-100" id="inputAssignTaskTitle" placeholder="Or enter custom task name...">
                 </div>
@@ -1016,6 +1157,9 @@
                     <label for="selectQuickTask" class="form-label fw-semibold" style="color: var(--ink);">Select Backlog Task</label>
                     <select class="form-select dash-timeline-input w-100 mb-2" id="selectQuickTask">
                         <option value="" selected>-- Select from Sprint Backlog or type below --</option>
+                        {% for t in backlog_tasks %}
+                        <option value="Task {{ t.id }}: {{ t.title }}">Task {{ t.id }}: {{ t.title }}{% if t.status %} [{{ t.status }}]{% endif %}</option>
+                        {% empty %}
                         <option value="Task 1: Design UI/UX Wireframes">Task 1: Design UI/UX Wireframes</option>
                         <option value="Task 2: Implement User Authentication">Task 2: Implement User Authentication</option>
                         <option value="Task 3: Configure Database Storage">Task 3: Configure Database Storage</option>
@@ -1023,6 +1167,7 @@
                         <option value="Task 5: Fix Sprint Date Validation">Task 5: Fix Sprint Date Validation</option>
                         <option value="Task 6: Design System Alignment">Task 6: Design System Alignment</option>
                         <option value="Task 7: Implement Analytics">Task 7: Implement Analytics</option>
+                        {% endfor %}
                     </select>
                     <input type="text" class="form-control dash-timeline-input w-100" id="inputQuickCustomTask" placeholder="Or enter new task title...">
                 </div>
@@ -1070,8 +1215,8 @@
 
 {% block extra_js %}
 <script>
-document.addEventListener("DOMContentLoaded", function () {
-    // Views
+function initAdminDashboard() {
+    // DOM Views
     const viewTeamMembers = document.getElementById("viewTeamMembers");
     const viewAdminDashboard = document.getElementById("viewAdminDashboard");
     const viewUserSummary = document.getElementById("viewUserSummary");
@@ -1081,6 +1226,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const sidebarActionText = document.getElementById("sidebarActionText");
     const sidebarActionIcon = document.getElementById("sidebarActionIcon");
     const currentTeamDisplayTitle = document.getElementById("currentTeamDisplayTitle");
+    const teamsListContainer = document.getElementById("teamsListContainer");
     const teamMembersTableBody = document.getElementById("teamMembersTableBody");
     const summaryMemberHeadingText = document.getElementById("summaryMemberHeadingText");
     const memberSortBy = document.getElementById("memberSortBy");
@@ -1092,9 +1238,66 @@ document.addEventListener("DOMContentLoaded", function () {
     const summaryTimelineEnd = document.getElementById("summaryTimelineEnd");
     const btnBackFromSummaryTop = document.getElementById("btnBackFromSummaryTop");
     const backToTargetLabel = document.getElementById("backToTargetLabel");
+    const btnAddMemberTrigger = document.getElementById("btnAddMemberTrigger");
 
-    // Dynamic Team Store (Teams, their members, emails, and assigned tasks)
-    const teamsData = {
+    // Universal Modal Helper (Works with Bootstrap 5 or Fallback if CDN/network unavailable)
+    function showModalById(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
+            try {
+                const modal = bootstrap.Modal.getOrCreateInstance(el);
+                modal.show();
+                return;
+            } catch (err) {
+                console.warn("Bootstrap modal show error:", err);
+            }
+        }
+        // Fallback display
+        el.classList.add("show");
+        el.style.display = "block";
+        el.removeAttribute("aria-hidden");
+        el.setAttribute("aria-modal", "true");
+        document.body.classList.add("modal-open");
+        let backdrop = document.querySelector(".modal-backdrop");
+        if (!backdrop) {
+            backdrop = document.createElement("div");
+            backdrop.className = "modal-backdrop fade show";
+            document.body.appendChild(backdrop);
+            backdrop.addEventListener("click", () => hideModalById(id));
+        }
+    }
+
+    function hideModalById(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (typeof bootstrap !== "undefined" && bootstrap.Modal) {
+            try {
+                const inst = bootstrap.Modal.getInstance(el) || bootstrap.Modal.getOrCreateInstance(el);
+                if (inst) inst.hide();
+            } catch (err) {
+                console.warn("Bootstrap modal hide error:", err);
+            }
+        }
+        el.classList.remove("show");
+        el.style.display = "none";
+        el.setAttribute("aria-hidden", "true");
+        el.removeAttribute("aria-modal");
+        document.body.classList.remove("modal-open");
+        document.querySelectorAll(".modal-backdrop").forEach(b => b.remove());
+    }
+
+    // Attach native close events to all modal dismiss buttons
+    document.querySelectorAll('.modal [data-bs-dismiss="modal"], .modal .btn-close').forEach(btn => {
+        btn.addEventListener("click", function () {
+            const modal = this.closest(".modal");
+            if (modal) hideModalById(modal.id);
+        });
+    });
+
+    // Dynamic Team Store (Loaded from localStorage or default presets)
+    const TEAMS_STORAGE_KEY = "agileflow_admin_teams_v2";
+    const defaultTeamsData = {
         "Team 1": [
             {
                 username: "chloe",
@@ -1152,6 +1355,33 @@ document.addEventListener("DOMContentLoaded", function () {
         ]
     };
 
+    let teamsData = {};
+    try {
+        const saved = localStorage.getItem(TEAMS_STORAGE_KEY);
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && Object.keys(parsed).length > 0) {
+                teamsData = parsed;
+            }
+        }
+    } catch (e) {
+        console.warn("Could not parse saved teams:", e);
+    }
+    // Ensure all default teams are guaranteed to exist with array rosters
+    for (const [k, v] of Object.entries(defaultTeamsData)) {
+        if (!teamsData[k] || !Array.isArray(teamsData[k]) || teamsData[k].length === 0) {
+            teamsData[k] = JSON.parse(JSON.stringify(v));
+        }
+    }
+
+    function saveTeams() {
+        try {
+            localStorage.setItem(TEAMS_STORAGE_KEY, JSON.stringify(teamsData));
+        } catch (e) {
+            console.error("Failed to save teams:", e);
+        }
+    }
+
     // Work session dataset for bar chart
     let dbWorkLogs = {};
     try {
@@ -1193,9 +1423,7 @@ document.addEventListener("DOMContentLoaded", function () {
         ]
     };
 
-    const memberWorkLogs = Object.keys(dbWorkLogs).length > 0 ? dbWorkLogs : fallbackWorkLogs;
-
-    // Database members dataset (calculated user averages from views.py)
+    // Database members dataset
     let dbMembersList = [];
     try {
         dbMembersList = JSON.parse('{{ members_json|default:"[]"|escapejs }}');
@@ -1216,9 +1444,20 @@ document.addEventListener("DOMContentLoaded", function () {
         "Li YaoXing": { avg_seconds: 18000, avg_time_formatted: "Average time spent: 5 hours 0 minutes 0 seconds" }
     };
 
-    let selectedTeam = "Team 1";
-    let activeMode = "members"; // "members", "analytics", "summary"
-    let previousModeBeforeSummary = "members";
+    // State
+    const urlParams = new URLSearchParams(window.location.search);
+    let selectedTeam = urlParams.get("team") || "{{ current_team|default:'Team 1'|escapejs }}";
+    if (!teamsData[selectedTeam]) {
+        selectedTeam = Object.keys(teamsData)[0] || "Team 1";
+    }
+
+    let activeMode = urlParams.get("view") || "{{ current_view|default:'members'|escapejs }}";
+    let previousModeBeforeSummary = activeMode === "analytics" ? "analytics" : "members";
+    let currentSummaryMember = urlParams.get("member") || "{{ selected_member|default:''|escapejs }}";
+
+    let rosterCurrentPage = 1;
+    let analyticsCurrentPage = 1;
+    const pageSize = 4;
     let memberIndexPendingRemoval = null;
     let memberIndexPendingTask = null;
 
@@ -1238,63 +1477,125 @@ document.addEventListener("DOMContentLoaded", function () {
         }, 3200);
     }
 
-    // Render team roster table
+    // Render Left Sidebar Teams
+    function renderSidebarTeams() {
+        if (!teamsListContainer) return;
+        teamsListContainer.innerHTML = "";
+
+        const teamNames = Object.keys(teamsData);
+        const badge = document.getElementById("teamCountBadge");
+        if (badge) badge.textContent = teamNames.length;
+
+        teamNames.forEach(teamName => {
+            const members = teamsData[teamName] || [];
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "team-select-btn" + (teamName === selectedTeam ? " active" : "");
+            btn.setAttribute("data-team", teamName);
+            btn.innerHTML = `
+                <div>
+                    <span>${teamName}</span>
+                    <div class="team-member-counter"><span class="team-count-num">${members.length}</span> members</div>
+                </div>
+                <i class="bi bi-chevron-right fs-8 text-muted"></i>
+            `;
+            teamsListContainer.appendChild(btn);
+        });
+    }
+
+    // Pagination Dots Helper
+    function renderPaginationDots(panelId, curPage, totalPages, onSelect) {
+        const panel = document.getElementById(panelId);
+        if (!panel) return;
+        const container = panel.querySelector(".dash-pagination-dots");
+        if (!container) return;
+        container.innerHTML = "";
+
+        const pagesToShow = Math.max(1, Math.min(4, totalPages));
+        for (let p = 1; p <= pagesToShow; p++) {
+            const dot = document.createElement("button");
+            dot.type = "button";
+            dot.className = "dash-page-dot" + (p === curPage ? " active" : "");
+            dot.setAttribute("aria-label", `Page ${p}`);
+            dot.title = `Page ${p}`;
+            dot.addEventListener("click", () => {
+                onSelect(p);
+            });
+            container.appendChild(dot);
+        }
+    }
+
+    // Render Team Roster Table
     function renderTeamRoster(teamName) {
         selectedTeam = teamName;
-        renderTeamAnalytics(teamName);
-        currentTeamDisplayTitle.textContent = teamName;
+        if (currentTeamDisplayTitle) currentTeamDisplayTitle.textContent = teamName;
         const modalTeamSpan = document.getElementById("modalTeamNameSpan");
         if (modalTeamSpan) modalTeamSpan.textContent = teamName;
 
-        const members = teamsData[teamName] || [];
+        const filterTeamInput = document.getElementById("timelineFilterTeamInput");
+        if (filterTeamInput) filterTeamInput.value = teamName;
+
+        const allMembers = teamsData[teamName] || [];
+        if (!teamMembersTableBody) return;
         teamMembersTableBody.innerHTML = "";
 
-        if (members.length === 0) {
+        if (allMembers.length === 0) {
             teamMembersTableBody.innerHTML = `
                 <tr>
                     <td colspan="4" class="text-center py-5 text-muted">
                         <i class="bi bi-people fs-1 d-block mb-2 text-secondary" style="opacity: 0.5;"></i>
                         <h6 class="fw-bold mb-1" style="color: var(--ink);">No members in ${teamName}</h6>
                         <p class="small text-muted mb-3">Add members to this team to assign sprint tasks and track workloads.</p>
-                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" onclick="document.getElementById('btnAddMemberTrigger').click();">
+                        <button type="button" class="btn btn-sm btn-primary rounded-pill px-3" id="btnEmptyStateAddMember">
                             <i class="bi bi-person-plus-fill me-1"></i> Add First Team Member
                         </button>
                     </td>
                 </tr>
             `;
+            const emptyBtn = document.getElementById("btnEmptyStateAddMember");
+            if (emptyBtn) {
+                emptyBtn.addEventListener("click", () => showModalById("modalAddTeamMember"));
+            }
+            renderPaginationDots("viewTeamMembers", 1, 1, () => {});
             return;
         }
 
-        members.forEach((m, idx) => {
+        const totalPages = Math.max(1, Math.ceil(allMembers.length / pageSize));
+        if (rosterCurrentPage > totalPages) rosterCurrentPage = totalPages;
+
+        const startIndex = (rosterCurrentPage - 1) * pageSize;
+        const pageMembers = allMembers.slice(startIndex, startIndex + pageSize);
+
+        pageMembers.forEach((m, localIdx) => {
+            const actualIdx = startIndex + localIdx;
             const tr = document.createElement("tr");
             tr.className = "team-member-row";
 
-            // Task pills with remove icons + inline add task button
             let tasksHtml = "";
             if (m.tasks && m.tasks.length > 0) {
                 tasksHtml += `<span class="task-count-pill">${m.tasks.length}</span>`;
                 tasksHtml += m.tasks.map((t, tIdx) => `
                     <span class="task-assigned-badge">
                         <i class="bi bi-check2-circle text-primary"></i> ${t}
-                        <i class="bi bi-x task-remove-icon" data-member-idx="${idx}" data-task-idx="${tIdx}" title="Unassign task"></i>
+                        <i class="bi bi-x task-remove-icon" data-member-idx="${actualIdx}" data-task-idx="${tIdx}" title="Unassign task"></i>
                     </span>
                 `).join(" ");
             } else {
                 tasksHtml += `<span class="text-muted small me-2">No tasks assigned</span>`;
             }
             tasksHtml += `
-                <button type="button" class="btn-add-task-inline" data-member-idx="${idx}" title="Assign another task to ${m.name}">
+                <button type="button" class="btn-add-task-inline" data-member-idx="${actualIdx}" title="Assign task to ${m.name}">
                     <i class="bi bi-plus"></i> Task
                 </button>
             `;
 
             tr.innerHTML = `
                 <td>
-                    <div class="team-member-click d-flex align-items-center gap-2" data-member="${m.name}" title="Click to view work hours bar chart for ${m.name}">
-                        <span class="dash-member-avatar" style="width: 36px; height: 36px; font-size: 0.82rem;">${m.initials}</span>
+                    <div class="team-member-click d-flex align-items-center gap-2" data-member="${m.name}" title="Click to view work hours chart for ${m.name}" style="cursor: pointer;">
+                        <span class="dash-member-avatar" style="width: 36px; height: 36px; font-size: 0.82rem;">${m.initials || 'U'}</span>
                         <div>
                             <div class="fw-bold member-name-text" style="color: var(--ink);">${m.name}</div>
-                            <small class="text-muted">@${m.username}</small>
+                            <small class="text-muted">@${m.username || 'member'}</small>
                         </div>
                         <span class="badge bg-light text-primary border rounded-pill ms-2 px-2 py-1" style="font-size: 0.72rem;">
                             <i class="bi bi-bar-chart-fill me-1"></i>Hours
@@ -1303,14 +1604,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 </td>
                 <td>
                     <div class="d-flex align-items-center gap-2 text-muted fw-medium fs-7">
-                        <i class="bi bi-envelope text-primary"></i> ${m.email}
+                        <i class="bi bi-envelope text-primary"></i> ${m.email || 'N/A'}
                     </div>
                 </td>
                 <td>
                     <div>${tasksHtml}</div>
                 </td>
                 <td class="text-end">
-                    <button type="button" class="btn-remove-member" data-index="${idx}" title="Remove ${m.name} from ${teamName}">
+                    <button type="button" class="btn-remove-member" data-index="${actualIdx}" title="Remove ${m.name} from ${teamName}">
                         <i class="bi bi-person-x"></i> Remove
                     </button>
                 </td>
@@ -1318,113 +1619,179 @@ document.addEventListener("DOMContentLoaded", function () {
             teamMembersTableBody.appendChild(tr);
         });
 
-        // Attach Member Click Drilldown (View Summary Bar Chart)
-        document.querySelectorAll(".team-member-click").forEach(el => {
-            el.addEventListener("click", function () {
-                const member = this.getAttribute("data-member");
-                previousModeBeforeSummary = "members";
-                showUserSummaryView(member);
-            });
+        renderPaginationDots("viewTeamMembers", rosterCurrentPage, totalPages, (newPage) => {
+            rosterCurrentPage = newPage;
+            renderTeamRoster(teamName);
         });
+    }
 
-        // Attach Inline Task Add
-        document.querySelectorAll(".btn-add-task-inline").forEach(btn => {
-            btn.addEventListener("click", function (e) {
-                e.stopPropagation();
-                memberIndexPendingTask = parseInt(this.getAttribute("data-member-idx"), 10);
-                const member = teamsData[selectedTeam][memberIndexPendingTask];
-                document.getElementById("assignTaskMemberNameDisplay").textContent = `${member.name} (${selectedTeam})`;
-                document.getElementById("selectQuickTask").value = "";
-                document.getElementById("inputQuickCustomTask").value = "";
-                const modal = new bootstrap.Modal(document.getElementById("modalAssignTask"));
-                modal.show();
-            });
+    // Event Delegation on Left Sidebar Teams Container
+    if (teamsListContainer) {
+        teamsListContainer.addEventListener("click", function (e) {
+            const btn = e.target.closest(".team-select-btn");
+            if (btn) {
+                const teamName = btn.getAttribute("data-team");
+                if (teamName && teamsData[teamName]) {
+                    selectedTeam = teamName;
+                    rosterCurrentPage = 1;
+                    analyticsCurrentPage = 1;
+                    renderSidebarTeams();
+                    renderTeamRoster(selectedTeam);
+                    renderTeamAnalytics(selectedTeam);
+                    if (activeMode === "summary") {
+                        if (previousModeBeforeSummary === "analytics") {
+                            showAnalyticsView();
+                        } else {
+                            showTeamMembersView();
+                        }
+                    } else if (activeMode === "analytics") {
+                        showAnalyticsView();
+                    } else {
+                        showTeamMembersView();
+                    }
+                }
+            }
         });
+    }
 
-        // Attach Task Unassign (Remove task)
-        document.querySelectorAll(".task-remove-icon").forEach(icon => {
-            icon.addEventListener("click", function (e) {
+    // Event Delegation on Team Members Table Body
+    if (teamMembersTableBody) {
+        teamMembersTableBody.addEventListener("click", function (e) {
+            // Unassign task icon
+            const removeIcon = e.target.closest(".task-remove-icon");
+            if (removeIcon) {
                 e.stopPropagation();
-                const mIdx = parseInt(this.getAttribute("data-member-idx"), 10);
-                const tIdx = parseInt(this.getAttribute("data-task-idx"), 10);
-                const member = teamsData[selectedTeam][mIdx];
-                const removedTask = member.tasks[tIdx];
-                member.tasks.splice(tIdx, 1);
-                renderTeamRoster(selectedTeam);
-                showToast(`Unassigned "${removedTask}" from ${member.name}.`);
-            });
-        });
+                const mIdx = parseInt(removeIcon.getAttribute("data-member-idx"), 10);
+                const tIdx = parseInt(removeIcon.getAttribute("data-task-idx"), 10);
+                if (teamsData[selectedTeam]?.[mIdx]?.tasks) {
+                    const member = teamsData[selectedTeam][mIdx];
+                    const removedTask = member.tasks[tIdx];
+                    member.tasks.splice(tIdx, 1);
+                    saveTeams();
+                    renderTeamRoster(selectedTeam);
+                    showToast(`Unassigned "${removedTask}" from ${member.name}.`);
+                }
+                return;
+            }
 
-        // Attach Remove Member
-        document.querySelectorAll(".btn-remove-member").forEach(btn => {
-            btn.addEventListener("click", function (e) {
+            // Inline add task button
+            const addTaskBtn = e.target.closest(".btn-add-task-inline");
+            if (addTaskBtn) {
                 e.stopPropagation();
-                memberIndexPendingRemoval = parseInt(this.getAttribute("data-index"), 10);
-                const member = teamsData[selectedTeam][memberIndexPendingRemoval];
-                document.getElementById("removeMemberNameDisplay").textContent = member.name;
-                document.getElementById("removeMemberTeamDisplay").textContent = selectedTeam;
-                const modal = new bootstrap.Modal(document.getElementById("modalConfirmRemoveMember"));
-                modal.show();
-            });
+                memberIndexPendingTask = parseInt(addTaskBtn.getAttribute("data-member-idx"), 10);
+                const member = teamsData[selectedTeam]?.[memberIndexPendingTask];
+                if (member) {
+                    const labelDisplay = document.getElementById("assignTaskMemberNameDisplay");
+                    if (labelDisplay) labelDisplay.textContent = `${member.name} (${selectedTeam})`;
+                    const qSelect = document.getElementById("selectQuickTask");
+                    if (qSelect) qSelect.value = "";
+                    const qInput = document.getElementById("inputQuickCustomTask");
+                    if (qInput) qInput.value = "";
+                    showModalById("modalAssignTask");
+                }
+                return;
+            }
+
+            // Remove member button
+            const removeMemberBtn = e.target.closest(".btn-remove-member");
+            if (removeMemberBtn) {
+                e.stopPropagation();
+                memberIndexPendingRemoval = parseInt(removeMemberBtn.getAttribute("data-index"), 10);
+                const member = teamsData[selectedTeam]?.[memberIndexPendingRemoval];
+                if (member) {
+                    const nameDisp = document.getElementById("removeMemberNameDisplay");
+                    if (nameDisp) nameDisp.textContent = member.name;
+                    const teamDisp = document.getElementById("removeMemberTeamDisplay");
+                    if (teamDisp) teamDisp.textContent = selectedTeam;
+                    showModalById("modalConfirmRemoveMember");
+                }
+                return;
+            }
+
+            // Member name / row click to open work hours chart
+            const memberClick = e.target.closest(".team-member-click");
+            if (memberClick) {
+                const member = memberClick.getAttribute("data-member");
+                if (member) {
+                    previousModeBeforeSummary = activeMode === "analytics" ? "analytics" : "members";
+                    showUserSummaryView(member);
+                }
+                return;
+            }
         });
     }
 
     // Confirm Remove Member Action
-    document.getElementById("btnConfirmRemoveMemberAction").addEventListener("click", function () {
-        if (memberIndexPendingRemoval !== null && teamsData[selectedTeam]) {
-            const removed = teamsData[selectedTeam].splice(memberIndexPendingRemoval, 1)[0];
-            memberIndexPendingRemoval = null;
-            renderTeamRoster(selectedTeam);
-            renderTeamAnalytics(selectedTeam);
-            updateSidebarTeamCounters();
-            bootstrap.Modal.getInstance(document.getElementById("modalConfirmRemoveMember")).hide();
-            showToast(`${removed.name} was removed from ${selectedTeam}.`, "bi-trash-fill text-danger");
-        }
-    });
-
-    // Confirm Quick Assign Task Action
-    document.getElementById("btnConfirmQuickAssignTask").addEventListener("click", function () {
-        if (memberIndexPendingTask !== null && teamsData[selectedTeam]) {
-            const select = document.getElementById("selectQuickTask");
-            const input = document.getElementById("inputQuickCustomTask");
-            const taskTitle = input.value.trim() || select.value.trim();
-
-            if (!taskTitle) {
-                alert("Please select or type a task name.");
-                return;
+    const btnConfirmRemoveMemberAction = document.getElementById("btnConfirmRemoveMemberAction");
+    if (btnConfirmRemoveMemberAction) {
+        btnConfirmRemoveMemberAction.addEventListener("click", function () {
+            if (memberIndexPendingRemoval !== null && teamsData[selectedTeam]) {
+                const removed = teamsData[selectedTeam].splice(memberIndexPendingRemoval, 1)[0];
+                memberIndexPendingRemoval = null;
+                saveTeams();
+                renderSidebarTeams();
+                renderTeamRoster(selectedTeam);
+                renderTeamAnalytics(selectedTeam);
+                hideModalById("modalConfirmRemoveMember");
+                if (removed) {
+                    showToast(`${removed.name} was removed from ${selectedTeam}.`, "bi-trash-fill text-danger");
+                }
             }
-
-            const member = teamsData[selectedTeam][memberIndexPendingTask];
-            if (!member.tasks) member.tasks = [];
-            member.tasks.push(taskTitle);
-
-            memberIndexPendingTask = null;
-            renderTeamRoster(selectedTeam);
-            bootstrap.Modal.getInstance(document.getElementById("modalAssignTask")).hide();
-            showToast(`Assigned "${taskTitle}" to ${member.name}.`);
-        }
-    });
-
-    // Update member count badges in sidebar
-    function updateSidebarTeamCounters() {
-        document.querySelectorAll(".team-select-btn").forEach(btn => {
-            const team = btn.getAttribute("data-team");
-            const count = (teamsData[team] || []).length;
-            const counterSpan = btn.querySelector(".team-count-num");
-            if (counterSpan) counterSpan.textContent = count;
         });
     }
 
-    // Render time analytics list (Only members of the selected team!)
+    // Confirm Quick Assign Task Action
+    const btnConfirmQuickAssignTask = document.getElementById("btnConfirmQuickAssignTask");
+    if (btnConfirmQuickAssignTask) {
+        btnConfirmQuickAssignTask.addEventListener("click", function () {
+            if (memberIndexPendingTask !== null && teamsData[selectedTeam]) {
+                const select = document.getElementById("selectQuickTask");
+                const input = document.getElementById("inputQuickCustomTask");
+                const taskTitle = input ? input.value.trim() : (select ? select.value.trim() : "");
+
+                if (!taskTitle && select) {
+                    const fallbackTitle = select.value.trim();
+                    if (!fallbackTitle) {
+                        alert("Please select or type a task name.");
+                        return;
+                    }
+                }
+
+                const finalTitle = taskTitle || (select ? select.value.trim() : "");
+                if (!finalTitle) {
+                    alert("Please select or type a task name.");
+                    return;
+                }
+
+                const member = teamsData[selectedTeam][memberIndexPendingTask];
+                if (member) {
+                    if (!member.tasks) member.tasks = [];
+                    member.tasks.push(finalTitle);
+                    saveTeams();
+
+                    memberIndexPendingTask = null;
+                    renderTeamRoster(selectedTeam);
+                    if (activeMode === "summary" && currentSummaryMember === member.name) {
+                        renderMemberSummaryTasks(member.name);
+                    }
+                    hideModalById("modalAssignTask");
+                    showToast(`Assigned "${finalTitle}" to ${member.name}.`);
+                }
+            }
+        });
+    }
+
+    // Render Time Analytics List
     function renderTeamAnalytics(teamName) {
         selectedTeam = teamName;
         const heading = document.getElementById("analyticsTeamNameHeading");
         if (heading) heading.textContent = teamName;
 
-        const members = teamsData[teamName] || [];
+        const allMembers = teamsData[teamName] || [];
+        if (!memberCapsuleList) return;
         memberCapsuleList.innerHTML = "";
 
-        if (members.length === 0) {
+        if (allMembers.length === 0) {
             memberCapsuleList.innerHTML = `
                 <div class="text-center py-5 text-muted">
                     <i class="bi bi-people fs-2 d-block mb-2 text-secondary" style="opacity: 0.5;"></i>
@@ -1432,10 +1799,17 @@ document.addEventListener("DOMContentLoaded", function () {
                     <p class="small text-muted mb-0">Add members to this team to track their work hours.</p>
                 </div>
             `;
+            renderPaginationDots("viewAdminDashboard", 1, 1, () => {});
             return;
         }
 
-        members.forEach(m => {
+        const totalPages = Math.max(1, Math.ceil(allMembers.length / pageSize));
+        if (analyticsCurrentPage > totalPages) analyticsCurrentPage = totalPages;
+
+        const startIndex = (analyticsCurrentPage - 1) * pageSize;
+        const pageMembers = allMembers.slice(startIndex, startIndex + pageSize);
+
+        pageMembers.forEach(m => {
             const dbMatch = dbMembersMap[(m.username || "").toLowerCase()] || dbMembersMap[(m.name || "").toLowerCase()] || {};
             const fb = fallbackStats[m.name] || { avg_seconds: 0, avg_time_formatted: "Average time spent: 0 hours 0 minutes 0 seconds" };
 
@@ -1448,10 +1822,11 @@ document.addEventListener("DOMContentLoaded", function () {
             card.setAttribute("tabindex", "0");
             card.setAttribute("data-member", m.name);
             card.setAttribute("data-seconds", seconds);
+            card.style.cursor = "pointer";
 
             card.innerHTML = `
                 <div class="dash-member-left">
-                    <span class="dash-member-avatar">${m.initials}</span>
+                    <span class="dash-member-avatar">${m.initials || 'U'}</span>
                     <span class="dash-member-name">${m.name}</span>
                 </div>
                 <div class="dash-member-right">
@@ -1459,19 +1834,34 @@ document.addEventListener("DOMContentLoaded", function () {
                     <i class="bi bi-arrow-right-short fs-5" style="color: var(--accent);"></i>
                 </div>
             `;
-
-            card.addEventListener("click", function () {
-                previousModeBeforeSummary = "analytics";
-                showUserSummaryView(m.name);
-            });
-
             memberCapsuleList.appendChild(card);
         });
 
         applyMemberSort();
+
+        renderPaginationDots("viewAdminDashboard", analyticsCurrentPage, totalPages, (newPage) => {
+            analyticsCurrentPage = newPage;
+            renderTeamAnalytics(teamName);
+        });
     }
 
+    // Event Delegation on Time Analytics Member Capsule List
+    if (memberCapsuleList) {
+        memberCapsuleList.addEventListener("click", function (e) {
+            const card = e.target.closest(".dash-member-card");
+            if (card) {
+                const memberName = card.getAttribute("data-member");
+                if (memberName) {
+                    previousModeBeforeSummary = "analytics";
+                    showUserSummaryView(memberName);
+                }
+            }
+        });
+    }
+
+    // Sort Member Cards
     function applyMemberSort() {
+        if (!memberCapsuleList || !memberSortBy) return;
         const items = Array.from(memberCapsuleList.querySelectorAll(".dash-member-card"));
         if (!items.length) return;
         const mode = memberSortBy.value;
@@ -1486,51 +1876,110 @@ document.addEventListener("DOMContentLoaded", function () {
         items.forEach(el => memberCapsuleList.appendChild(el));
     }
 
-    // View switching functions
+    // Update Sidebar Bottom Button based on active view mode
+    function updateSidebarActionButton() {
+        if (!sidebarActionBtn || !sidebarActionText || !sidebarActionIcon) return;
+        if (activeMode === "summary") {
+            sidebarActionText.textContent = "Back";
+            sidebarActionIcon.className = "bi bi-arrow-left";
+            sidebarActionBtn.removeAttribute("data-bs-toggle");
+            sidebarActionBtn.removeAttribute("data-bs-target");
+        } else {
+            sidebarActionText.textContent = "Create team";
+            sidebarActionIcon.className = "bi bi-plus-circle";
+            sidebarActionBtn.setAttribute("data-bs-toggle", "modal");
+            sidebarActionBtn.setAttribute("data-bs-target", "#modalCreateTeam");
+        }
+    }
+
+    // View Switching
     function showTeamMembersView() {
         activeMode = "members";
-        viewTeamMembers.classList.remove("d-none");
-        viewAdminDashboard.classList.add("d-none");
-        viewUserSummary.classList.add("d-none");
+        if (viewTeamMembers) viewTeamMembers.classList.remove("d-none");
+        if (viewAdminDashboard) viewAdminDashboard.classList.add("d-none");
+        if (viewUserSummary) viewUserSummary.classList.add("d-none");
 
-        sidebarActionText.textContent = "Create team";
-        sidebarActionIcon.className = "bi bi-plus-circle";
+        const tabM = document.getElementById("tabShowMembers");
+        const tabA = document.getElementById("tabShowAnalytics");
+        if (tabM) tabM.classList.add("active");
+        if (tabA) tabA.classList.remove("active");
+
+        updateSidebarActionButton();
     }
 
     function showAnalyticsView() {
         activeMode = "analytics";
         renderTeamAnalytics(selectedTeam);
-        viewAdminDashboard.classList.remove("d-none");
-        viewTeamMembers.classList.add("d-none");
-        viewUserSummary.classList.add("d-none");
+        if (viewAdminDashboard) viewAdminDashboard.classList.remove("d-none");
+        if (viewTeamMembers) viewTeamMembers.classList.add("d-none");
+        if (viewUserSummary) viewUserSummary.classList.add("d-none");
 
-        sidebarActionText.textContent = "Create team";
-        sidebarActionIcon.className = "bi bi-plus-circle";
+        const tabMFromA = document.getElementById("tabShowMembersFromAnalytics");
+        const tabAActive = document.getElementById("tabShowAnalyticsActive");
+        if (tabMFromA) tabMFromA.classList.remove("active");
+        if (tabAActive) tabAActive.classList.add("active");
+
+        updateSidebarActionButton();
     }
 
     function showUserSummaryView(memberName) {
         activeMode = "summary";
-        summaryMemberHeadingText.textContent = memberName;
-        summaryTimelineStart.value = dashTimelineStart.value;
-        summaryTimelineEnd.value = dashTimelineEnd.value;
+        currentSummaryMember = memberName;
+        if (summaryMemberHeadingText) summaryMemberHeadingText.textContent = memberName;
+        if (summaryTimelineStart && dashTimelineStart) summaryTimelineStart.value = dashTimelineStart.value;
+        if (summaryTimelineEnd && dashTimelineEnd) summaryTimelineEnd.value = dashTimelineEnd.value;
+
+        if (backToTargetLabel) {
+            backToTargetLabel.textContent = previousModeBeforeSummary === "members" ? `${selectedTeam} Roster` : "Time Analytics";
+        }
+
         renderMemberBarChart(memberName);
+        renderMemberSummaryTasks(memberName);
 
-        backToTargetLabel.textContent = previousModeBeforeSummary === "members" ? `${selectedTeam} Roster` : "Analytics";
+        if (viewUserSummary) viewUserSummary.classList.remove("d-none");
+        if (viewTeamMembers) viewTeamMembers.classList.add("d-none");
+        if (viewAdminDashboard) viewAdminDashboard.classList.add("d-none");
 
-        viewUserSummary.classList.remove("d-none");
-        viewTeamMembers.classList.add("d-none");
-        viewAdminDashboard.classList.add("d-none");
-
-        sidebarActionText.textContent = "Back";
-        sidebarActionIcon.className = "bi bi-arrow-left";
+        updateSidebarActionButton();
     }
 
-    // Render bar chart
+    // Member Assigned Tasks in User Summary
+    function renderMemberSummaryTasks(memberName) {
+        const container = document.getElementById("summaryMemberTasksList");
+        if (!container) return;
+        container.innerHTML = "";
+
+        let memberObj = null;
+        const curTeamMembers = teamsData[selectedTeam] || [];
+        memberObj = curTeamMembers.find(m => m.name.toLowerCase() === memberName.toLowerCase() || (m.username && m.username.toLowerCase() === memberName.toLowerCase()));
+
+        if (!memberObj) {
+            for (const tName of Object.keys(teamsData)) {
+                const found = teamsData[tName].find(m => m.name.toLowerCase() === memberName.toLowerCase());
+                if (found) { memberObj = found; break; }
+            }
+        }
+
+        const tasks = memberObj && memberObj.tasks ? memberObj.tasks : [];
+        if (tasks.length === 0) {
+            container.innerHTML = `<span class="text-muted small">No active tasks assigned to this member in ${selectedTeam}.</span>`;
+            return;
+        }
+
+        tasks.forEach(t => {
+            const pill = document.createElement("span");
+            pill.className = "member-task-summary-pill";
+            pill.innerHTML = `<i class="bi bi-check-circle-fill text-primary"></i> ${t}`;
+            container.appendChild(pill);
+        });
+    }
+
+    // Render Bar Chart
     function renderMemberBarChart(memberName) {
+        if (!summaryBarChartVisual) return;
         const cleanName = (memberName || "").toLowerCase().trim();
         let logs = null;
 
-        // 1. Search in dbWorkLogs by exact or partial key match
         for (const [key, val] of Object.entries(dbWorkLogs)) {
             if (val && val.length > 0) {
                 const kClean = key.toLowerCase().trim();
@@ -1541,7 +1990,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
 
-        // 2. Search in fallbackWorkLogs
         if (!logs || logs.length === 0) {
             for (const [key, val] of Object.entries(fallbackWorkLogs)) {
                 const kClean = key.toLowerCase().trim();
@@ -1552,7 +2000,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
 
-        // 3. Fallback mock generation so bar chart ALWAYS showcases correctly
         if (!logs || logs.length === 0) {
             logs = fallbackWorkLogs["Chloe Lai"] || [
                 { date: "Oct 02", hours: 9.5, startTime: "09:00 AM", heightPct: 70 },
@@ -1563,6 +2010,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         summaryBarChartVisual.innerHTML = "";
+        const maxHours = Math.max(...logs.map(l => l.hours || 0), 1.0);
 
         logs.forEach(item => {
             const pillar = document.createElement("div");
@@ -1570,11 +2018,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
             const tooltip = document.createElement("div");
             tooltip.className = "dash-pillar-tooltip";
-            tooltip.innerHTML = `<strong>${item.date}</strong>: ${item.hours} hrs<br><span style="color: var(--sun-lemon);">Started: ${item.startTime}</span>`;
+            tooltip.innerHTML = `<strong>${item.date}</strong>: ${item.hours} hrs<br><span style="color: var(--sun-lemon);">Started: ${item.startTime || '09:00 AM'}</span>`;
 
             const fill = document.createElement("div");
             fill.className = "dash-pillar-fill";
-            fill.style.height = `${item.heightPct}%`;
+            const computedHeight = Math.max(15, Math.min(100, Math.round((item.hours / maxHours) * 100)));
+            fill.style.height = `${computedHeight}%`;
 
             const label = document.createElement("span");
             label.className = "dash-pillar-date";
@@ -1587,187 +2036,273 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    // Event: Click on a team in the sidebar
-    document.querySelectorAll(".team-select-btn").forEach(btn => {
-        btn.addEventListener("click", function () {
-            document.querySelectorAll(".team-select-btn").forEach(b => b.classList.remove("active"));
-            this.classList.add("active");
-            const team = this.getAttribute("data-team");
-            renderTeamRoster(team);
-            showTeamMembersView();
-        });
-    });
+    // Quick Date Presets Helper
+    function setQuickDatePreset(days, startInput, endInput, formToSubmit = null) {
+        const end = new Date();
+        const start = new Date();
+        start.setDate(end.getDate() - (days - 1));
 
-    // Tab buttons for switching between Members and Analytics
-    document.getElementById("tabShowAnalytics").addEventListener("click", showAnalyticsView);
-    document.getElementById("tabShowMembersFromAnalytics").addEventListener("click", showTeamMembersView);
+        const formatYMD = (d) => {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, "0");
+            const day = String(d.getDate()).padStart(2, "0");
+            return `${y}-${m}-${day}`;
+        };
 
-    // Member pill click in Analytics -> User Summary
-    document.querySelectorAll(".dash-member-card").forEach(item => {
-        item.addEventListener("click", function () {
-            const member = this.getAttribute("data-member");
-            previousModeBeforeSummary = "analytics";
-            showUserSummaryView(member);
-        });
-    });
+        if (startInput) startInput.value = formatYMD(start);
+        if (endInput) endInput.value = formatYMD(end);
 
-    // Back button in User Summary
-    btnBackFromSummaryTop.addEventListener("click", function () {
-        if (previousModeBeforeSummary === "members") {
-            showTeamMembersView();
-        } else {
-            showAnalyticsView();
+        if (formToSubmit) {
+            formToSubmit.submit();
         }
+    }
+
+    // Attach Timeline Quick Preset Buttons
+    document.querySelectorAll(".timeline-quick-btn").forEach(btn => {
+        btn.addEventListener("click", function () {
+            const days = parseInt(this.getAttribute("data-days"), 10);
+            const form = document.getElementById("timelineFilterForm");
+            setQuickDatePreset(days, dashTimelineStart, dashTimelineEnd, form);
+        });
     });
 
-    // Sidebar bottom button (Create team / Back)
-    sidebarActionBtn.addEventListener("click", function () {
-        if (activeMode === "summary") {
+    document.querySelectorAll(".summary-quick-btn").forEach(btn => {
+        btn.addEventListener("click", function () {
+            const days = parseInt(this.getAttribute("data-days"), 10);
+            setQuickDatePreset(days, summaryTimelineStart, summaryTimelineEnd);
+            renderMemberBarChart(currentSummaryMember);
+            showToast(`Filtered summary chart for last ${days} days.`);
+        });
+    });
+
+    // Summary Filter Hours Button
+    const applySummaryFilterBtn = document.getElementById("applySummaryFilterBtn");
+    if (applySummaryFilterBtn) {
+        applySummaryFilterBtn.addEventListener("click", function () {
+            renderMemberBarChart(currentSummaryMember);
+            if (summaryTimelineStart && summaryTimelineEnd) {
+                showToast(`Filtered hours between ${summaryTimelineStart.value} and ${summaryTimelineEnd.value}.`);
+            }
+        });
+    }
+
+    // Mode Switcher Tabs Event Listeners
+    const tabShowAnalytics = document.getElementById("tabShowAnalytics");
+    if (tabShowAnalytics) tabShowAnalytics.addEventListener("click", showAnalyticsView);
+
+    const tabShowMembersFromAnalytics = document.getElementById("tabShowMembersFromAnalytics");
+    if (tabShowMembersFromAnalytics) tabShowMembersFromAnalytics.addEventListener("click", showTeamMembersView);
+
+    const tabShowMembers = document.getElementById("tabShowMembers");
+    if (tabShowMembers) tabShowMembers.addEventListener("click", showTeamMembersView);
+
+    const tabShowAnalyticsActive = document.getElementById("tabShowAnalyticsActive");
+    if (tabShowAnalyticsActive) tabShowAnalyticsActive.addEventListener("click", showAnalyticsView);
+
+    // Summary Back Button
+    if (btnBackFromSummaryTop) {
+        btnBackFromSummaryTop.addEventListener("click", function () {
             if (previousModeBeforeSummary === "members") {
                 showTeamMembersView();
             } else {
                 showAnalyticsView();
             }
-        } else {
-            const modal = new bootstrap.Modal(document.getElementById("modalCreateTeam"));
-            modal.show();
-        }
-    });
+        });
+    }
 
-    // Trigger Add Team Member Modal
-    document.getElementById("btnAddMemberTrigger").addEventListener("click", function () {
-        document.getElementById("selectAddUser").value = "";
-        document.getElementById("selectPresetTask").value = "";
-        document.getElementById("inputAssignTaskTitle").value = "";
-        document.getElementById("customUserFields").classList.add("d-none");
-        const modal = new bootstrap.Modal(document.getElementById("modalAddTeamMember"));
-        modal.show();
-    });
+    // Sidebar Action Button click handler
+    if (sidebarActionBtn) {
+        sidebarActionBtn.addEventListener("click", function (e) {
+            if (activeMode === "summary") {
+                e.preventDefault();
+                e.stopPropagation();
+                if (previousModeBeforeSummary === "members") {
+                    showTeamMembersView();
+                } else {
+                    showAnalyticsView();
+                }
+            } else {
+                showModalById("modalCreateTeam");
+            }
+        });
+    }
 
-    // Dropdown change for custom user fields toggle
-    document.getElementById("selectAddUser").addEventListener("change", function () {
-        const customDiv = document.getElementById("customUserFields");
-        if (this.value === "custom") {
-            customDiv.classList.remove("d-none");
-        } else {
-            customDiv.classList.add("d-none");
-        }
-    });
+    // Assign Task Trigger from User Summary
+    const btnSummaryAssignTask = document.getElementById("btnSummaryAssignTask");
+    if (btnSummaryAssignTask) {
+        btnSummaryAssignTask.addEventListener("click", function () {
+            const curTeamMembers = teamsData[selectedTeam] || [];
+            const idx = curTeamMembers.findIndex(m => m.name.toLowerCase() === currentSummaryMember.toLowerCase());
+            if (idx >= 0) {
+                memberIndexPendingTask = idx;
+                const labelDisplay = document.getElementById("assignTaskMemberNameDisplay");
+                if (labelDisplay) labelDisplay.textContent = `${currentSummaryMember} (${selectedTeam})`;
+                const qSelect = document.getElementById("selectQuickTask");
+                if (qSelect) qSelect.value = "";
+                const qInput = document.getElementById("inputQuickCustomTask");
+                if (qInput) qInput.value = "";
+                showModalById("modalAssignTask");
+            } else {
+                alert(`Please switch to the team where ${currentSummaryMember} is located.`);
+            }
+        });
+    }
 
-    // Preset task dropdown helper
-    document.getElementById("selectPresetTask").addEventListener("change", function () {
-        if (this.value) {
-            document.getElementById("inputAssignTaskTitle").value = this.value;
-        }
-    });
+    // Add Member Modal Trigger Button
+    if (btnAddMemberTrigger) {
+        btnAddMemberTrigger.addEventListener("click", function () {
+            const selectAddUser = document.getElementById("selectAddUser");
+            if (selectAddUser) selectAddUser.value = "";
+            const selectPresetTask = document.getElementById("selectPresetTask");
+            if (selectPresetTask) selectPresetTask.value = "";
+            const inputAssignTaskTitle = document.getElementById("inputAssignTaskTitle");
+            if (inputAssignTaskTitle) inputAssignTaskTitle.value = "";
+            const customFields = document.getElementById("customUserFields");
+            if (customFields) customFields.classList.add("d-none");
+            showModalById("modalAddTeamMember");
+        });
+    }
+
+    // Custom user toggle in Add Member modal
+    const selectAddUser = document.getElementById("selectAddUser");
+    if (selectAddUser) {
+        selectAddUser.addEventListener("change", function () {
+            const customDiv = document.getElementById("customUserFields");
+            if (customDiv) {
+                if (this.value === "custom") {
+                    customDiv.classList.remove("d-none");
+                } else {
+                    customDiv.classList.add("d-none");
+                }
+            }
+        });
+    }
+
+    // Preset task helper
+    const selectPresetTask = document.getElementById("selectPresetTask");
+    if (selectPresetTask) {
+        selectPresetTask.addEventListener("change", function () {
+            const input = document.getElementById("inputAssignTaskTitle");
+            if (input && this.value) {
+                input.value = this.value;
+            }
+        });
+    }
 
     // Confirm Add Team Member
-    document.getElementById("btnConfirmAddMember").addEventListener("click", function () {
-        const select = document.getElementById("selectAddUser");
-        const taskInput = document.getElementById("inputAssignTaskTitle");
+    const btnConfirmAddMember = document.getElementById("btnConfirmAddMember");
+    if (btnConfirmAddMember) {
+        btnConfirmAddMember.addEventListener("click", function () {
+            const select = document.getElementById("selectAddUser");
+            const taskInput = document.getElementById("inputAssignTaskTitle");
 
-        if (!select.value) {
-            alert("Please select a registered user or choose custom member.");
-            return;
-        }
-
-        let username = "";
-        let name = "";
-        let email = "";
-
-        if (select.value === "custom") {
-            name = document.getElementById("inputCustomName").value.trim();
-            email = document.getElementById("inputCustomEmail").value.trim();
-            if (!name || !email) {
-                alert("Please provide both full name and email for the custom member.");
+            if (!select || !select.value) {
+                alert("Please select a registered user or choose custom member.");
                 return;
             }
-            username = name.toLowerCase().replace(/[^a-z0-9]/g, "");
-        } else {
-            [username, name, email] = select.value.split("|");
-        }
 
-        const taskTitle = taskInput.value.trim();
+            let username = "";
+            let name = "";
+            let email = "";
 
-        if (!teamsData[selectedTeam]) teamsData[selectedTeam] = [];
+            if (select.value === "custom") {
+                const nameInput = document.getElementById("inputCustomName");
+                const emailInput = document.getElementById("inputCustomEmail");
+                name = nameInput ? nameInput.value.trim() : "";
+                email = emailInput ? emailInput.value.trim() : "";
+                if (!name || !email) {
+                    alert("Please provide both full name and email for the custom member.");
+                    return;
+                }
+                username = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+            } else {
+                [username, name, email] = select.value.split("|");
+            }
 
-        // Check if already in this team
-        const exists = teamsData[selectedTeam].some(m => m.username === username || (email && m.email === email));
-        if (exists) {
-            alert(`${name} is already a member of ${selectedTeam}.`);
-            return;
-        }
+            const taskTitle = taskInput ? taskInput.value.trim() : "";
 
-        const initials = name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
-        teamsData[selectedTeam].push({
-            username: username,
-            name: name,
-            email: email,
-            initials: initials,
-            tasks: taskTitle ? [taskTitle] : []
+            if (!teamsData[selectedTeam]) teamsData[selectedTeam] = [];
+
+            const exists = teamsData[selectedTeam].some(m => m.username === username || (email && m.email === email));
+            if (exists) {
+                alert(`${name} is already a member of ${selectedTeam}.`);
+                return;
+            }
+
+            const initials = name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+            teamsData[selectedTeam].push({
+                username: username,
+                name: name,
+                email: email,
+                initials: initials,
+                tasks: taskTitle ? [taskTitle] : []
+            });
+
+            saveTeams();
+            renderSidebarTeams();
+            renderTeamRoster(selectedTeam);
+            renderTeamAnalytics(selectedTeam);
+
+            select.value = "";
+            if (taskInput) taskInput.value = "";
+            const customDiv = document.getElementById("customUserFields");
+            if (customDiv) customDiv.classList.add("d-none");
+            hideModalById("modalAddTeamMember");
+            showToast(`${name} was added to ${selectedTeam}!`);
         });
-
-        renderTeamRoster(selectedTeam);
-        renderTeamAnalytics(selectedTeam);
-        updateSidebarTeamCounters();
-
-        select.value = "";
-        taskInput.value = "";
-        document.getElementById("customUserFields").classList.add("d-none");
-        bootstrap.Modal.getInstance(document.getElementById("modalAddTeamMember")).hide();
-        showToast(`${name} was added to ${selectedTeam}!`);
-    });
+    }
 
     // Confirm Create Team
-    document.getElementById("btnConfirmCreateTeam").addEventListener("click", function () {
-        const input = document.getElementById("inputNewTeamName");
-        const name = input.value.trim();
-        if (name) {
-            if (teamsData[name]) {
-                alert("A team with this name already exists.");
-                return;
-            }
+    const btnConfirmCreateTeam = document.getElementById("btnConfirmCreateTeam");
+    if (btnConfirmCreateTeam) {
+        btnConfirmCreateTeam.addEventListener("click", function () {
+            const input = document.getElementById("inputNewTeamName");
+            const name = input ? input.value.trim() : "";
+            if (name) {
+                if (teamsData[name]) {
+                    alert("A team with this name already exists.");
+                    return;
+                }
 
-            teamsData[name] = [];
-
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "team-select-btn";
-            btn.setAttribute("data-team", name);
-            btn.innerHTML = `
-                <div>
-                    <span>${name}</span>
-                    <div class="team-member-counter"><span class="team-count-num">0</span> members</div>
-                </div>
-                <i class="bi bi-chevron-right fs-8 text-muted"></i>
-            `;
-            btn.addEventListener("click", function () {
-                document.querySelectorAll(".team-select-btn").forEach(b => b.classList.remove("active"));
-                this.classList.add("active");
+                teamsData[name] = [];
+                saveTeams();
+                selectedTeam = name;
+                renderSidebarTeams();
                 renderTeamRoster(name);
                 renderTeamAnalytics(name);
                 showTeamMembersView();
-            });
-            document.getElementById("teamsListContainer").appendChild(btn);
 
-            const countBadge = document.getElementById("teamCountBadge");
-            if (countBadge) countBadge.textContent = document.querySelectorAll(".team-select-btn").length;
-
-            input.value = "";
-            bootstrap.Modal.getInstance(document.getElementById("modalCreateTeam")).hide();
-            showToast(`Created new workspace team: ${name}`);
-
-            // Automatically switch to the newly created team
-            btn.click();
-        }
-    });
+                if (input) input.value = "";
+                hideModalById("modalCreateTeam");
+                showToast(`Created new workspace team: ${name}`);
+            }
+        });
+    }
 
     // Sort team members in Analytics
-    memberSortBy.addEventListener("change", applyMemberSort);
+    if (memberSortBy) {
+        memberSortBy.addEventListener("change", applyMemberSort);
+    }
 
-    // Initial render: default to Team 1
-    renderTeamRoster("Team 1");
-    renderTeamAnalytics("Team 1");
-});
+    // Initial render
+    renderSidebarTeams();
+    renderTeamRoster(selectedTeam);
+    renderTeamAnalytics(selectedTeam);
+
+    if (activeMode === "analytics") {
+        showAnalyticsView();
+    } else if (activeMode === "summary" && currentSummaryMember) {
+        showUserSummaryView(currentSummaryMember);
+    } else {
+        showTeamMembersView();
+    }
+}
+
+// Execution wrapper: Run immediately if DOM already interactive/complete, otherwise on DOMContentLoaded
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initAdminDashboard);
+} else {
+    initAdminDashboard();
+}
 </script>
 {% endblock %}

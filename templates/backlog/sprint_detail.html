@@ -16,8 +16,8 @@
         <div class="d-flex align-items-center gap-3">
             <span class="badge {{ sprint.status_badge_class }} rounded-pill px-3 py-2 fs-7 shadow-sm border">{{ sprint.get_status_display }}</span>
             <div class="dropdown">
-                <button class="btn btn-light rounded-circle shadow-sm border d-flex align-items-center justify-content-center" style="width: 36px; height: 36px; padding: 0;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Sprint Options">
-                    <i class="bi bi-three-dots-vertical text-dark fs-5"></i>
+                <button class="btn btn-light rounded-circle shadow-sm border d-flex align-items-center justify-content-center sprint-options-btn" style="width: 36px; height: 36px; padding: 0;" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Sprint Options">
+                    <i class="bi bi-three-dots-vertical fs-5"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm fs-7">
                     {% if user.is_staff or user.is_superuser %}

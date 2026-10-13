@@ -38,8 +38,15 @@ urlpatterns = [
 
     # US-24, US-25, US-26
     path(
-        "dashboard/",
+        "admin-dashboard/",
         views.admin_dashboard_ui,
         name="admin_dashboard",
+    ),
+
+    # Theme Preferences
+    path(
+        "theme/update/",
+        views.update_theme_preference,
+        name="update_theme_preference",
     ),
 ]
