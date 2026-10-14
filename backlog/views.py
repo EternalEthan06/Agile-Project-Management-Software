@@ -52,6 +52,13 @@ def product_backlog(request, sprint_id=None):
     tasks = all_active_tasks.select_related('assignee', 'sprint').prefetch_related('tags')
 
     # Query params
+    sprint_status = request.GET.get('sprint_status', '').strip()
+    if sprint_status and not selected_sprint:
+        if sprint_status in ['stopped', 'cancelled']:
+            sprints = sprints.filter(status__in=['stopped', 'cancelled'])
+        else:
+            sprints = sprints.filter(status=sprint_status)
+
     search_query = request.GET.get('search', '').strip()
     selected_tags = request.GET.getlist('tag')
     selected_priority = request.GET.get('priority', '').strip()
@@ -131,6 +138,13 @@ def product_backlog(request, sprint_id=None):
         sprint.can_drop = sprint.can_edit and sprint.status not in ['stopped', 'cancelled', 'completed']
         sprint.can_drag = sprint.can_edit and sprint.status != 'completed'
 
+    # Sprint counts for Sprint Board header
+    total_sprints_count = accessible_sprints.count()
+    active_sprints_count = accessible_sprints.filter(status='active').count()
+    not_started_sprints_count = accessible_sprints.filter(status='not_started').count()
+    completed_sprints_count = accessible_sprints.filter(status='completed').count()
+    stopped_sprints_count = accessible_sprints.filter(status__in=['stopped', 'cancelled']).count()
+
     context = {
         'tasks': tasks,
         'product_tasks': product_tasks,
@@ -144,12 +158,18 @@ def product_backlog(request, sprint_id=None):
         'selected_priority': selected_priority,
         'selected_type': selected_type,
         'selected_status': selected_status,
+        'selected_sprint_status': sprint_status,
         'search_query': search_query,
         'sort_by': sort_by,
         'total_items': total_items,
         'total_points': total_points,
         'story_count': story_count,
         'bug_count': bug_count,
+        'total_sprints_count': total_sprints_count,
+        'active_sprints_count': active_sprints_count,
+        'not_started_sprints_count': not_started_sprints_count,
+        'completed_sprints_count': completed_sprints_count,
+        'stopped_sprints_count': stopped_sprints_count,
     }
 
     # Original US-03 return statement

@@ -56,6 +56,7 @@
             <!-- Backlog Top Controls Toolbar -->
             <form method="GET" action="{{ backlog_url }}" id="filterForm">
                 <div class="backlog-header">
+                    {% if selected_sprint %}
                     <div>
                         <h1 class="backlog-title">{{ page_title }}</h1>
                         <div class="text-muted fs-7 mt-1">
@@ -125,6 +126,42 @@
                             </label>
                         </div>
                     </div>
+                    {% else %}
+                    <!-- Main Sprint Board View: Sprint-Level Controls -->
+                    <div>
+                        <h1 class="backlog-title">Sprint Board</h1>
+                        <div class="text-muted fs-7 mt-1 d-flex align-items-center gap-2 flex-wrap">
+                            <span class="fw-semibold text-dark">{{ total_sprints_count }}</span> sprints &bull;
+                            <span class="badge bg-success-subtle text-success">{{ active_sprints_count }} Active</span>
+                            <span class="badge bg-primary-subtle text-primary">{{ not_started_sprints_count }} Not Started</span>
+                            <span class="badge bg-secondary-subtle text-secondary">{{ completed_sprints_count }} Completed</span>
+                            {% if stopped_sprints_count %}
+                                <span class="badge bg-danger-subtle text-danger">{{ stopped_sprints_count }} Cancelled</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="controls-toolbar d-flex align-items-center gap-2 flex-wrap">
+                        <!-- Sprint Status Filter -->
+                        <div class="d-flex align-items-center gap-2">
+                            <label for="sprintStatusSelect" class="fw-bold text-dark mb-0 fs-7">Status:</label>
+                            <select name="sprint_status" id="sprintStatusSelect" class="form-select form-select-sm sort-select" onchange="this.form.submit()">
+                                <option value="" {% if not selected_sprint_status %}selected{% endif %}>All Sprints</option>
+                                <option value="active" {% if selected_sprint_status == 'active' %}selected{% endif %}>Active</option>
+                                <option value="not_started" {% if selected_sprint_status == 'not_started' %}selected{% endif %}>Not Started</option>
+                                <option value="completed" {% if selected_sprint_status == 'completed' %}selected{% endif %}>Completed</option>
+                                <option value="stopped" {% if selected_sprint_status == 'stopped' or selected_sprint_status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                            </select>
+                        </div>
+
+                        <!-- Create Sprint Button for staff/admin -->
+                        {% if user.is_staff or user.is_superuser %}
+                        <a href="{% url 'backlog:create_sprint' %}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 shadow-sm px-3" id="createSprintHeaderBtn">
+                            <i class="bi bi-plus-lg"></i> Create new sprint
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
                 </div>
             </form>
 
@@ -413,16 +450,6 @@
                             <h5 class="fs-5">No sprint has been created</h5>
                             <p class="text-muted fs-7">Sprints help you organize your tasks into achievable goals.</p>
                         </div>
-                    {% endif %}
-
-                    {% if not selected_sprint %}
-                        {% if user.is_staff or user.is_superuser %}
-                        <div class="mt-4 pt-2">
-                            <a href="{% url 'backlog:create_sprint' %}" class="btn btn-create-task shadow-sm w-100 text-center">
-                                Create new sprint
-                            </a>
-                        </div>
-                        {% endif %}
                     {% endif %}
 
                     </div> <!-- End of scrollable area -->

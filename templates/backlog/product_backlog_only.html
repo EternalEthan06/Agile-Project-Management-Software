@@ -94,6 +94,11 @@
                                 </span>
                             </label>
                         </div>
+
+                        <!-- Create New Task Button -->
+                        <a href="{% url 'backlog:create_task' %}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 shadow-sm px-3 ms-1" id="createTaskHeaderBtn">
+                            <i class="bi bi-plus-lg"></i> Create new task
+                        </a>
                     </div>
                 </div>
             </form>
@@ -201,13 +206,6 @@
                         </div>
                         {% endfor %}
                     </div>
-                </div>
-
-                <!-- Create new task button -->
-                <div class="mt-4 pt-2">
-                    <a class="btn btn-create-task shadow-sm" href="{% url 'backlog:create_task' %}">
-                        Create new task
-                    </a>
                 </div>
             </div>
         </section>
