@@ -628,7 +628,7 @@ body[data-mode="dark"] .view-toggle-switch input:checked + .view-toggle-track {
 }
 
 /* ==========================================================================
-   DELETED SPRINTS & DELETED TASKS LINKS
+   DELETED SPRINTS & DELETED TASKS BUTTONS
    ========================================================================== */
 .deleted-sprints-link,
 .deleted-tasks-link,
@@ -636,10 +636,21 @@ a.deleted-sprints-link,
 a.deleted-tasks-link,
 a[href*="deleted_sprints"],
 a[href*="deleted_tasks"] {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 0.35rem !important;
+    padding: 0.32rem 0.85rem !important;
+    font-size: 0.84rem !important;
+    font-weight: 600 !important;
+    text-decoration: none !important;
+    border-radius: 999px !important;
+    background-color: var(--theme-accent-subtle) !important;
     color: var(--theme-accent) !important;
-    text-decoration: underline !important;
-    font-weight: 700 !important;
-    transition: color 0.2s ease !important;
+    border: 1.5px solid var(--theme-accent) !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+    transition: all 0.2s ease !important;
+    cursor: pointer !important;
+    margin-right: 0.5rem !important;
 }
 .deleted-sprints-link:hover,
 .deleted-tasks-link:hover,
@@ -647,7 +658,29 @@ a.deleted-sprints-link:hover,
 a.deleted-tasks-link:hover,
 a[href*="deleted_sprints"]:hover,
 a[href*="deleted_tasks"]:hover {
-    color: var(--theme-accent-hover) !important;
+    background-color: var(--theme-accent) !important;
+    color: var(--theme-accent-text, #ffffff) !important;
+    border-color: var(--theme-accent-hover, var(--theme-accent)) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+    transform: translateY(-1px) !important;
+    text-decoration: none !important;
+}
+.deleted-sprints-link:hover i,
+.deleted-tasks-link:hover i,
+a.deleted-sprints-link:hover i,
+a.deleted-tasks-link:hover i,
+a[href*="deleted_sprints"]:hover i,
+a[href*="deleted_tasks"]:hover i {
+    color: var(--theme-accent-text, #ffffff) !important;
+}
+.deleted-sprints-link:active,
+.deleted-tasks-link:active,
+a.deleted-sprints-link:active,
+a.deleted-tasks-link:active,
+a[href*="deleted_sprints"]:active,
+a[href*="deleted_tasks"]:active {
+    transform: translateY(0) !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
 }
 
 /* Form Labels, Legends & Checks */
