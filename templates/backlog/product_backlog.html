@@ -19,6 +19,12 @@
         outline: 2px dashed #0d6efd !important;
         outline-offset: -2px;
     }
+    .dropzone.sprint-drop-blocked {
+        background-color: #fef2f2 !important;
+        outline: 2px dashed #ef4444 !important;
+        outline-offset: -2px;
+        cursor: not-allowed !important;
+    }
 </style>
 <div class="container-fluid px-4" data-backlog-manager>
     <div class="d-flex border-bottom mb-4">
@@ -244,7 +250,7 @@
                             <div class="sprint-header d-flex justify-content-between align-items-center p-2 border-bottom bg-light rounded-top user-select-none" style="cursor: pointer;" onclick="toggleSprintCollapse(event, 'sprintCollapse{{ sprint.id }}')" aria-expanded="{% if selected_sprint or sprint.status == 'active' %}true{% else %}false{% endif %}">
                                 <div class="d-flex align-items-center gap-2">
                                     <i class="bi bi-chevron-down text-muted ms-1 sprint-chevron" style="transition: transform 0.2s; font-size: 0.95rem; {% if sprint.status != 'active' %}transform: rotate(-90deg);{% endif %}"></i>
-                                    <span class="fs-6 mb-0 fw-bold text-dark sprint-name-title" style="cursor: pointer;" {% if user.is_staff or user.is_superuser or sprint.can_edit %}ondblclick="event.stopPropagation(); window.location.href='{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}';" title="Double-click to edit sprint"{% endif %}>
+                                    <span class="fs-6 mb-0 fw-bold text-dark sprint-name-title" style="cursor: pointer;" {% if sprint.status != 'completed' %}{% if user.is_staff or user.is_superuser or sprint.can_edit %}ondblclick="event.stopPropagation(); window.location.href='{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}';" title="Double-click to edit sprint"{% endif %}{% endif %}>
                                         {{ sprint.name }}
                                     </span>
                                 </div>
