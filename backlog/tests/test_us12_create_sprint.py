@@ -55,11 +55,12 @@ class CreateSprintTests(TestCase):
         )
 
         self.today = date.today()
-        self.two_weeks_later = self.today + timedelta(days=14)
+        self.start_date = self.today + timedelta(days=1)
+        self.two_weeks_later = self.start_date + timedelta(days=14)
 
         self.valid_data = {
             "name": "Sprint 1 - Foundation",
-            "start_date": self.today.strftime("%Y-%m-%d"),
+            "start_date": self.start_date.strftime("%Y-%m-%d"),
             "end_date": self.two_weeks_later.strftime("%Y-%m-%d"),
             "team_members": [self.dev1.id],
             "goal": "Build foundation features and sprint setup.",
@@ -96,7 +97,7 @@ class CreateSprintTests(TestCase):
         self.assertEqual(Sprint.objects.count(), 1)
 
         sprint = Sprint.objects.get(name="Sprint 1 - Foundation")
-        self.assertEqual(sprint.start_date, self.today)
+        self.assertEqual(sprint.start_date, self.start_date)
         self.assertEqual(sprint.end_date, self.two_weeks_later)
         self.assertIsNone(sprint.product_owner)
         self.assertIsNone(sprint.scrum_master)
@@ -111,7 +112,7 @@ class CreateSprintTests(TestCase):
     def test_end_date_before_start_date_fails_validation(self):
         self.client.force_login(self.admin)
         invalid_data = self.valid_data.copy()
-        invalid_data["end_date"] = (self.today - timedelta(days=1)).strftime("%Y-%m-%d")
+        invalid_data["end_date"] = (self.start_date - timedelta(days=1)).strftime("%Y-%m-%d")
 
         response = self.client.post(self.url, invalid_data)
         self.assertEqual(response.status_code, 200)
