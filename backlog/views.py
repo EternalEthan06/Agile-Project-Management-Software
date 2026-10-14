@@ -24,6 +24,7 @@ from .burndown import build_sprint_burndown
 
 
 def available_sprints(user):
+    auto_update_sprint_statuses()
     sprints = Sprint.objects.filter(is_deleted=False)
     if user.is_staff or user.is_superuser:
         return sprints
@@ -573,6 +574,16 @@ def edit_sprint(request, sprint_id):
 
     next_url = request.GET.get('next') or request.POST.get('next')
 
+    # AC: Completed sprints cannot be changed anymore
+    if sprint.status == "completed":
+        messages.error(
+            request,
+            "This sprint has been completed and cannot be changed anymore.",
+        )
+        if next_url and next_url.startswith('/'):
+            return redirect(next_url)
+        return redirect("backlog:product_backlog")
+
     if request.method == "POST":
         form = SprintEditForm(request.POST, instance=sprint)
         if form.is_valid():
@@ -672,6 +683,7 @@ def sprint_detail(request, sprint_id):
     AC 7: Sprint task information includes name, type, tags, priority, story points, assignee, accumulated hours.
     AC 8: Admin can view sprint information without being a sprint member.
     """
+    auto_update_sprint_statuses()
     sprint = get_object_or_404(
         Sprint.objects.prefetch_related(
             "team_members",

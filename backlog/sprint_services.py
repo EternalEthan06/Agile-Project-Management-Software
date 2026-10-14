@@ -71,7 +71,7 @@ def move_task(*, task_id, sprint_id, changed_by, assignee_action=None):
 
     if target_sprint is not None:
         if target_sprint.status in ['stopped', 'cancelled', 'completed']:
-            status_display = 'cancelled' if target_sprint.status in ['stopped', 'cancelled'] else 'completed'
+            status_display = 'Cancelled' if target_sprint.status in ['stopped', 'cancelled'] else 'Completed'
             raise ValidationError(
                 {
                     'sprint_id': (
@@ -349,18 +349,26 @@ def change_sprint_status(*, sprint_id, status, changed_by=None):
     if current_status == status:
         return sprint, False
 
+    if status == 'stopped' and current_status != 'active':
+        raise ValidationError(
+            {
+                'status': 'Only active sprints can be cancelled.'
+            }
+        )
+
+    # AC: A completed sprint cannot be changed anymore
+    if current_status == 'completed':
+        raise ValidationError(
+            {
+                'status': 'A completed Sprint cannot be changed anymore.'
+            }
+        )
+
     # AC: Once a sprint is started, it cannot be changed back to not started or planning
     if current_status in ['active', 'stopped', 'completed'] and status in ['not_started', 'planning']:
         raise ValidationError(
             {
                 'status': 'A started sprint cannot be changed back to not started or planning.'
-            }
-        )
-
-    if status == 'stopped' and current_status != 'active':
-        raise ValidationError(
-            {
-                'status': 'Only active sprints can be cancelled.'
             }
         )
 
@@ -598,6 +606,12 @@ def auto_update_sprint_statuses(reference_date=None):
             )
             updated_sprints.append(sprint)
             has_active = True
+
+    # Step 3: Ensure no incomplete tasks remain in stopped or completed sprints
+    inactive_sprints = Sprint.objects.filter(is_deleted=False, status__in=['stopped', 'cancelled', 'completed'])
+    for s in inactive_sprints:
+        if s.tasks.exclude(status='completed').exists():
+            s.return_incomplete_tasks_to_product_backlog(reason="completed" if s.status == 'completed' else "cancelled")
 
     return updated_sprints
 

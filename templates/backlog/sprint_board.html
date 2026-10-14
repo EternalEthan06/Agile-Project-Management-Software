@@ -77,7 +77,9 @@
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm fs-7">
                     {% if user.is_staff or user.is_superuser %}
+                        {% if current_sprint.status != 'completed' %}
                         <li><a class="dropdown-item py-2" href="{% url 'backlog:edit_sprint' current_sprint.id %}?next={{ request.path|urlencode }}"><i class="bi bi-pencil-square me-2 text-muted"></i>Edit Sprint</a></li>
+                        {% endif %}
                         {% if current_sprint.status == 'stopped' or current_sprint.status == 'cancelled' or current_sprint.status == 'not_started' %}
                         <li><hr class="dropdown-divider"></li>
                         <li><a class="dropdown-item py-2 text-danger" href="{% url 'backlog:delete_sprint' current_sprint.id %}"><i class="bi bi-trash3 me-2 text-danger"></i>Delete Sprint</a></li>

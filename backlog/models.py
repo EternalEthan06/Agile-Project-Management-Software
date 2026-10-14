@@ -78,6 +78,7 @@ class Sprint(models.Model):
 
     def save(self, *args, **kwargs):
         is_cancelling = False
+        is_completing = False
         if self.pk:
             orig_status = (
                 Sprint.objects.filter(pk=self.pk)
@@ -90,15 +91,23 @@ class Sprint(models.Model):
                 and self.status in ['stopped', 'cancelled']
             ):
                 is_cancelling = True
+            elif (
+                orig_status
+                and orig_status != 'completed'
+                and self.status == 'completed'
+            ):
+                is_completing = True
 
         super().save(*args, **kwargs)
 
         if is_cancelling:
-            self.return_incomplete_tasks_to_product_backlog()
+            self.return_incomplete_tasks_to_product_backlog(reason="cancelled")
+        elif is_completing:
+            self.return_incomplete_tasks_to_product_backlog(reason="completed")
 
-    def return_incomplete_tasks_to_product_backlog(self):
+    def return_incomplete_tasks_to_product_backlog(self, reason="cancelled"):
         """
-        When a sprint is cancelled, all incomplete tasks (status != 'completed')
+        When a sprint is cancelled or completed, all incomplete tasks (status != 'completed')
         automatically return to the product backlog (sprint=None).
         Tasks with status 'completed' remain attached to the sprint.
         """
@@ -107,6 +116,7 @@ class Sprint(models.Model):
             changed_by.get_full_name() or changed_by.username
             if changed_by else "System"
         )
+        verb = "completed" if reason == "completed" else "cancelled"
         incomplete_tasks = list(self.tasks.exclude(status='completed'))
         for task in incomplete_tasks:
             task.sprint = None
@@ -114,7 +124,7 @@ class Sprint(models.Model):
             TaskHistory.objects.create(
                 task=task,
                 changed_by=changed_by,
-                description=f"{user_name} moved {task.title[:100]} back to Product Backlog because sprint '{self.name[:50]}' was cancelled",
+                description=f"{user_name} moved {task.title[:100]} back to Product Backlog because sprint '{self.name[:50]}' was {verb}",
             )
         return incomplete_tasks
 
