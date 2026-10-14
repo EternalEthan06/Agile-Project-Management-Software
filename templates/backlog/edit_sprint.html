@@ -30,6 +30,13 @@
         </div>
         {% endif %}
 
+        {% if sprint.status in 'active stopped cancelled completed' %}
+        <div class="alert alert-info d-flex align-items-center gap-2 mb-3">
+            <i class="bi bi-info-circle-fill"></i>
+            <span>This sprint has already started. Start date and end date can only be changed before the sprint starts.</span>
+        </div>
+        {% endif %}
+
         <section class="form-section">
             <h2>Sprint details</h2>
 
@@ -42,6 +49,10 @@
                     </legend>
                     <div class="tag-checkboxes">{{ field }}</div>
 
+                    {% if field.help_text %}
+                    <small class="form-text text-muted d-block mt-1">{{ field.help_text }}</small>
+                    {% endif %}
+
                     {% for error in field.errors %}
                     <div class="invalid-feedback d-block">{{ error }}</div>
                     {% endfor %}
@@ -53,6 +64,10 @@
                         {% if field.field.required %}<span>*</span>{% endif %}
                     </label>
                     {{ field }}
+
+                    {% if field.help_text %}
+                    <small class="form-text text-muted d-block mt-1">{{ field.help_text }}</small>
+                    {% endif %}
 
                     {% for error in field.errors %}
                     <div class="invalid-feedback d-block">{{ error }}</div>
