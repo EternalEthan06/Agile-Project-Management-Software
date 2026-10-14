@@ -350,26 +350,51 @@ def admin_dashboard_ui(request):
                     "startTime": st_series[idx % len(st_series)],
                 }
 
-        sorted_daily = sorted(daily_breakdown.values(), key=lambda x: x["date"])
-        max_h = max((d["hours"] for d in sorted_daily), default=1.0) or 1.0
-        for d in sorted_daily:
-            d["heightPct"] = min(100, max(20, int((d["hours"] / max_h) * 100)))
+        # Ensure EVERY date in the entire timeline period [start_date, end_date] is present
+        all_period_days = []
+        cur_day = start_date
+        while cur_day <= end_date:
+            if cur_day in daily_breakdown:
+                entry = daily_breakdown[cur_day]
+                all_period_days.append({
+                    "date": cur_day.strftime("%b %d"),
+                    "isoDate": cur_day.strftime("%Y-%m-%d"),
+                    "hours": round(float(entry["hours"]), 2),
+                    "startTime": entry.get("startTime", "09:00 AM"),
+                    "hasWork": True,
+                })
+            else:
+                all_period_days.append({
+                    "date": cur_day.strftime("%b %d"),
+                    "isoDate": cur_day.strftime("%Y-%m-%d"),
+                    "hours": 0.0,
+                    "startTime": "No work logged",
+                    "hasWork": False,
+                })
+            cur_day += timedelta(days=1)
 
-        chart_data_map[u.username] = sorted_daily
-        chart_data_map[display_name] = sorted_daily
+        max_h = max((d["hours"] for d in all_period_days), default=1.0) or 1.0
+        for d in all_period_days:
+            if d["hours"] > 0:
+                d["heightPct"] = min(100, max(15, int((d["hours"] / max_h) * 100)))
+            else:
+                d["heightPct"] = 0
+
+        chart_data_map[u.username] = all_period_days
+        chart_data_map[display_name] = all_period_days
         full_alias = f"{u.first_name} {u.last_name}".strip()
         if full_alias:
-            chart_data_map[full_alias] = sorted_daily
+            chart_data_map[full_alias] = all_period_days
         if u.username.lower() == "chloe":
-            chart_data_map["Chloe Lai"] = sorted_daily
+            chart_data_map["Chloe Lai"] = all_period_days
         elif u.username.lower() == "hiromu":
-            chart_data_map["Hiromu Tao"] = sorted_daily
+            chart_data_map["Hiromu Tao"] = all_period_days
         elif u.username.lower() == "ethan":
-            chart_data_map["Ethan Tiang"] = sorted_daily
+            chart_data_map["Ethan Tiang"] = all_period_days
         elif u.username.lower() == "siddharth":
-            chart_data_map["Siddharth Mahendran"] = sorted_daily
+            chart_data_map["Siddharth Mahendran"] = all_period_days
         elif u.username.lower() == "yaoxing":
-            chart_data_map["Li YaoXing"] = sorted_daily
+            chart_data_map["Li YaoXing"] = all_period_days
 
     sort_order = request.GET.get("sort", "desc").strip().lower()
     if sort_order == "asc":

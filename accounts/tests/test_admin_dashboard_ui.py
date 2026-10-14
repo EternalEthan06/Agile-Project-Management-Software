@@ -153,3 +153,63 @@ class AdminDashboardUITests(TestCase):
         self.assertIn('id="summaryBarChartVisual"', content)
         self.assertIn('id="summaryMemberTasksList"', content)
 
+        # Summary Period Banner and Daily Breakdown Table
+        self.assertIn('id="summaryPeriodBanner"', content)
+        self.assertIn('id="summaryPeriodDatesText"', content)
+        self.assertIn('id="summaryPeriodAvgText"', content)
+        self.assertIn('id="summaryPeriodTotalText"', content)
+        self.assertIn('id="summaryDailyBreakdownTable"', content)
+        self.assertIn('id="summaryBreakdownTableBody"', content)
+        self.assertIn('id="summaryBreakdownTableFoot"', content)
+        self.assertIn('dash-pillar-fill zero-hours', content)
+
+        # Fixed Y-Axis and Internal Scrollable Box (Page does not extend)
+        self.assertIn('id="summaryChartViewport"', content)
+        self.assertIn('id="summaryChartYAxis"', content)
+        self.assertIn('id="summaryChartScrollBox"', content)
+        self.assertIn('id="summaryYAxisTicks"', content)
+        self.assertIn('id="summaryChartGridlines"', content)
+        self.assertIn('summary-table-scrollbox', content)
+
+    def test_admin_dashboard_chart_data_shows_entirety_of_period_including_zero_work_days(self):
+        """
+        Verify that chart_data_map contains every single date in the timeline period [Oct 7 to Oct 11],
+        even if no work was logged on some or all of those dates.
+        """
+        import json
+        self.client.force_login(self.admin_user)
+        start = "2026-10-07"
+        end = "2026-10-11"
+
+        response = self.client.get(f"{self.dashboard_url}?start_date={start}&end_date={end}&view=analytics")
+        self.assertEqual(response.status_code, 200)
+
+        chart_data_json = response.context.get("chart_data_json")
+        self.assertIsNotNone(chart_data_json)
+        chart_data = json.loads(chart_data_json)
+
+        # Ensure user key exists in chart_data
+        self.assertIn("member_user", chart_data)
+        member_days = chart_data["member_user"]
+
+        # Exactly 5 days from Oct 7 to Oct 11 inclusive
+        expected_iso_dates = [
+            "2026-10-07",
+            "2026-10-08",
+            "2026-10-09",
+            "2026-10-10",
+            "2026-10-11",
+        ]
+        actual_iso_dates = [d["isoDate"] for d in member_days]
+        self.assertEqual(actual_iso_dates, expected_iso_dates)
+
+        # Each day has required structure
+        for d in member_days:
+            self.assertIn("date", d)
+            self.assertIn("isoDate", d)
+            self.assertIn("hours", d)
+            self.assertIn("startTime", d)
+            self.assertIn("hasWork", d)
+            self.assertIn("heightPct", d)
+
+
