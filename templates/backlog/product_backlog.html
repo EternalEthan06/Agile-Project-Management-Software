@@ -268,12 +268,7 @@
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm fs-7">
                                             <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_detail' sprint.id %}"><i class="bi bi-info-circle me-2 text-muted"></i>Sprint Information</a></li>
                                             <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Board</a></li>
-                                            {% if user.is_staff or user.is_superuser %}
-                                                {% if sprint.status == 'stopped' or sprint.status == 'cancelled' or sprint.status == 'not_started' %}
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item py-2 text-danger" href="{% url 'backlog:delete_sprint' sprint.id %}"><i class="bi bi-trash3 me-2 text-danger"></i>Delete Sprint</a></li>
-                                                {% endif %}
-                                            {% else %}
+                                            {% if not user.is_staff and not user.is_superuser %}
                                                 <li>
                                                     <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#scrumMasterModal{{ sprint.id }}">
                                                         <i class="bi bi-person-badge me-2 text-muted"></i>Select Scrum Master

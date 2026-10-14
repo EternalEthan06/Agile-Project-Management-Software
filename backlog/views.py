@@ -1029,8 +1029,12 @@ def delete_sprint(request, sprint_id):
         messages.error(request, "Sprint was not found.")
         return redirect("backlog:product_backlog")
 
-    if sprint.status not in ["stopped", "cancelled", "not_started"]:
-        messages.error(request, "Only cancelled or not-started sprints can be deleted.")
+    if sprint.status == "active":
+        messages.error(request, "Active sprints cannot be deleted directly. Please cancel the sprint first.")
+        return redirect("backlog:sprint_detail", sprint_id=sprint_id)
+
+    if sprint.status not in ["stopped", "cancelled", "not_started", "completed"]:
+        messages.error(request, "Only cancelled, completed, or not-started sprints can be deleted.")
         return redirect("backlog:product_backlog")
 
     if request.method == "POST":
