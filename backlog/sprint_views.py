@@ -280,6 +280,7 @@ def sprint_board_data(request, sprint_id):
     Supply the data required to display a Sprint board.
     """
 
+    auto_update_sprint_statuses()
     sprint = get_object_or_404(
         Sprint,
         pk=sprint_id,

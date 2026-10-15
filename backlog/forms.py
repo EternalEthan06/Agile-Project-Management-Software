@@ -176,6 +176,12 @@ class SprintEditForm(forms.ModelForm):
             and self.instance.status in ["active", "stopped", "cancelled", "completed"]
         )
 
+        if is_started:
+            self.fields["start_date"].widget.attrs["readonly"] = "readonly"
+            self.fields["end_date"].widget.attrs["readonly"] = "readonly"
+            self.fields["start_date"].help_text = "Sprint start date and end date can only be changed before the sprint starts."
+            self.fields["end_date"].help_text = "Sprint start date and end date can only be changed before the sprint starts."
+
         clean_choices = []
         seen_labels = set()
         for code, label in Sprint.STATUS_CHOICES:
@@ -224,6 +230,10 @@ class SprintEditForm(forms.ModelForm):
 
         current_status = getattr(self.instance, "status", None) if self.instance and self.instance.pk else None
 
+        # AC: A completed sprint cannot be changed anymore
+        if current_status == "completed":
+            raise forms.ValidationError("A completed sprint cannot be changed anymore.")
+
         # AC: Once a sprint is started, it cannot be changed back to not started or planning
         if current_status in ["active", "stopped", "cancelled", "completed"]:
             if status in ["not_started", "planning"]:
@@ -243,6 +253,29 @@ class SprintEditForm(forms.ModelForm):
         start_date = cleaned_data.get("start_date")
         end_date = cleaned_data.get("end_date")
         status = cleaned_data.get("status")
+
+        # AC: A completed sprint cannot be changed anymore
+        current_status = getattr(self.instance, "status", None) if self.instance and self.instance.pk else None
+        if current_status == "completed":
+            raise forms.ValidationError("A completed sprint cannot be changed anymore.")
+
+        # AC: They need to change the sprint start date and end date before the sprint starts, after start cannot change anything
+        if self.instance and self.instance.pk:
+            orig_start = getattr(self.instance, "start_date", None)
+            orig_end = getattr(self.instance, "end_date", None)
+            is_started = current_status in ["active", "stopped", "cancelled", "completed"]
+
+            if is_started:
+                if start_date and orig_start and start_date != orig_start:
+                    self.add_error(
+                        "start_date",
+                        "Sprint start date and end date can only be changed before the sprint starts. After start, dates cannot be changed."
+                    )
+                if end_date and orig_end and end_date != orig_end and status not in ["stopped", "completed"]:
+                    self.add_error(
+                        "end_date",
+                        "Sprint start date and end date can only be changed before the sprint starts. After start, dates cannot be changed."
+                    )
 
         # Validate start date and end date
         if start_date and end_date:

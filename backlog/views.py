@@ -24,6 +24,7 @@ from .burndown import build_sprint_burndown
 
 
 def available_sprints(user):
+    auto_update_sprint_statuses()
     sprints = Sprint.objects.filter(is_deleted=False)
     if user.is_staff or user.is_superuser:
         return sprints
@@ -51,6 +52,13 @@ def product_backlog(request, sprint_id=None):
     tasks = all_active_tasks.select_related('assignee', 'sprint').prefetch_related('tags')
 
     # Query params
+    sprint_status = request.GET.get('sprint_status', '').strip()
+    if sprint_status and not selected_sprint:
+        if sprint_status in ['stopped', 'cancelled']:
+            sprints = sprints.filter(status__in=['stopped', 'cancelled'])
+        else:
+            sprints = sprints.filter(status=sprint_status)
+
     search_query = request.GET.get('search', '').strip()
     selected_tags = request.GET.getlist('tag')
     selected_priority = request.GET.get('priority', '').strip()
@@ -130,6 +138,13 @@ def product_backlog(request, sprint_id=None):
         sprint.can_drop = sprint.can_edit and sprint.status not in ['stopped', 'cancelled', 'completed']
         sprint.can_drag = sprint.can_edit and sprint.status != 'completed'
 
+    # Sprint counts for Sprint Board header
+    total_sprints_count = accessible_sprints.count()
+    active_sprints_count = accessible_sprints.filter(status='active').count()
+    not_started_sprints_count = accessible_sprints.filter(status='not_started').count()
+    completed_sprints_count = accessible_sprints.filter(status='completed').count()
+    stopped_sprints_count = accessible_sprints.filter(status__in=['stopped', 'cancelled']).count()
+
     context = {
         'tasks': tasks,
         'product_tasks': product_tasks,
@@ -143,12 +158,18 @@ def product_backlog(request, sprint_id=None):
         'selected_priority': selected_priority,
         'selected_type': selected_type,
         'selected_status': selected_status,
+        'selected_sprint_status': sprint_status,
         'search_query': search_query,
         'sort_by': sort_by,
         'total_items': total_items,
         'total_points': total_points,
         'story_count': story_count,
         'bug_count': bug_count,
+        'total_sprints_count': total_sprints_count,
+        'active_sprints_count': active_sprints_count,
+        'not_started_sprints_count': not_started_sprints_count,
+        'completed_sprints_count': completed_sprints_count,
+        'stopped_sprints_count': stopped_sprints_count,
     }
 
     # Original US-03 return statement
@@ -573,6 +594,16 @@ def edit_sprint(request, sprint_id):
 
     next_url = request.GET.get('next') or request.POST.get('next')
 
+    # AC: Completed sprints cannot be changed anymore
+    if sprint.status == "completed":
+        messages.error(
+            request,
+            "This sprint has been completed and cannot be changed anymore.",
+        )
+        if next_url and next_url.startswith('/'):
+            return redirect(next_url)
+        return redirect("backlog:product_backlog")
+
     if request.method == "POST":
         form = SprintEditForm(request.POST, instance=sprint)
         if form.is_valid():
@@ -672,6 +703,7 @@ def sprint_detail(request, sprint_id):
     AC 7: Sprint task information includes name, type, tags, priority, story points, assignee, accumulated hours.
     AC 8: Admin can view sprint information without being a sprint member.
     """
+    auto_update_sprint_statuses()
     sprint = get_object_or_404(
         Sprint.objects.prefetch_related(
             "team_members",
@@ -1017,8 +1049,12 @@ def delete_sprint(request, sprint_id):
         messages.error(request, "Sprint was not found.")
         return redirect("backlog:product_backlog")
 
-    if sprint.status not in ["stopped", "cancelled", "not_started"]:
-        messages.error(request, "Only cancelled or not-started sprints can be deleted.")
+    if sprint.status == "active":
+        messages.error(request, "Active sprints cannot be deleted directly. Please cancel the sprint first.")
+        return redirect("backlog:sprint_detail", sprint_id=sprint_id)
+
+    if sprint.status not in ["stopped", "cancelled", "not_started", "completed"]:
+        messages.error(request, "Only cancelled, completed, or not-started sprints can be deleted.")
         return redirect("backlog:product_backlog")
 
     if request.method == "POST":
