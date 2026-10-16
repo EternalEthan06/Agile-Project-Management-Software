@@ -1448,23 +1448,38 @@ body[data-mode="dark"] .dash-member-card:hover {
     </div>
 </div>
 
-<!-- Modal: Confirm Remove Team Member -->
+<!-- Modal: Confirm Remove Team Member & Reassign Tasks -->
 <div class="modal fade" id="modalConfirmRemoveMember" tabindex="-1" aria-labelledby="modalConfirmRemoveMemberLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content border-0 shadow-lg" style="background: var(--theme-card-bg); border-radius: 18px;">
             <div class="modal-header border-bottom" style="border-color: var(--theme-card-border) !important;">
                 <h5 class="modal-title fw-bold text-danger" id="modalConfirmRemoveMemberLabel">
-                    <i class="bi bi-exclamation-triangle-fill me-2"></i>Remove Team Member
+                    <i class="bi bi-person-x-fill me-2"></i>Remove Team Member
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
-                <p class="mb-2" style="color: var(--theme-text-main);">
-                    Are you sure you want to remove <strong id="removeMemberNameDisplay"></strong> from <strong id="removeMemberTeamDisplay"></strong>?
+                {% csrf_token %}
+                <p class="mb-2 fs-6" style="color: var(--theme-text-main);">
+                    Are you sure you want to remove <strong id="removeMemberNameDisplay" class="text-danger"></strong> from <strong id="removeMemberTeamDisplay"></strong>?
                 </p>
-                <p class="text-muted small mb-0">
-                    This will unassign them from this team's roster. Any sprint backlog tasks assigned to them on this team will be unlinked.
-                </p>
+                <div id="removeMemberNoTasksMsg" class="text-muted small mb-0">
+                    This member has no active tasks assigned. Removing them will take them off this team's roster.
+                </div>
+                <div id="removeMemberHasTasksSection" class="d-none">
+                    <div class="alert alert-warning d-flex align-items-center gap-2 py-2 px-3 my-3 rounded-3" style="font-size: 0.88rem;">
+                        <i class="bi bi-exclamation-triangle-fill flex-shrink-0 fs-5 text-warning"></i>
+                        <div>
+                            This member currently has <strong id="removeMemberTaskCountDisplay">0</strong> assigned task(s). 
+                            You must reassign each task before removal. 
+                            <em>(Sprint tasks must be assigned to sprint members; backlog tasks can be assigned to anyone except admins).</em>
+                        </div>
+                    </div>
+                    <label class="form-label fw-bold small text-uppercase tracking-wider text-muted mb-2">Reassign Member's Tasks</label>
+                    <div id="removeMemberReassignTaskList" class="d-flex flex-column gap-3">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
             </div>
             <div class="modal-footer border-top" style="border-color: var(--theme-card-border) !important;">
                 <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
@@ -1674,22 +1689,7 @@ function initAdminDashboard() {
                 tasks: ["Task 5: Fix Sprint Date Validation"]
             }
         ],
-        "Team 3": [
-            {
-                username: "chloe",
-                name: "Chloe Lai",
-                email: "clai0045@student.monash.edu",
-                initials: "CL",
-                tasks: ["Task 1: Design UI/UX Wireframes"]
-            },
-            {
-                username: "ethan",
-                name: "Ethan Tiang",
-                email: "etia0001@student.monash.edu",
-                initials: "ET",
-                tasks: ["Task 3: Configure Database Storage"]
-            }
-        ]
+        "Team 3": []
     };
 
     let teamsData = {};
@@ -1706,9 +1706,24 @@ function initAdminDashboard() {
     }
     // Ensure all default teams are guaranteed to exist with array rosters
     for (const [k, v] of Object.entries(defaultTeamsData)) {
-        if (!teamsData[k] || !Array.isArray(teamsData[k]) || teamsData[k].length === 0) {
+        if (!teamsData[k] || !Array.isArray(teamsData[k])) {
             teamsData[k] = JSON.parse(JSON.stringify(v));
         }
+    }
+
+    // Enforce "one person can only be in one team" globally across all teams
+    const globalSeenUsers = new Set();
+    for (const teamKey of Object.keys(teamsData)) {
+        if (!Array.isArray(teamsData[teamKey])) continue;
+        const deduplicated = [];
+        for (const m of teamsData[teamKey]) {
+            const key = (m.username || m.email || m.name || "").toLowerCase().trim();
+            if (key && !globalSeenUsers.has(key)) {
+                globalSeenUsers.add(key);
+                deduplicated.push(m);
+            }
+        }
+        teamsData[teamKey] = deduplicated;
     }
 
     function saveTeams() {
@@ -1717,6 +1732,43 @@ function initAdminDashboard() {
         } catch (e) {
             console.error("Failed to save teams:", e);
         }
+    }
+    saveTeams();
+
+    // Load registered users and backlog tasks passed from server
+    let allUsers = [];
+    try {
+        allUsers = JSON.parse('{{ all_users_json|default:"[]"|escapejs }}');
+    } catch (e) {
+        console.error("Could not parse all_users_json:", e);
+    }
+    if (!allUsers || allUsers.length === 0) {
+        const userOpts = document.querySelectorAll("#selectAddUser option");
+        userOpts.forEach(opt => {
+            if (opt.value && opt.value !== "custom") {
+                const parts = opt.value.split("|");
+                allUsers.push({
+                    username: parts[0] || "",
+                    full_name: parts[1] || parts[0] || "",
+                    email: parts[2] || "",
+                    is_admin: (parts[0] || "").toLowerCase().includes("admin"),
+                });
+            }
+        });
+    }
+
+    let backlogTasks = [];
+    try {
+        backlogTasks = JSON.parse('{{ backlog_tasks_json|default:"[]"|escapejs }}');
+    } catch (e) {
+        console.error("Could not parse backlog_tasks_json:", e);
+    }
+
+    function getCsrfToken() {
+        const input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        if (input) return input.value;
+        const match = document.cookie.match(/csrftoken=([^;]+)/);
+        return match ? match[1] : "";
     }
 
     // Work session dataset for bar chart
@@ -1797,6 +1849,7 @@ function initAdminDashboard() {
     const pageSize = 4;
     let memberIndexPendingRemoval = null;
     let memberIndexPendingTask = null;
+    let currentPendingRemovalTasks = [];
 
     // Toast Notification Helper
     function showToast(message, icon = "bi-check-circle-fill text-warning") {
@@ -2023,11 +2076,7 @@ function initAdminDashboard() {
                 memberIndexPendingRemoval = parseInt(removeMemberBtn.getAttribute("data-index"), 10);
                 const member = teamsData[selectedTeam]?.[memberIndexPendingRemoval];
                 if (member) {
-                    const nameDisp = document.getElementById("removeMemberNameDisplay");
-                    if (nameDisp) nameDisp.textContent = member.name;
-                    const teamDisp = document.getElementById("removeMemberTeamDisplay");
-                    if (teamDisp) teamDisp.textContent = selectedTeam;
-                    showModalById("modalConfirmRemoveMember");
+                    openRemoveMemberModal(member);
                 }
                 return;
             }
@@ -2045,19 +2094,223 @@ function initAdminDashboard() {
         });
     }
 
-    // Confirm Remove Member Action
+    // Open Modal for Member Removal with Task Reassignment
+    function openRemoveMemberModal(member) {
+        const nameDisp = document.getElementById("removeMemberNameDisplay");
+        if (nameDisp) nameDisp.textContent = member.name;
+        const teamDisp = document.getElementById("removeMemberTeamDisplay");
+        if (teamDisp) teamDisp.textContent = selectedTeam;
+
+        const noTasksMsg = document.getElementById("removeMemberNoTasksMsg");
+        const hasTasksSec = document.getElementById("removeMemberHasTasksSection");
+        const taskCountDisp = document.getElementById("removeMemberTaskCountDisplay");
+        const reassignList = document.getElementById("removeMemberReassignTaskList");
+        const confirmBtn = document.getElementById("btnConfirmRemoveMemberAction");
+
+        // Gather all tasks for member
+        const memberAssignedTasks = [];
+        const seenTitles = new Set();
+
+        if (member.tasks && Array.isArray(member.tasks)) {
+            member.tasks.forEach(tStr => {
+                const cleanStr = (tStr || "").trim();
+                if (!cleanStr) return;
+                let dbMatch = null;
+                const idMatch = cleanStr.match(/^Task\s+(\d+)[:\s]/i);
+                if (idMatch) {
+                    const tid = parseInt(idMatch[1], 10);
+                    dbMatch = backlogTasks.find(t => t.id === tid);
+                }
+                if (!dbMatch) {
+                    dbMatch = backlogTasks.find(t => t.title.toLowerCase() === cleanStr.toLowerCase() || cleanStr.toLowerCase().includes(t.title.toLowerCase()));
+                }
+                const displayTitle = dbMatch ? `Task ${dbMatch.id}: ${dbMatch.title}` : cleanStr;
+                if (!seenTitles.has(displayTitle.toLowerCase())) {
+                    seenTitles.add(displayTitle.toLowerCase());
+                    memberAssignedTasks.push({
+                        id: dbMatch ? dbMatch.id : null,
+                        title: displayTitle,
+                        rawString: tStr,
+                        sprint: dbMatch ? dbMatch.sprint : null,
+                    });
+                }
+            });
+        }
+
+        backlogTasks.forEach(t => {
+            const isAssigned = (t.assignee_username && member.username && t.assignee_username.toLowerCase() === member.username.toLowerCase()) ||
+                               (t.assignee_id && member.id && t.assignee_id === member.id);
+            if (isAssigned) {
+                const displayTitle = `Task ${t.id}: ${t.title}`;
+                if (!seenTitles.has(displayTitle.toLowerCase())) {
+                    seenTitles.add(displayTitle.toLowerCase());
+                    memberAssignedTasks.push({
+                        id: t.id,
+                        title: displayTitle,
+                        rawString: displayTitle,
+                        sprint: t.sprint,
+                    });
+                }
+            }
+        });
+
+        currentPendingRemovalTasks = memberAssignedTasks;
+
+        if (memberAssignedTasks.length === 0) {
+            if (noTasksMsg) noTasksMsg.classList.remove("d-none");
+            if (hasTasksSec) hasTasksSec.classList.add("d-none");
+            if (confirmBtn) confirmBtn.textContent = "Remove Member";
+        } else {
+            if (noTasksMsg) noTasksMsg.classList.add("d-none");
+            if (hasTasksSec) hasTasksSec.classList.remove("d-none");
+            if (taskCountDisp) taskCountDisp.textContent = memberAssignedTasks.length;
+            if (confirmBtn) confirmBtn.textContent = "Reassign & Remove Member";
+
+            if (reassignList) {
+                reassignList.innerHTML = "";
+                memberAssignedTasks.forEach((t, tIdx) => {
+                    const isSprint = !!(t.sprint && t.sprint.name);
+                    const sprintName = isSprint ? t.sprint.name : "";
+                    const badgeHtml = isSprint 
+                        ? `<span class="badge bg-primary rounded-pill px-2 py-1"><i class="bi bi-kanban me-1"></i>Sprint: ${sprintName}</span>`
+                        : `<span class="badge bg-secondary rounded-pill px-2 py-1"><i class="bi bi-layers me-1"></i>Backlog</span>`;
+
+                    let optionsHtml = "";
+                    if (isSprint) {
+                        optionsHtml += `<option value="" disabled selected>-- Select a member from Sprint "${sprintName}" --</option>`;
+                        const sprintMembers = (t.sprint.team_members || []).filter(m => 
+                            m.username.toLowerCase() !== member.username?.toLowerCase() && !m.is_admin
+                        );
+                        if (sprintMembers.length > 0) {
+                            sprintMembers.forEach(m => {
+                                optionsHtml += `<option value="${m.username}|${m.id}">${m.full_name || m.username} (@${m.username})</option>`;
+                            });
+                        } else {
+                            const curTeamOthers = (teamsData[selectedTeam] || []).filter(m => m.username.toLowerCase() !== member.username?.toLowerCase());
+                            if (curTeamOthers.length > 0) {
+                                curTeamOthers.forEach(m => {
+                                    optionsHtml += `<option value="${m.username}|">${m.name} (@${m.username})</option>`;
+                                });
+                            } else {
+                                optionsHtml += `<option value="" disabled>No other sprint members available</option>`;
+                            }
+                        }
+                    } else {
+                        optionsHtml += `<option value="" disabled selected>-- Select any user (excluding admin) --</option>`;
+                        const eligibleUsers = allUsers.filter(u => 
+                            u.username.toLowerCase() !== member.username?.toLowerCase() && !u.is_admin
+                        );
+                        if (eligibleUsers.length > 0) {
+                            eligibleUsers.forEach(u => {
+                                optionsHtml += `<option value="${u.username}|${u.id || ''}">${u.full_name || u.username} (@${u.username})</option>`;
+                            });
+                        } else {
+                            optionsHtml += `<option value="" disabled>No eligible users available</option>`;
+                        }
+                    }
+
+                    const itemDiv = document.createElement("div");
+                    itemDiv.className = "p-3 border rounded-3 bg-light-subtle d-flex flex-column gap-2";
+                    itemDiv.style.borderColor = "var(--theme-card-border)";
+                    itemDiv.innerHTML = `
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-semibold text-truncate me-2" style="color: var(--theme-text-headings); max-width: 65%;" title="${t.title}">
+                                <i class="bi bi-check-circle text-primary me-1"></i>${t.title}
+                            </span>
+                            ${badgeHtml}
+                        </div>
+                        <div class="d-flex align-items-center gap-2 mt-1">
+                            <label class="small text-muted mb-0 text-nowrap">Reassign to:</label>
+                            <select class="form-select form-select-sm task-reassign-select w-100" data-idx="${tIdx}" required>
+                                ${optionsHtml}
+                            </select>
+                        </div>
+                    `;
+                    reassignList.appendChild(itemDiv);
+                });
+            }
+        }
+
+        showModalById("modalConfirmRemoveMember");
+    }
+
+    // Confirm Remove Member Action with Task Reassignment
     const btnConfirmRemoveMemberAction = document.getElementById("btnConfirmRemoveMemberAction");
     if (btnConfirmRemoveMemberAction) {
-        btnConfirmRemoveMemberAction.addEventListener("click", function () {
-            if (memberIndexPendingRemoval !== null && teamsData[selectedTeam]) {
-                const removed = teamsData[selectedTeam].splice(memberIndexPendingRemoval, 1)[0];
-                memberIndexPendingRemoval = null;
-                saveTeams();
-                renderSidebarTeams();
-                renderTeamRoster(selectedTeam);
-                renderTeamAnalytics(selectedTeam);
-                hideModalById("modalConfirmRemoveMember");
-                if (removed) {
+        btnConfirmRemoveMemberAction.addEventListener("click", async function () {
+            if (memberIndexPendingRemoval === null || !teamsData[selectedTeam]) return;
+            const member = teamsData[selectedTeam][memberIndexPendingRemoval];
+            if (!member) return;
+
+            if (currentPendingRemovalTasks && currentPendingRemovalTasks.length > 0) {
+                const selects = document.querySelectorAll(".task-reassign-select");
+                const reassignments = [];
+                for (let i = 0; i < currentPendingRemovalTasks.length; i++) {
+                    const selectEl = selects[i];
+                    if (!selectEl || !selectEl.value) {
+                        alert(`Please select a new assignee for "${currentPendingRemovalTasks[i].title}".`);
+                        if (selectEl) selectEl.focus();
+                        return;
+                    }
+                    const [uName, uId] = selectEl.value.split("|");
+                    reassignments.push({
+                        task: currentPendingRemovalTasks[i],
+                        newUsername: uName,
+                        newUserId: uId ? parseInt(uId, 10) : null,
+                    });
+                }
+
+                // Execute backend reassignments if database tasks exist
+                for (const reassignment of reassignments) {
+                    const t = reassignment.task;
+                    if (t.id) {
+                        try {
+                            await fetch("{% url 'accounts:admin_reassign_task' %}", {
+                                method: "POST",
+                                headers: {
+                                    "Content-Type": "application/json",
+                                    "X-CSRFToken": getCsrfToken(),
+                                },
+                                body: JSON.stringify({
+                                    task_id: t.id,
+                                    assignee_id: reassignment.newUserId,
+                                    assignee_username: reassignment.newUsername,
+                                }),
+                            });
+                        } catch (err) {
+                            console.warn("Failed to reassign task in backend:", err);
+                        }
+                    }
+
+                    // Transfer task in teamsData to the new assignee if they are on a team
+                    for (const tName of Object.keys(teamsData)) {
+                        const targetMember = teamsData[tName].find(m => 
+                            m.username && m.username.toLowerCase() === reassignment.newUsername.toLowerCase()
+                        );
+                        if (targetMember) {
+                            if (!targetMember.tasks) targetMember.tasks = [];
+                            if (!targetMember.tasks.includes(t.title)) {
+                                targetMember.tasks.push(t.title);
+                            }
+                            break;
+                        }
+                    }
+                }
+            }
+
+            const removed = teamsData[selectedTeam].splice(memberIndexPendingRemoval, 1)[0];
+            const reassignedCount = currentPendingRemovalTasks.length;
+            memberIndexPendingRemoval = null;
+            currentPendingRemovalTasks = [];
+            saveTeams();
+            renderSidebarTeams();
+            renderTeamRoster(selectedTeam);
+            renderTeamAnalytics(selectedTeam);
+            hideModalById("modalConfirmRemoveMember");
+            if (removed) {
+                if (reassignedCount > 0) {
+                    showToast(`${removed.name} was removed from ${selectedTeam} and ${reassignedCount} task(s) were reassigned.`, "bi-person-check-fill text-success");
+                } else {
                     showToast(`${removed.name} was removed from ${selectedTeam}.`, "bi-trash-fill text-danger");
                 }
             }
@@ -2693,6 +2946,42 @@ function initAdminDashboard() {
         });
     }
 
+    // Update Select Options in Add Member Modal to disable members already on any team
+    function updateAddUserSelectOptions() {
+        const select = document.getElementById("selectAddUser");
+        if (!select) return;
+        const options = select.querySelectorAll("option");
+        options.forEach(opt => {
+            if (!opt.value || opt.value === "custom") return;
+            const parts = opt.value.split("|");
+            const uName = (parts[0] || "").toLowerCase().trim();
+            const uEmail = (parts[2] || "").toLowerCase().trim();
+
+            let assignedTeam = null;
+            for (const [tName, mList] of Object.entries(teamsData)) {
+                if (mList && mList.some(m => 
+                    (m.username && m.username.toLowerCase().trim() === uName) ||
+                    (m.email && m.email.toLowerCase().trim() === uEmail)
+                )) {
+                    assignedTeam = tName;
+                    break;
+                }
+            }
+
+            if (!opt.hasAttribute("data-original-label")) {
+                opt.setAttribute("data-original-label", opt.textContent);
+            }
+            const origLabel = opt.getAttribute("data-original-label");
+            if (assignedTeam) {
+                opt.disabled = true;
+                opt.textContent = `${origLabel} — (In ${assignedTeam})`;
+            } else {
+                opt.disabled = false;
+                opt.textContent = origLabel;
+            }
+        });
+    }
+
     // Add Member Modal Trigger Button
     if (btnAddMemberTrigger) {
         btnAddMemberTrigger.addEventListener("click", function () {
@@ -2702,6 +2991,7 @@ function initAdminDashboard() {
             if (selectPresetTask) selectPresetTask.value = "";
             const customFields = document.getElementById("customUserFields");
             if (customFields) customFields.classList.add("d-none");
+            updateAddUserSelectOptions();
             showModalById("modalAddTeamMember");
         });
     }
@@ -2755,10 +3045,21 @@ function initAdminDashboard() {
 
             if (!teamsData[selectedTeam]) teamsData[selectedTeam] = [];
 
-            const exists = teamsData[selectedTeam].some(m => m.username === username || (email && m.email === email));
-            if (exists) {
-                alert(`${name} is already a member of ${selectedTeam}.`);
-                return;
+            // Rule: One person can only be in one team across ALL workspace teams
+            for (const [tName, mList] of Object.entries(teamsData)) {
+                const found = (mList || []).find(m => 
+                    (username && m.username && m.username.toLowerCase() === username.toLowerCase()) ||
+                    (email && m.email && m.email.toLowerCase() === email.toLowerCase()) ||
+                    (name && m.name && m.name.toLowerCase() === name.toLowerCase())
+                );
+                if (found) {
+                    if (tName === selectedTeam) {
+                        alert(`${name} is already a member of ${selectedTeam}.`);
+                    } else {
+                        alert(`${name} is already a member of ${tName}. One person can only be in one team.`);
+                    }
+                    return;
+                }
             }
 
             const initials = name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);

@@ -212,4 +212,133 @@ class AdminDashboardUITests(TestCase):
             self.assertIn("hasWork", d)
             self.assertIn("heightPct", d)
 
+    def test_admin_reassign_backlog_task_success(self):
+        """Admin can reassign a backlog task to any non-admin member."""
+        import json
+        from backlog.models import TaskHistory
+        self.client.force_login(self.admin_user)
+        task = Task.objects.create(title="Backlog Task Alpha", sprint=None)
+        reassign_url = reverse("accounts:admin_reassign_task")
+
+        response = self.client.post(
+            reassign_url,
+            data=json.dumps({
+                "task_id": task.id,
+                "assignee_id": self.member_user.id,
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data["ok"])
+
+        task.refresh_from_db()
+        self.assertEqual(task.assignee, self.member_user)
+        self.assertTrue(TaskHistory.objects.filter(task=task).exists())
+
+    def test_admin_reassign_backlog_task_to_admin_forbidden(self):
+        """Backlog tasks cannot be reassigned to an admin."""
+        import json
+        self.client.force_login(self.admin_user)
+        task = Task.objects.create(title="Backlog Task Beta", sprint=None)
+        reassign_url = reverse("accounts:admin_reassign_task")
+
+        response = self.client.post(
+            reassign_url,
+            data=json.dumps({
+                "task_id": task.id,
+                "assignee_id": self.admin_user.id,
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        data = response.json()
+        self.assertFalse(data["ok"])
+        self.assertIn("administrator", data["error"].lower())
+
+    def test_admin_reassign_sprint_task_to_sprint_member_success(self):
+        """Sprint tasks can be reassigned to other non-admin members of the sprint."""
+        import json
+        from backlog.models import Sprint
+        self.client.force_login(self.admin_user)
+        member2 = self.User.objects.create_user(
+            username="member_two",
+            email="member2@example.com",
+            password="MemberPassword123!",
+        )
+        sprint = Sprint.objects.create(name="Sprint Test", status="not_started")
+        sprint.team_members.add(self.member_user, member2)
+
+        task = Task.objects.create(
+            title="Sprint Task Gamma",
+            sprint=sprint,
+            assignee=self.member_user,
+        )
+        reassign_url = reverse("accounts:admin_reassign_task")
+
+        response = self.client.post(
+            reassign_url,
+            data=json.dumps({
+                "task_id": task.id,
+                "assignee_id": member2.id,
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["ok"])
+
+        task.refresh_from_db()
+        self.assertEqual(task.assignee, member2)
+
+    def test_admin_reassign_sprint_task_to_non_sprint_member_forbidden(self):
+        """Sprint tasks cannot be reassigned to users outside the sprint."""
+        import json
+        from backlog.models import Sprint
+        self.client.force_login(self.admin_user)
+        non_sprint_user = self.User.objects.create_user(
+            username="outsider",
+            email="outsider@example.com",
+            password="MemberPassword123!",
+        )
+        sprint = Sprint.objects.create(name="Sprint Restricted", status="not_started")
+        sprint.team_members.add(self.member_user)
+
+        task = Task.objects.create(
+            title="Sprint Task Delta",
+            sprint=sprint,
+            assignee=self.member_user,
+        )
+        reassign_url = reverse("accounts:admin_reassign_task")
+
+        response = self.client.post(
+            reassign_url,
+            data=json.dumps({
+                "task_id": task.id,
+                "assignee_id": non_sprint_user.id,
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 400)
+        data = response.json()
+        self.assertFalse(data["ok"])
+        self.assertIn("member of this sprint", data["error"])
+
+    def test_non_admin_cannot_access_reassign_task(self):
+        """Non-admin user cannot access the admin task reassignment endpoint."""
+        import json
+        self.client.force_login(self.member_user)
+        task = Task.objects.create(title="Backlog Task Epsilon")
+        reassign_url = reverse("accounts:admin_reassign_task")
+
+        response = self.client.post(
+            reassign_url,
+            data=json.dumps({
+                "task_id": task.id,
+                "assignee_id": self.member_user.id,
+            }),
+            content_type="application/json",
+        )
+        self.assertEqual(response.status_code, 403)
+
+
 

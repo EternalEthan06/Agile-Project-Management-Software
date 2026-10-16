@@ -42,6 +42,11 @@ urlpatterns = [
         views.admin_dashboard_ui,
         name="admin_dashboard",
     ),
+    path(
+        "admin-dashboard/reassign-task/",
+        views.admin_reassign_task,
+        name="admin_reassign_task",
+    ),
 
     # Theme Preferences
     path(

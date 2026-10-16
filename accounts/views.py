@@ -409,16 +409,47 @@ def admin_dashboard_ui(request):
             "username": u.username,
             "full_name": u.get_full_name() or u.username,
             "email": u.email or f"{u.username.lower()}@student.monash.edu",
+            "is_admin": bool(u.is_staff or u.is_superuser),
         }
         for u in users
     ]
 
-    backlog_tasks = list(
+    raw_tasks = (
         Task.objects.filter(is_deleted=False)
-        .select_related("sprint")
+        .select_related("sprint", "assignee")
+        .prefetch_related("sprint__team_members")
         .order_by("-updated_at")
-        .values("id", "title", "status", "priority", "assignee__username")[:30]
     )
+    backlog_tasks = []
+    for t in raw_tasks:
+        sprint_info = None
+        if t.sprint:
+            sprint_members = [
+                {
+                    "id": m.pk,
+                    "username": m.username,
+                    "full_name": m.get_full_name() or m.username,
+                    "is_admin": bool(m.is_staff or m.is_superuser),
+                }
+                for m in t.sprint.team_members.all()
+                if not (m.is_staff or m.is_superuser)
+            ]
+            sprint_info = {
+                "id": t.sprint.id,
+                "name": t.sprint.name,
+                "status": t.sprint.status,
+                "team_members": sprint_members,
+            }
+        backlog_tasks.append({
+            "id": t.id,
+            "title": t.title,
+            "status": t.status,
+            "priority": t.priority,
+            "assignee_id": t.assignee.id if t.assignee else None,
+            "assignee_username": t.assignee.username if t.assignee else "",
+            "assignee_name": (t.assignee.get_full_name() or t.assignee.username) if t.assignee else "",
+            "sprint": sprint_info,
+        })
 
     current_team = request.GET.get("team", "Team 1").strip()
     current_view = request.GET.get("view", "members").strip()
@@ -441,6 +472,84 @@ def admin_dashboard_ui(request):
         "selected_member": selected_member,
     }
     return render(request, "accounts/admin_dashboard.html", context)
+
+
+@login_required
+@require_POST
+def admin_reassign_task(request):
+    """
+    Reassign a task when a member is removed from a team.
+    - If the task is in a sprint, it can only be assigned to a member in that sprint (excluding admins).
+    - If the task is in the backlog, it can be assigned to anyone else except an admin.
+    """
+    from backlog.models import Task, TaskHistory
+
+    if not request.user.is_staff and not request.user.is_superuser:
+        return JsonResponse({"ok": False, "error": "Access denied."}, status=403)
+
+    try:
+        data = json.loads(request.body.decode("utf-8")) if request.body else request.POST
+    except Exception:
+        data = request.POST
+
+    task_id = data.get("task_id")
+    assignee_id = data.get("assignee_id")
+    assignee_username = data.get("assignee_username")
+
+    if not task_id:
+        return JsonResponse({"ok": False, "error": "Task ID is required."}, status=400)
+
+    task = get_object_or_404(Task, pk=task_id)
+
+    if task.status == "completed":
+        return JsonResponse({"ok": False, "error": "A completed task cannot be reassigned."}, status=400)
+    if task.sprint and task.sprint.status in ["completed", "stopped", "cancelled"]:
+        status_disp = "cancelled" if task.sprint.status in ["stopped", "cancelled"] else "completed"
+        return JsonResponse({"ok": False, "error": f"Tasks in a {status_disp} sprint cannot be reassigned."}, status=400)
+
+    User = get_user_model()
+    new_assignee = None
+    if assignee_id:
+        new_assignee = get_object_or_404(User, pk=assignee_id)
+    elif assignee_username:
+        new_assignee = get_object_or_404(User, username=assignee_username)
+    else:
+        return JsonResponse({"ok": False, "error": "Please select a valid assignee."}, status=400)
+
+    # 1. Backlog tasks vs Sprint tasks rules:
+    # If the task is in a sprint, I should assign the task to one of the members in the sprint
+    if task.sprint:
+        if new_assignee.is_staff or new_assignee.is_superuser:
+            return JsonResponse({"ok": False, "error": "Sprint tasks cannot be assigned to an administrator."}, status=400)
+        if not task.sprint.team_members.filter(pk=new_assignee.pk).exists():
+            return JsonResponse({
+                "ok": False,
+                "error": f"Task '{task.title}' is in sprint '{task.sprint.name}'. It must be assigned to a member of this sprint."
+            }, status=400)
+    else:
+        # If the task is only in the backlog, I can assign it to anyone else but the admin
+        if new_assignee.is_staff or new_assignee.is_superuser:
+            return JsonResponse({"ok": False, "error": "Backlog tasks cannot be assigned to an administrator."}, status=400)
+
+    task.assignee = new_assignee
+    task.save(update_fields=["assignee", "updated_at"])
+
+    admin_name = request.user.get_full_name() or request.user.username
+    assignee_display = new_assignee.get_full_name() or new_assignee.username
+    TaskHistory.objects.create(
+        task=task,
+        changed_by=request.user,
+        description=f'{admin_name} reassigned task to "{assignee_display}"',
+    )
+
+    return JsonResponse({
+        "ok": True,
+        "task_id": task.id,
+        "task_title": task.title,
+        "assignee_id": new_assignee.id,
+        "assignee_username": new_assignee.username,
+        "assignee_name": assignee_display,
+    })
 
 
 @login_required

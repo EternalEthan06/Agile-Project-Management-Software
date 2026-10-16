@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, time, timedelta
 
 from django.shortcuts import get_object_or_404, redirect, render
@@ -686,6 +687,17 @@ def edit_sprint(request, sprint_id):
     else:
         form = SprintEditForm(instance=sprint)
 
+    sprint_tasks = list(
+        sprint.tasks.filter(is_deleted=False)
+        .select_related("assignee")
+        .values("id", "title", "assignee_id", "assignee__username", "assignee__first_name", "assignee__last_name")
+    )
+    for t in sprint_tasks:
+        first = t.get("assignee__first_name") or ""
+        last = t.get("assignee__last_name") or ""
+        full = f"{first} {last}".strip()
+        t["assignee_name"] = full or t.get("assignee__username") or "Unassigned"
+
     return render(
         request,
         "backlog/edit_sprint.html",
@@ -693,6 +705,7 @@ def edit_sprint(request, sprint_id):
             "form": form,
             "sprint": sprint,
             "next_url": next_url,
+            "sprint_tasks_json": json.dumps(sprint_tasks),
         },
     )
 

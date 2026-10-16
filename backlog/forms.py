@@ -336,6 +336,31 @@ class SprintEditForm(forms.ModelForm):
         if commit:
             sprint.save()
             self.save_m2m()
+
+            # Reassign sprint tasks for any removed team members if reassignments were specified
+            if getattr(self, "data", None):
+                User = get_user_model()
+                for key, val in self.data.items():
+                    if key.startswith("reassign_task_") and val:
+                        try:
+                            tid = int(key.replace("reassign_task_", ""))
+                            task = sprint.tasks.filter(pk=tid).first()
+                            if task and str(val).isdigit():
+                                new_assignee = User.objects.filter(pk=int(val)).first()
+                                if new_assignee:
+                                    task.assignee = new_assignee
+                                    task.save(update_fields=["assignee", "updated_at"])
+                                    from backlog.models import TaskHistory
+                                    actor_name = user.get_full_name() or user.username if user else "Admin"
+                                    new_name = new_assignee.get_full_name() or new_assignee.username
+                                    TaskHistory.objects.create(
+                                        task=task,
+                                        changed_by=user,
+                                        description=f'{actor_name} reassigned task to "{new_name}"',
+                                    )
+                        except (ValueError, TypeError):
+                            pass
+
         return sprint
 
 
