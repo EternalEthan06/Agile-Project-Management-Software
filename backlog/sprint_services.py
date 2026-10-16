@@ -35,12 +35,12 @@ def check_sprint_permission(sprint, user):
 
 
 @transaction.atomic
-def move_task(*, task_id, sprint_id, changed_by, assignee_action=None):
+def move_task(*, task_id, sprint_id, changed_by, assignee_action=None, new_assignee_id=None):
     """
     Move a task into an active Sprint or return it to the
     Product Backlog.
     If the task has an assignee who is not part of the target sprint team,
-    prompt for decision, add to sprint team, or clear assignee.
+    prompt for decision, add to sprint team, or clear assignee / choose from sprint team members.
     """
 
     task = (
@@ -69,6 +69,15 @@ def move_task(*, task_id, sprint_id, changed_by, assignee_action=None):
                 }
             ) from error
 
+    if task.status == 'completed':
+        raise ValidationError(
+            {
+                'task': (
+                    'A completed task cannot be moved.'
+                )
+            }
+        )
+
     if target_sprint is not None:
         if target_sprint.status in ['stopped', 'cancelled', 'completed']:
             status_display = 'Cancelled' if target_sprint.status in ['stopped', 'cancelled'] else 'Completed'
@@ -82,11 +91,12 @@ def move_task(*, task_id, sprint_id, changed_by, assignee_action=None):
         check_sprint_permission(target_sprint, changed_by)
 
     if old_sprint:
-        if old_sprint.status == 'completed':
+        if old_sprint.status in ['completed', 'stopped', 'cancelled']:
+            status_display = 'Cancelled' if old_sprint.status in ['stopped', 'cancelled'] else 'Completed'
             raise ValidationError(
                 {
                     'task': (
-                        'Tasks cannot be moved out of a completed Sprint.'
+                        f'Tasks cannot be moved out of a {status_display} Sprint.'
                     )
                 }
             )
@@ -105,12 +115,21 @@ def move_task(*, task_id, sprint_id, changed_by, assignee_action=None):
         )
         if not is_member:
             if not assignee_action:
+                sprint_members = [
+                    {
+                        'id': m.id,
+                        'name': m.get_full_name() or m.username,
+                        'username': m.username,
+                    }
+                    for m in target_sprint.team_members.all().order_by('first_name', 'last_name', 'username')
+                ]
                 return task, False, {
                     'needs_assignee_decision': True,
                     'assignee_id': task.assignee.id,
                     'assignee_name': task.assignee.get_full_name() or task.assignee.username,
                     'sprint_id': target_sprint.id,
                     'sprint_name': target_sprint.name,
+                    'sprint_members': sprint_members,
                 }
             elif assignee_action == 'add_to_sprint':
                 target_sprint.team_members.add(task.assignee)
@@ -122,20 +141,29 @@ def move_task(*, task_id, sprint_id, changed_by, assignee_action=None):
                     description=f"{actor} added {assignee_name} to sprint team members",
                 )
                 extra_history_notes.append(f"added {assignee_name} to sprint team")
-            elif assignee_action in ['remove_assignee', 'clear']:
-                assignee_name = task.assignee.get_full_name() or task.assignee.username
-                task.assignee = None
-                extra_history_notes.append(f"cleared assignee {assignee_name}")
+            elif assignee_action in ['remove_assignee', 'reassign', 'clear']:
+                old_assignee_name = task.assignee.get_full_name() or task.assignee.username
+                if new_assignee_id:
+                    try:
+                        new_assignee = target_sprint.team_members.get(id=new_assignee_id)
+                        if new_assignee.is_staff or new_assignee.is_superuser:
+                            raise ValidationError({'assignee': 'Sprint tasks cannot be assigned to an administrator.'})
+                        task.assignee = new_assignee
+                        new_name = new_assignee.get_full_name() or new_assignee.username
+                        extra_history_notes.append(f"removed {old_assignee_name} and assigned to {new_name}")
+                    except target_sprint.team_members.model.DoesNotExist:
+                        raise ValidationError({'assignee': 'The selected assignee is not a member of this sprint.'})
+                else:
+                    task.assignee = None
+                    extra_history_notes.append(f"cleared assignee {old_assignee_name}")
 
     task.sprint = target_sprint
     
-    update_fields = ['sprint', 'updated_at']
+    update_fields = ['sprint', 'updated_at', 'assignee']
 
     if target_sprint is not None:
         task.status = 'not_started'
         update_fields.append('status')
-    if task.assignee is None:
-        update_fields.append('assignee')
 
     task.save(update_fields=list(set(update_fields)))
 
@@ -204,12 +232,31 @@ def change_sprint_task_status(
             }
         )
 
+    if task.sprint.status in ['completed', 'stopped', 'cancelled']:
+        status_display = 'cancelled' if task.sprint.status in ['stopped', 'cancelled'] else 'completed'
+        raise ValidationError(
+            {
+                'task': (
+                    f'Task status cannot be changed in a {status_display} Sprint.'
+                )
+            }
+        )
+
     if task.sprint.status != 'active':
         raise ValidationError(
             {
                 'task': (
                     'Task status can only be changed in '
                     'an active Sprint.'
+                )
+            }
+        )
+
+    if task.status == 'completed' and status != 'completed':
+        raise ValidationError(
+            {
+                'task': (
+                    'A completed task cannot change its status.'
                 )
             }
         )
@@ -356,11 +403,12 @@ def change_sprint_status(*, sprint_id, status, changed_by=None):
             }
         )
 
-    # AC: A completed sprint cannot be changed anymore
-    if current_status == 'completed':
+    # AC: A completed or cancelled sprint cannot be changed anymore
+    if current_status in ['completed', 'stopped']:
+        status_display = 'cancelled' if current_status == 'stopped' else 'completed'
         raise ValidationError(
             {
-                'status': 'A completed Sprint cannot be changed anymore.'
+                'status': f'A {status_display} Sprint cannot be changed anymore.'
             }
         )
 

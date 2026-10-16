@@ -150,7 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    function performMoveTask(taskId, sprintId, assigneeAction) {
+    function performMoveTask(taskId, sprintId, assigneeAction, newAssigneeId = null) {
         const activeCsrfToken = document.querySelector('[name=csrfmiddlewaretoken]')?.value || getCookie('csrftoken');
         const formData = new FormData();
         formData.append('sprint_id', sprintId);
@@ -159,6 +159,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (assigneeAction) {
             formData.append('assignee_action', assigneeAction);
+        }
+        if (newAssigneeId) {
+            formData.append('new_assignee_id', newAssigneeId);
         }
 
         fetch(`/tasks/${taskId}/move/`, {
@@ -178,13 +181,57 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data && data.needs_assignee_decision) {
                     const modalEl = document.getElementById('assigneeDecisionModal');
                     if (modalEl) {
+                        const step1 = document.getElementById('assigneeDecisionStep1');
+                        const step2 = document.getElementById('assigneeDecisionStep2');
+                        const footer1 = document.getElementById('assigneeFooterStep1');
+                        const footer2 = document.getElementById('assigneeFooterStep2');
+                        const titleIcon = document.getElementById('assigneeModalTitleIcon');
+                        const titleText = document.getElementById('assigneeModalTitleText');
+
+                        const resetToStep1 = () => {
+                            if (step1) step1.classList.remove('d-none');
+                            if (step2) step2.classList.add('d-none');
+                            if (footer1) footer1.classList.remove('d-none');
+                            if (footer2) footer2.classList.add('d-none');
+                            if (titleIcon) titleIcon.className = 'bi bi-person-exclamation text-warning me-2';
+                            if (titleText) titleText.textContent = 'Assignee Not in Sprint';
+                        };
+                        resetToStep1();
+
                         document.getElementById('assigneeModalName').textContent = data.assignee_name;
                         document.getElementById('assigneeModalNamePrompt').textContent = data.assignee_name;
                         document.getElementById('assigneeModalSprint').textContent = data.sprint_name;
 
+                        // Step 2 elements
+                        const reassignOldName = document.getElementById('assigneeReassignOldName');
+                        if (reassignOldName) reassignOldName.textContent = data.assignee_name;
+                        const reassignSprint = document.getElementById('assigneeReassignSprint');
+                        if (reassignSprint) reassignSprint.textContent = data.sprint_name;
+
+                        // Populate select options
+                        const selectEl = document.getElementById('selectNewSprintAssignee');
+                        if (selectEl) {
+                            selectEl.innerHTML = '<option value="">-- Unassigned (Leave without assignee) --</option>';
+                            const members = data.sprint_members || [];
+                            const emptyNote = document.getElementById('sprintMembersEmptyNote');
+                            if (members.length === 0) {
+                                if (emptyNote) emptyNote.classList.remove('d-none');
+                            } else {
+                                if (emptyNote) emptyNote.classList.add('d-none');
+                                members.forEach(m => {
+                                    const opt = document.createElement('option');
+                                    opt.value = m.id;
+                                    opt.textContent = m.name + (m.username && m.username !== m.name ? ` (${m.username})` : '');
+                                    selectEl.appendChild(opt);
+                                });
+                            }
+                        }
+
                         const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
                         const btnAdd = document.getElementById('btnAddAssigneeToSprint');
                         const btnRemove = document.getElementById('btnRemoveAssignee');
+                        const btnBack = document.getElementById('btnBackToStep1');
+                        const btnConfirm = document.getElementById('btnConfirmNewAssignee');
 
                         const handleAdd = () => {
                             cleanup();
@@ -193,18 +240,39 @@ document.addEventListener('DOMContentLoaded', () => {
                         };
 
                         const handleRemove = () => {
+                            // Show Step 2 to allow choosing a new assignee from the team members in the sprint
+                            if (step1) step1.classList.add('d-none');
+                            if (step2) step2.classList.remove('d-none');
+                            if (footer1) footer1.classList.add('d-none');
+                            if (footer2) footer2.classList.remove('d-none');
+                            if (titleIcon) titleIcon.className = 'bi bi-person-gear text-primary me-2';
+                            if (titleText) titleText.textContent = `Choose Assignee for ${data.sprint_name}`;
+                        };
+
+                        const handleBack = () => {
+                            resetToStep1();
+                        };
+
+                        const handleConfirm = () => {
+                            const chosenAssigneeId = selectEl ? selectEl.value : '';
                             cleanup();
                             bsModal.hide();
-                            performMoveTask(taskId, sprintId, 'remove_assignee');
+                            performMoveTask(taskId, sprintId, 'remove_assignee', chosenAssigneeId || null);
                         };
 
                         const cleanup = () => {
-                            btnAdd.removeEventListener('click', handleAdd);
-                            btnRemove.removeEventListener('click', handleRemove);
+                            if (btnAdd) btnAdd.removeEventListener('click', handleAdd);
+                            if (btnRemove) btnRemove.removeEventListener('click', handleRemove);
+                            if (btnBack) btnBack.removeEventListener('click', handleBack);
+                            if (btnConfirm) btnConfirm.removeEventListener('click', handleConfirm);
+                            modalEl.removeEventListener('hidden.bs.modal', resetToStep1);
                         };
 
-                        btnAdd.addEventListener('click', handleAdd);
-                        btnRemove.addEventListener('click', handleRemove);
+                        if (btnAdd) btnAdd.addEventListener('click', handleAdd);
+                        if (btnRemove) btnRemove.addEventListener('click', handleRemove);
+                        if (btnBack) btnBack.addEventListener('click', handleBack);
+                        if (btnConfirm) btnConfirm.addEventListener('click', handleConfirm);
+                        modalEl.addEventListener('hidden.bs.modal', resetToStep1);
 
                         bsModal.show();
                     } else {
@@ -218,7 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 if (data && data.errors) {
-                    const errorMsg = data.errors?.task?.[0] || data.errors?.sprint_id?.[0] || data.errors?.non_field_errors?.[0] || 'Validation error';
+                    const errorMsg = data.errors?.task?.[0] || data.errors?.sprint_id?.[0] || data.errors?.assignee?.[0] || data.errors?.non_field_errors?.[0] || 'Validation error';
                     alert(errorMsg);
                 } else if (res.status === 403) {
                     alert('Permission denied or CSRF token expired. Please refresh the page.');

@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, time, timedelta
 
 from django.shortcuts import get_object_or_404, redirect, render
@@ -136,7 +137,7 @@ def product_backlog(request, sprint_id=None):
             or any(member.pk == request.user.pk for member in sprint.team_members.all())
         )
         sprint.can_drop = sprint.can_edit and sprint.status not in ['stopped', 'cancelled', 'completed']
-        sprint.can_drag = sprint.can_edit and sprint.status != 'completed'
+        sprint.can_drag = sprint.can_edit and sprint.status not in ['stopped', 'cancelled', 'completed']
 
     # Sprint counts for Sprint Board header
     total_sprints_count = accessible_sprints.count()
@@ -318,7 +319,11 @@ def render_task_detail(request, task, *, time_form=None, edit_time_form=None,
                        editing_session=None, open_time_modal="", status=200):
     """Use the same detail page for initial display and recoverable form errors."""
     can_edit_task = True
-    if task.sprint and not (request.user.is_staff or request.user.is_superuser):
+    if task.status == 'completed':
+        can_edit_task = False
+    elif task.sprint and task.sprint.status in ['completed', 'stopped', 'cancelled']:
+        can_edit_task = False
+    elif task.sprint and not (request.user.is_staff or request.user.is_superuser):
         can_edit_task = task.sprint.team_members.filter(id=request.user.id).exists()
 
     return render(request, "backlog/task_detail.html", {
@@ -353,6 +358,13 @@ def delete_task(request, task_id):
     task = get_object_or_404(Task, pk=task_id, is_deleted=False)
 
     if task.sprint is not None:
+        if task.sprint.status in ['completed', 'stopped', 'cancelled']:
+            status_display = 'cancelled' if task.sprint.status in ['stopped', 'cancelled'] else 'completed'
+            messages.error(
+                request,
+                f'"{task.title}" cannot be deleted because it belongs to a {status_display} sprint.'
+            )
+            return redirect("backlog:task_detail", task_id=task.id)
         messages.error(
             request,
             f'"{task.title}" cannot be deleted because it is currently assigned to a sprint. '
@@ -425,6 +437,15 @@ def edit_task(request, task_id):
         pk=task_id,
         is_deleted=False
     )
+
+    if task.status == 'completed':
+        messages.error(request, "Completed tasks cannot be edited.")
+        return redirect("backlog:task_detail", task_id=task.id)
+
+    if task.sprint and task.sprint.status in ['completed', 'stopped', 'cancelled']:
+        status_display = 'cancelled' if task.sprint.status in ['stopped', 'cancelled'] else 'completed'
+        messages.error(request, f"Tasks in a {status_display} sprint cannot be edited.")
+        return redirect("backlog:task_detail", task_id=task.id)
 
     if task.sprint and not (request.user.is_staff or request.user.is_superuser or task.sprint.team_members.filter(id=request.user.id).exists()):
         messages.error(request, "You must be a team member of this sprint to edit its tasks.")
@@ -499,6 +520,19 @@ def update_task_status(request, task_id):
     next_url = request.POST.get('next') or request.GET.get('next')
 
     if request.method == "POST":
+        if task.status == 'completed':
+            messages.error(request, "A completed task cannot change its status.")
+            if next_url and next_url.startswith('/'):
+                return redirect(next_url)
+            return redirect("backlog:product_backlog")
+
+        if task.sprint and task.sprint.status in ['completed', 'stopped', 'cancelled']:
+            status_display = 'cancelled' if task.sprint.status in ['stopped', 'cancelled'] else 'completed'
+            messages.error(request, f"Tasks in a {status_display} sprint cannot change their status.")
+            if next_url and next_url.startswith('/'):
+                return redirect(next_url)
+            return redirect("backlog:product_backlog")
+
         if task.sprint and not (request.user.is_staff or request.user.is_superuser or task.sprint.team_members.filter(id=request.user.id).exists()):
             messages.error(request, "You must be a team member of this sprint to update its tasks.")
             if next_url and next_url.startswith('/'):
@@ -594,11 +628,12 @@ def edit_sprint(request, sprint_id):
 
     next_url = request.GET.get('next') or request.POST.get('next')
 
-    # AC: Completed sprints cannot be changed anymore
-    if sprint.status == "completed":
+    # AC: Completed or cancelled sprints cannot be changed anymore
+    if sprint.status in ["completed", "stopped", "cancelled"]:
+        status_display = "cancelled" if sprint.status in ["stopped", "cancelled"] else "completed"
         messages.error(
             request,
-            "This sprint has been completed and cannot be changed anymore.",
+            f"This sprint has been {status_display} and cannot be edited anymore.",
         )
         if next_url and next_url.startswith('/'):
             return redirect(next_url)
@@ -652,6 +687,17 @@ def edit_sprint(request, sprint_id):
     else:
         form = SprintEditForm(instance=sprint)
 
+    sprint_tasks = list(
+        sprint.tasks.filter(is_deleted=False)
+        .select_related("assignee")
+        .values("id", "title", "assignee_id", "assignee__username", "assignee__first_name", "assignee__last_name")
+    )
+    for t in sprint_tasks:
+        first = t.get("assignee__first_name") or ""
+        last = t.get("assignee__last_name") or ""
+        full = f"{first} {last}".strip()
+        t["assignee_name"] = full or t.get("assignee__username") or "Unassigned"
+
     return render(
         request,
         "backlog/edit_sprint.html",
@@ -659,6 +705,7 @@ def edit_sprint(request, sprint_id):
             "form": form,
             "sprint": sprint,
             "next_url": next_url,
+            "sprint_tasks_json": json.dumps(sprint_tasks),
         },
     )
 
@@ -820,6 +867,10 @@ def assign_sprint_role(request, sprint_id, role):
     User = get_user_model()
     if request.method == "POST":
         sprint = get_object_or_404(Sprint, pk=sprint_id)
+        if sprint.status in ['completed', 'stopped', 'cancelled']:
+            status_display = 'cancelled' if sprint.status in ['stopped', 'cancelled'] else 'completed'
+            messages.error(request, f"Roles cannot be assigned in a {status_display} sprint.")
+            return redirect('backlog:product_backlog')
         user_id = request.POST.get('user_id')
         if not user_id:
             messages.error(request, "Please select a user.")
@@ -946,10 +997,11 @@ def recover_task(request, task_id):
     try:
         task = Task.objects.get(pk=task_id, is_deleted=True)
 
-        if task.sprint and task.sprint.status == "completed":
+        if task.sprint and task.sprint.status in ["completed", "stopped", "cancelled"]:
+            status_display = "cancelled" if task.sprint.status in ["stopped", "cancelled"] else "completed"
             messages.error(
                 request,
-                "Tasks from completed sprints cannot be recovered."
+                f"Tasks from {status_display} sprints cannot be recovered."
             )
             return redirect("backlog:deleted_tasks")
 

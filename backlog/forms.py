@@ -230,9 +230,10 @@ class SprintEditForm(forms.ModelForm):
 
         current_status = getattr(self.instance, "status", None) if self.instance and self.instance.pk else None
 
-        # AC: A completed sprint cannot be changed anymore
-        if current_status == "completed":
-            raise forms.ValidationError("A completed sprint cannot be changed anymore.")
+        # AC: A completed or cancelled sprint cannot be changed anymore
+        if current_status in ["completed", "stopped", "cancelled"]:
+            status_display = "cancelled" if current_status in ["stopped", "cancelled"] else "completed"
+            raise forms.ValidationError(f"A {status_display} sprint cannot be changed anymore.")
 
         # AC: Once a sprint is started, it cannot be changed back to not started or planning
         if current_status in ["active", "stopped", "cancelled", "completed"]:
@@ -254,10 +255,11 @@ class SprintEditForm(forms.ModelForm):
         end_date = cleaned_data.get("end_date")
         status = cleaned_data.get("status")
 
-        # AC: A completed sprint cannot be changed anymore
+        # AC: A completed or cancelled sprint cannot be changed anymore
         current_status = getattr(self.instance, "status", None) if self.instance and self.instance.pk else None
-        if current_status == "completed":
-            raise forms.ValidationError("A completed sprint cannot be changed anymore.")
+        if current_status in ["completed", "stopped", "cancelled"]:
+            status_display = "cancelled" if current_status in ["stopped", "cancelled"] else "completed"
+            raise forms.ValidationError(f"A {status_display} sprint cannot be changed anymore.")
 
         # AC: They need to change the sprint start date and end date before the sprint starts, after start cannot change anything
         if self.instance and self.instance.pk:
@@ -334,6 +336,31 @@ class SprintEditForm(forms.ModelForm):
         if commit:
             sprint.save()
             self.save_m2m()
+
+            # Reassign sprint tasks for any removed team members if reassignments were specified
+            if getattr(self, "data", None):
+                User = get_user_model()
+                for key, val in self.data.items():
+                    if key.startswith("reassign_task_") and val:
+                        try:
+                            tid = int(key.replace("reassign_task_", ""))
+                            task = sprint.tasks.filter(pk=tid).first()
+                            if task and str(val).isdigit():
+                                new_assignee = User.objects.filter(pk=int(val)).first()
+                                if new_assignee:
+                                    task.assignee = new_assignee
+                                    task.save(update_fields=["assignee", "updated_at"])
+                                    from backlog.models import TaskHistory
+                                    actor_name = user.get_full_name() or user.username if user else "Admin"
+                                    new_name = new_assignee.get_full_name() or new_assignee.username
+                                    TaskHistory.objects.create(
+                                        task=task,
+                                        changed_by=user,
+                                        description=f'{actor_name} reassigned task to "{new_name}"',
+                                    )
+                        except (ValueError, TypeError):
+                            pass
+
         return sprint
 
 
@@ -518,3 +545,13 @@ class TaskEditForm(forms.ModelForm):
             )
 
         return story_points
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if self.instance and self.instance.pk:
+            if self.instance.status == 'completed':
+                raise forms.ValidationError("A completed task cannot be edited.")
+            if self.instance.sprint and self.instance.sprint.status in ['completed', 'stopped', 'cancelled']:
+                status_display = 'cancelled' if self.instance.sprint.status in ['stopped', 'cancelled'] else 'completed'
+                raise forms.ValidationError(f"Tasks in a {status_display} sprint cannot be edited.")
+        return cleaned_data

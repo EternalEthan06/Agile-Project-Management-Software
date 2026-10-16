@@ -212,6 +212,11 @@
             updateThumbnails(mode);
             updatePreview(theme, mode);
 
+            // Update animated atmospheric background
+            if (window.AgileFlowBackground && typeof window.AgileFlowBackground.setTheme === "function") {
+                window.AgileFlowBackground.setTheme(theme, mode);
+            }
+
             // Update profile dropdown header backdrop if present
             const profileBackdrop = document.getElementById("profileHeaderBackdrop");
             const config = THEMES_CONFIG[theme];
@@ -259,11 +264,17 @@
             // Hover preview
             item.addEventListener("mouseenter", function () {
                 updatePreview(themeKey, currentMode);
+                if (window.AgileFlowBackground && typeof window.AgileFlowBackground.setTheme === "function") {
+                    window.AgileFlowBackground.setTheme(themeKey, currentMode);
+                }
             });
 
             // Revert preview on mouse leave if not selected
             item.addEventListener("mouseleave", function () {
                 updatePreview(currentTheme, currentMode);
+                if (window.AgileFlowBackground && typeof window.AgileFlowBackground.setTheme === "function") {
+                    window.AgileFlowBackground.setTheme(currentTheme, currentMode);
+                }
             });
 
             // Click to select
@@ -276,6 +287,12 @@
         // Initialize preview & thumbnails on page load
         updateThumbnails(currentMode);
         updatePreview(currentTheme, currentMode);
+        if (window.AgileFlowBackground && typeof window.AgileFlowBackground.setTheme === "function") {
+            window.AgileFlowBackground.setTheme(currentTheme, currentMode);
+            if (typeof window.AgileFlowBackground.wireToggleSwitch === "function") {
+                window.AgileFlowBackground.wireToggleSwitch();
+            }
+        }
     }
 
     if (document.readyState === "loading") {

@@ -125,17 +125,103 @@ def user_accounts_ui(request):
         )
         return redirect("backlog:product_backlog")
 
+    from django.db.models import Count, Q
+    from backlog.models import Task
+
     User = get_user_model()
-    users = User.objects.all().order_by(
+    users = User.objects.annotate(
+        assigned_tasks_count=Count(
+            "assigned_tasks",
+            filter=Q(assigned_tasks__is_deleted=False),
+        ),
+        active_tasks_count=Count(
+            "assigned_tasks",
+            filter=Q(assigned_tasks__is_deleted=False) & ~Q(assigned_tasks__status="completed") & (Q(assigned_tasks__sprint__isnull=True) | ~Q(assigned_tasks__sprint__status__in=["completed", "cancelled", "stopped"])),
+        ),
+        completed_tasks_count=Count(
+            "assigned_tasks",
+            filter=Q(assigned_tasks__is_deleted=False) & (Q(assigned_tasks__status="completed") | Q(assigned_tasks__sprint__status__in=["completed", "cancelled", "stopped"])),
+        ),
+    ).order_by(
         "first_name",
         "last_name",
         "username",
     )
 
+    all_eligible_users = list(
+        User.objects.filter(is_active=True, is_staff=False, is_superuser=False)
+        .order_by("first_name", "last_name", "username")
+        .values("id", "username", "first_name", "last_name")
+    )
+    for u in all_eligible_users:
+        full_name = f"{u['first_name']} {u['last_name']}".strip()
+        u["full_name"] = full_name or u["username"]
+
+    all_tasks_qs = (
+        Task.objects.filter(is_deleted=False, assignee__isnull=False)
+        .select_related("sprint")
+        .prefetch_related("sprint__team_members")
+        .order_by("status", "title")
+    )
+
+    user_active_tasks = {}
+    for task in all_tasks_qs:
+        assignee_id = str(task.assignee_id)
+        if assignee_id not in user_active_tasks:
+            user_active_tasks[assignee_id] = []
+
+        is_sprint = bool(task.sprint)
+        sprint_name = task.sprint.name if task.sprint else ""
+        sprint_status = task.sprint.status if task.sprint else ""
+
+        is_locked_or_completed = bool(
+            task.status == "completed" or
+            (task.sprint and task.sprint.status in ["completed", "cancelled", "stopped"])
+        )
+        requires_reassign = not is_locked_or_completed
+
+        if is_sprint:
+            eligible_members = [
+                {
+                    "id": m.id,
+                    "username": m.username,
+                    "full_name": m.get_full_name() or m.username,
+                }
+                for m in task.sprint.team_members.all()
+                if not (m.is_staff or m.is_superuser) and m.is_active and m.id != task.assignee_id
+            ]
+        else:
+            eligible_members = [
+                {
+                    "id": m["id"],
+                    "username": m["username"],
+                    "full_name": m["full_name"],
+                }
+                for m in all_eligible_users
+                if m["id"] != task.assignee_id
+            ]
+
+        user_active_tasks[assignee_id].append({
+            "id": task.id,
+            "title": task.title,
+            "status": task.status,
+            "status_display": task.get_status_display(),
+            "is_sprint": is_sprint,
+            "sprint_name": sprint_name,
+            "sprint_status": sprint_status,
+            "is_completed": is_locked_or_completed,
+            "requires_reassign": requires_reassign,
+            "eligible_members": eligible_members,
+        })
+
     return render(
         request,
         "accounts/user_accounts.html",
-        {"account_users": users},
+        {
+            "account_users": users,
+            "user_active_tasks": user_active_tasks,
+            "user_active_tasks_json": json.dumps(user_active_tasks),
+        },
     )
 
 
@@ -168,6 +254,139 @@ def admin_reset_user_password(request, user_id):
 
 
 @login_required
+@require_POST
+def admin_remove_user_account(request, user_id):
+    """
+    Allows administrators/staff to remove a user account.
+    If the account has active (non-completed) assigned tasks, they must be reassigned
+    before removal can proceed.
+    - Product backlog tasks: can be reassigned to any active user except admins.
+    - Sprint backlog tasks: can be reassigned to members working on that sprint (except admins).
+    - Completed tasks: do not need to be reassigned and remain locked.
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to remove user accounts.",
+        )
+        return redirect("backlog:product_backlog")
+
+    User = get_user_model()
+    target_user = get_object_or_404(User, pk=user_id)
+
+    if target_user == request.user:
+        messages.error(
+            request,
+            "You cannot remove your own account.",
+        )
+        return redirect("accounts:user_accounts")
+
+    from backlog.models import Sprint, Task, TaskHistory
+
+    # Find active tasks assigned to target_user that require reassignment
+    raw_active_tasks = (
+        Task.objects.filter(
+            assignee=target_user,
+            is_deleted=False,
+        )
+        .exclude(status="completed")
+        .select_related("sprint")
+    )
+
+    active_tasks = [
+        t for t in raw_active_tasks
+        if not (t.sprint and t.sprint.status in ["completed", "cancelled", "stopped"])
+    ]
+
+    display_name = target_user.get_full_name() or target_user.username
+
+    reassignments = {}
+    if active_tasks:
+        for t in active_tasks:
+            field_name = f"reassign_task_{t.id}"
+            new_assignee_id = request.POST.get(field_name)
+
+            if not new_assignee_id:
+                messages.error(
+                    request,
+                    f"Cannot remove {display_name}: This account has {len(active_tasks)} assigned task(s). Please reassign or unassign all tasks before removing the account.",
+                )
+                return redirect("accounts:user_accounts")
+
+            try:
+                new_assignee = User.objects.get(pk=new_assignee_id)
+            except (User.DoesNotExist, ValueError):
+                messages.error(
+                    request,
+                    f"Invalid reassignment selected for task '{t.title}'.",
+                )
+                return redirect("accounts:user_accounts")
+
+            if new_assignee.pk == target_user.pk:
+                messages.error(
+                    request,
+                    f"Cannot reassign task '{t.title}' to the user being removed.",
+                )
+                return redirect("accounts:user_accounts")
+
+            if new_assignee.is_staff or new_assignee.is_superuser:
+                messages.error(
+                    request,
+                    f"Tasks cannot be reassigned to administrators ('{t.title}').",
+                )
+                return redirect("accounts:user_accounts")
+
+            if t.sprint:
+                if not t.sprint.team_members.filter(pk=new_assignee.pk).exists():
+                    messages.error(
+                        request,
+                        f"Task '{t.title}' is in sprint '{t.sprint.name}' and can only be reassigned to members of that sprint.",
+                    )
+                    return redirect("accounts:user_accounts")
+
+            reassignments[t.id] = new_assignee
+
+    with transaction.atomic():
+        # Reassign active tasks and log TaskHistory
+        for t in active_tasks:
+            new_assignee = reassignments[t.id]
+            old_name = target_user.get_full_name() or target_user.username
+            new_name = new_assignee.get_full_name() or new_assignee.username
+            t.assignee = new_assignee
+            t.save(update_fields=["assignee", "updated_at"])
+            TaskHistory.objects.create(
+                task=t,
+                changed_by=request.user,
+                description=f"{request.user.username} reassigned task from {old_name} to {new_name} during account removal",
+            )
+
+        # Clear sprint team memberships
+        target_user.sprint_teams.clear()
+
+        # Clear any sprint role assignments
+        Sprint.objects.filter(product_owner=target_user).update(product_owner=None)
+        Sprint.objects.filter(scrum_master=target_user).update(scrum_master=None)
+
+        # Remove any work sessions associated with this user to prevent ProtectedError
+        target_user.work_sessions.all().delete()
+
+        username = target_user.username
+        target_user.delete()
+
+    if active_tasks:
+        messages.success(
+            request,
+            f"Account for {display_name} (@{username}) has been successfully removed and {len(active_tasks)} assigned task(s) were reassigned.",
+        )
+    else:
+        messages.success(
+            request,
+            f"Account for {display_name} (@{username}) has been successfully removed.",
+        )
+    return redirect("accounts:user_accounts")
+
+
+@login_required
 def register_account_ui(request):
     """
     US-33: Registering new accounts for admin role.
@@ -195,59 +414,29 @@ def register_account_ui(request):
     return render(request, "accounts/register_account.html", {"form": form})
 
 
-@login_required
-def admin_dashboard_ui(request):
+def _calculate_dashboard_metrics(start_date, end_date):
     """
-    US-24: View Admin Dashboard.
-    US-25: View Team Member Time Summary.
-    US-26: Sort Dashboard Team Members.
-    Calculates real total time and daily average time per user across the selected timeline from the database.
+    Calculate real total time, daily averages, and calendar breakdown strictly from TaskWorkSession records in the database.
     """
-    import json
     from datetime import datetime, time as dt_time, timedelta
     from django.utils import timezone
     from django.db.models import Sum
     from backlog.models import Task, TaskWorkSession
 
-    if not request.user.is_staff and not request.user.is_superuser:
-        messages.error(
-            request,
-            "Access denied: You do not have permission to view the Admin Dashboard.",
-        )
-        return redirect("backlog:product_backlog")
-
-    start_str = request.GET.get("start_date", "").strip()
-    end_str = request.GET.get("end_date", "").strip()
-
-    today = timezone.localdate()
-    default_start = today - timedelta(days=29)
-    default_end = today
-
-    try:
-        start_date = datetime.strptime(start_str, "%Y-%m-%d").date() if start_str else default_start
-    except ValueError:
-        start_date = default_start
-
-    try:
-        end_date = datetime.strptime(end_str, "%Y-%m-%d").date() if end_str else default_end
-    except ValueError:
-        end_date = default_end
-
-    if end_date < start_date:
-        start_date, end_date = end_date, start_date
-
     total_days = max(1, (end_date - start_date).days + 1)
-
     tz = timezone.get_current_timezone()
     start_dt = timezone.make_aware(datetime.combine(start_date, dt_time.min), tz)
     end_dt = timezone.make_aware(datetime.combine(end_date, dt_time.max), tz)
 
     User = get_user_model()
-    users = User.objects.all().order_by("first_name", "last_name", "username")
+    users = User.objects.filter(
+        is_staff=False,
+        is_superuser=False,
+    ).order_by("first_name", "last_name", "username")
 
     sessions = TaskWorkSession.objects.filter(
-        started_at__gte=start_dt,
-        started_at__lte=end_dt
+        started_at__lte=end_dt,
+        ended_at__gte=start_dt
     ).select_related("user", "task")
 
     user_sessions_map = {u.pk: [] for u in users}
@@ -260,36 +449,39 @@ def admin_dashboard_ui(request):
 
     for u in users:
         u_sessions = user_sessions_map.get(u.pk, [])
-        total_seconds = sum(int(s.duration.total_seconds()) for s in u_sessions)
+        total_seconds = 0
+        daily_breakdown = {}
 
-        # Fallback to accumulated hours on assigned tasks or mock defaults if no work sessions exist yet
-        has_real_sessions = len(u_sessions) > 0
-        if total_seconds == 0:
-            assigned_hours = Task.objects.filter(assignee=u, is_deleted=False).aggregate(
-                total=Sum("accumulated_hours")
-            )["total"] or 0
-            total_seconds = int(float(assigned_hours) * 3600)
+        for s in u_sessions:
+            s_start = max(s.started_at, start_dt)
+            s_end = min(s.ended_at, end_dt)
+            sec = max(0, int((s_end - s_start).total_seconds()))
+            total_seconds += sec
 
-        demo_presets = {
-            "chloe": (47769, "Average time spent: 13 hours 16 minutes 9 seconds"),
-            "hiromu": (46030, "Average time spent: 12 hours 47 minutes 10 seconds"),
-            "ethan": (29151, "Average time spent: 8 hours 5 minutes 51 seconds"),
-            "siddharth": (21599, "Average time spent: 5 hours 59 minutes 59 seconds"),
-            "yaoxing": (18000, "Average time spent: 5 hours 0 minutes 0 seconds"),
-        }
+            s_local_start = timezone.localtime(s.started_at)
+            s_date = s_local_start.date()
+            dur_hrs = round(sec / 3600.0, 2)
+            st_time = s_local_start.strftime("%I:%M %p")
 
-        if total_seconds == 0 and u.username.lower() in demo_presets:
-            avg_seconds, avg_time_formatted = demo_presets[u.username.lower()]
-            total_seconds = avg_seconds * total_days
-        else:
-            avg_seconds = total_seconds // total_days
-            avg_hours = avg_seconds // 3600
-            avg_mins = (avg_seconds % 3600) // 60
-            avg_secs = avg_seconds % 60
-            hours_label = f"{avg_hours} hour{'s' if avg_hours != 1 else ''}"
-            mins_label = f"{avg_mins} minute{'s' if avg_mins != 1 else ''}"
-            secs_label = f"{avg_secs} second{'s' if avg_secs != 1 else ''}"
-            avg_time_formatted = f"Average time spent: {hours_label} {mins_label} {secs_label}"
+            if s_date not in daily_breakdown:
+                daily_breakdown[s_date] = {
+                    "date": s_date.strftime("%b %d"),
+                    "hours": dur_hrs,
+                    "startTime": st_time,
+                }
+            else:
+                daily_breakdown[s_date]["hours"] = round(daily_breakdown[s_date]["hours"] + dur_hrs, 2)
+
+
+
+        avg_seconds = total_seconds // total_days
+        avg_hours = avg_seconds // 3600
+        avg_mins = (avg_seconds % 3600) // 60
+        avg_secs = avg_seconds % 60
+        hours_label = f"{avg_hours} hour{'s' if avg_hours != 1 else ''}"
+        mins_label = f"{avg_mins} minute{'s' if avg_mins != 1 else ''}"
+        secs_label = f"{avg_secs} second{'s' if avg_secs != 1 else ''}"
+        avg_time_formatted = f"Average time spent: {hours_label} {mins_label} {secs_label}"
 
         display_name = u.get_full_name() or u.username
         initials = (u.first_name[:1] + u.last_name[:1]).upper() if u.first_name and u.last_name else u.username[:2].upper()
@@ -303,52 +495,6 @@ def admin_dashboard_ui(request):
             "avg_seconds": avg_seconds,
             "avg_time_formatted": avg_time_formatted,
         })
-
-        daily_breakdown = {}
-        if has_real_sessions:
-            for s in u_sessions:
-                s_date = timezone.localtime(s.started_at).date()
-                dur_hrs = round(s.duration.total_seconds() / 3600.0, 2)
-                st_time = timezone.localtime(s.started_at).strftime("%I:%M %p")
-                if s_date not in daily_breakdown:
-                    daily_breakdown[s_date] = {
-                        "date": s_date.strftime("%b %d"),
-                        "hours": dur_hrs,
-                        "startTime": st_time,
-                    }
-                else:
-                    daily_breakdown[s_date]["hours"] = round(daily_breakdown[s_date]["hours"] + dur_hrs, 2)
-        elif total_seconds > 0 and u.username.lower() not in demo_presets:
-            # Spread accumulated hours across sample days within window
-            total_h = round(total_seconds / 3600.0, 1)
-            spread_days = [start_date, start_date + timedelta(days=max(1, total_days // 4)), start_date + timedelta(days=max(2, total_days // 2)), end_date]
-            part = round(total_h / len(spread_days), 1)
-            for idx, d in enumerate(spread_days):
-                daily_breakdown[d] = {
-                    "date": d.strftime("%b %d"),
-                    "hours": part,
-                    "startTime": "09:00 AM",
-                }
-
-        # If user does not have real work sessions in DB, generate showcase mock sessions across the timeline
-        if not daily_breakdown:
-            mock_hours_map = {
-                "chloe": [9.5, 12.0, 14.5, 13.2],
-                "hiromu": [5.0, 7.0, 8.5, 9.5],
-                "ethan": [3.5, 5.5, 6.0, 8.0],
-                "siddharth": [2.5, 4.0, 5.5, 6.0],
-                "yaoxing": [2.0, 3.5, 4.5, 5.0],
-            }
-            hours_series = mock_hours_map.get(u.username.lower(), [4.0, 6.0, 7.5, 8.0])
-            st_series = ["09:00 AM", "08:30 AM", "09:15 AM", "08:45 AM"]
-            interval = max(2, total_days // (len(hours_series) + 1))
-            for idx, hrs in enumerate(hours_series):
-                session_day = start_date + timedelta(days=min(total_days - 1, interval * (idx + 1)))
-                daily_breakdown[session_day] = {
-                    "date": session_day.strftime("%b %d"),
-                    "hours": hrs,
-                    "startTime": st_series[idx % len(st_series)],
-                }
 
         # Ensure EVERY date in the entire timeline period [start_date, end_date] is present
         all_period_days = []
@@ -385,16 +531,104 @@ def admin_dashboard_ui(request):
         full_alias = f"{u.first_name} {u.last_name}".strip()
         if full_alias:
             chart_data_map[full_alias] = all_period_days
-        if u.username.lower() == "chloe":
-            chart_data_map["Chloe Lai"] = all_period_days
-        elif u.username.lower() == "hiromu":
-            chart_data_map["Hiromu Tao"] = all_period_days
-        elif u.username.lower() == "ethan":
-            chart_data_map["Ethan Tiang"] = all_period_days
-        elif u.username.lower() == "siddharth":
-            chart_data_map["Siddharth Mahendran"] = all_period_days
-        elif u.username.lower() == "yaoxing":
-            chart_data_map["Li YaoXing"] = all_period_days
+
+    return members_data, chart_data_map, total_days
+
+
+@login_required
+def admin_dashboard_stats_api(request):
+    """
+    API endpoint returning real-time concurrent dashboard statistics from the database.
+    Allows concurrent reflection of newly logged work sessions on the bar chart and average times.
+    """
+    from datetime import datetime, timedelta
+    from django.utils import timezone
+
+    if not request.user.is_staff and not request.user.is_superuser:
+        return JsonResponse({"ok": False, "error": "Access denied."}, status=403)
+
+    start_str = request.GET.get("start_date", "").strip()
+    end_str = request.GET.get("end_date", "").strip()
+
+    today = timezone.localdate()
+    default_start = today - timedelta(days=29)
+    default_end = today
+
+    try:
+        start_date = datetime.strptime(start_str, "%Y-%m-%d").date() if start_str else default_start
+    except ValueError:
+        start_date = default_start
+
+    try:
+        end_date = datetime.strptime(end_str, "%Y-%m-%d").date() if end_str else default_end
+    except ValueError:
+        end_date = default_end
+
+    if end_date < start_date:
+        start_date, end_date = end_date, start_date
+
+    members_data, chart_data_map, total_days = _calculate_dashboard_metrics(start_date, end_date)
+
+    sort_order = request.GET.get("sort", "desc").strip().lower()
+    if sort_order == "asc":
+        members_data.sort(key=lambda x: x["avg_seconds"])
+    else:
+        members_data.sort(key=lambda x: x["avg_seconds"], reverse=True)
+
+    return JsonResponse({
+        "ok": True,
+        "members": members_data,
+        "chart_data": chart_data_map,
+        "start_date": start_date.strftime("%Y-%m-%d"),
+        "end_date": end_date.strftime("%Y-%m-%d"),
+        "total_days": total_days,
+    })
+
+
+@login_required
+def admin_dashboard_ui(request):
+    """
+    US-24: View Admin Dashboard.
+    US-25: View Team Member Time Summary.
+    US-26: Sort Dashboard Team Members.
+    Calculates real total time and daily average time per user across the selected timeline from the database.
+    """
+    import json
+    from datetime import datetime, timedelta
+    from django.utils import timezone
+    from backlog.models import Task
+
+    if not request.user.is_staff and not request.user.is_superuser:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to view the Admin Dashboard.",
+        )
+        return redirect("backlog:product_backlog")
+
+    start_str = request.GET.get("start_date", "").strip()
+    end_str = request.GET.get("end_date", "").strip()
+
+    today = timezone.localdate()
+    default_start = today - timedelta(days=29)
+    default_end = today
+
+    try:
+        start_date = datetime.strptime(start_str, "%Y-%m-%d").date() if start_str else default_start
+    except ValueError:
+        start_date = default_start
+
+    try:
+        end_date = datetime.strptime(end_str, "%Y-%m-%d").date() if end_str else default_end
+    except ValueError:
+        end_date = default_end
+
+    if end_date < start_date:
+        start_date, end_date = end_date, start_date
+
+    members_data, chart_data_map, total_days = _calculate_dashboard_metrics(start_date, end_date)
+
+    User = get_user_model()
+    users = User.objects.all().order_by("first_name", "last_name", "username")
 
     sort_order = request.GET.get("sort", "desc").strip().lower()
     if sort_order == "asc":
@@ -409,19 +643,50 @@ def admin_dashboard_ui(request):
             "username": u.username,
             "full_name": u.get_full_name() or u.username,
             "email": u.email or f"{u.username.lower()}@student.monash.edu",
+            "is_admin": bool(u.is_staff or u.is_superuser),
         }
         for u in users
     ]
 
-    backlog_tasks = list(
+    raw_tasks = (
         Task.objects.filter(is_deleted=False)
-        .select_related("sprint")
+        .select_related("sprint", "assignee")
+        .prefetch_related("sprint__team_members")
         .order_by("-updated_at")
-        .values("id", "title", "status", "priority", "assignee__username")[:30]
     )
+    backlog_tasks = []
+    for t in raw_tasks:
+        sprint_info = None
+        if t.sprint:
+            sprint_members = [
+                {
+                    "id": m.pk,
+                    "username": m.username,
+                    "full_name": m.get_full_name() or m.username,
+                    "is_admin": bool(m.is_staff or m.is_superuser),
+                }
+                for m in t.sprint.team_members.all()
+                if not (m.is_staff or m.is_superuser)
+            ]
+            sprint_info = {
+                "id": t.sprint.id,
+                "name": t.sprint.name,
+                "status": t.sprint.status,
+                "team_members": sprint_members,
+            }
+        backlog_tasks.append({
+            "id": t.id,
+            "title": t.title,
+            "status": t.status,
+            "priority": t.priority,
+            "assignee_id": t.assignee.id if t.assignee else None,
+            "assignee_username": t.assignee.username if t.assignee else "",
+            "assignee_name": (t.assignee.get_full_name() or t.assignee.username) if t.assignee else "",
+            "sprint": sprint_info,
+        })
 
-    current_team = request.GET.get("team", "Team 1").strip()
-    current_view = request.GET.get("view", "members").strip()
+    current_team = request.GET.get("team", "All Members").strip()
+    current_view = request.GET.get("view", "analytics").strip()
     selected_member = request.GET.get("member", "").strip()
 
     context = {
@@ -441,6 +706,84 @@ def admin_dashboard_ui(request):
         "selected_member": selected_member,
     }
     return render(request, "accounts/admin_dashboard.html", context)
+
+
+@login_required
+@require_POST
+def admin_reassign_task(request):
+    """
+    Reassign a task when a member is removed from a team.
+    - If the task is in a sprint, it can only be assigned to a member in that sprint (excluding admins).
+    - If the task is in the backlog, it can be assigned to anyone else except an admin.
+    """
+    from backlog.models import Task, TaskHistory
+
+    if not request.user.is_staff and not request.user.is_superuser:
+        return JsonResponse({"ok": False, "error": "Access denied."}, status=403)
+
+    try:
+        data = json.loads(request.body.decode("utf-8")) if request.body else request.POST
+    except Exception:
+        data = request.POST
+
+    task_id = data.get("task_id")
+    assignee_id = data.get("assignee_id")
+    assignee_username = data.get("assignee_username")
+
+    if not task_id:
+        return JsonResponse({"ok": False, "error": "Task ID is required."}, status=400)
+
+    task = get_object_or_404(Task, pk=task_id)
+
+    if task.status == "completed":
+        return JsonResponse({"ok": False, "error": "A completed task cannot be reassigned."}, status=400)
+    if task.sprint and task.sprint.status in ["completed", "stopped", "cancelled"]:
+        status_disp = "cancelled" if task.sprint.status in ["stopped", "cancelled"] else "completed"
+        return JsonResponse({"ok": False, "error": f"Tasks in a {status_disp} sprint cannot be reassigned."}, status=400)
+
+    User = get_user_model()
+    new_assignee = None
+    if assignee_id:
+        new_assignee = get_object_or_404(User, pk=assignee_id)
+    elif assignee_username:
+        new_assignee = get_object_or_404(User, username=assignee_username)
+    else:
+        return JsonResponse({"ok": False, "error": "Please select a valid assignee."}, status=400)
+
+    # 1. Backlog tasks vs Sprint tasks rules:
+    # If the task is in a sprint, I should assign the task to one of the members in the sprint
+    if task.sprint:
+        if new_assignee.is_staff or new_assignee.is_superuser:
+            return JsonResponse({"ok": False, "error": "Sprint tasks cannot be assigned to an administrator."}, status=400)
+        if not task.sprint.team_members.filter(pk=new_assignee.pk).exists():
+            return JsonResponse({
+                "ok": False,
+                "error": f"Task '{task.title}' is in sprint '{task.sprint.name}'. It must be assigned to a member of this sprint."
+            }, status=400)
+    else:
+        # If the task is only in the backlog, I can assign it to anyone else but the admin
+        if new_assignee.is_staff or new_assignee.is_superuser:
+            return JsonResponse({"ok": False, "error": "Backlog tasks cannot be assigned to an administrator."}, status=400)
+
+    task.assignee = new_assignee
+    task.save(update_fields=["assignee", "updated_at"])
+
+    admin_name = request.user.get_full_name() or request.user.username
+    assignee_display = new_assignee.get_full_name() or new_assignee.username
+    TaskHistory.objects.create(
+        task=task,
+        changed_by=request.user,
+        description=f'{admin_name} reassigned task to "{assignee_display}"',
+    )
+
+    return JsonResponse({
+        "ok": True,
+        "task_id": task.id,
+        "task_title": task.title,
+        "assignee_id": new_assignee.id,
+        "assignee_username": new_assignee.username,
+        "assignee_name": assignee_display,
+    })
 
 
 @login_required

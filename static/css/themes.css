@@ -35,6 +35,9 @@
     --theme-input-border: #fdba74;
     --theme-dropdown-bg: #ffffff;
     --theme-dropdown-border: #fcd34d;
+    --theme-aurora-1: rgba(249, 115, 22, 0.20);
+    --theme-aurora-2: rgba(236, 72, 153, 0.16);
+    --theme-aurora-3: rgba(251, 191, 36, 0.22);
 }
 
 /* --------------------------------------------------------------------------
@@ -64,6 +67,9 @@ body[data-theme="zara_larsson"][data-mode="light"],
     --theme-input-border: #fdba74;
     --theme-dropdown-bg: #ffffff;
     --theme-dropdown-border: #fcd34d;
+    --theme-aurora-1: rgba(249, 115, 22, 0.20);
+    --theme-aurora-2: rgba(236, 72, 153, 0.16);
+    --theme-aurora-3: rgba(251, 191, 36, 0.22);
 }
 
 body[data-theme="zara_larsson"][data-mode="dark"],
@@ -90,20 +96,23 @@ body[data-theme="zara_larsson"][data-mode="dark"],
     --theme-input-border: rgba(244, 114, 182, 0.3);
     --theme-dropdown-bg: #1e1228;
     --theme-dropdown-border: rgba(244, 114, 182, 0.35);
+    --theme-aurora-1: rgba(249, 115, 22, 0.32);
+    --theme-aurora-2: rgba(217, 70, 239, 0.26);
+    --theme-aurora-3: rgba(168, 85, 247, 0.22);
 }
 
 /* --------------------------------------------------------------------------
-   3. THEME 2: ICE THEME
+   3. THEME 2: ICE THEME (Arctic / Glacial)
    -------------------------------------------------------------------------- */
 body[data-theme="ice"][data-mode="light"],
 [data-theme="ice"][data-mode="light"] {
     --theme-bg-image: url('/static/images/themes/ice_light.svg');
     --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_ice_light.svg');
-    --theme-bg-gradient: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #e0e7ff 100%);
-    --theme-bg-base: #e0f2fe;
+    --theme-bg-gradient: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #bae6fd 100%);
+    --theme-bg-base: #f0f9ff;
     --theme-navbar-bg: rgba(240, 249, 255, 0.94);
     --theme-navbar-border: rgba(2, 132, 199, 0.45);
-    --theme-card-bg: rgba(255, 255, 255, 0.88);
+    --theme-card-bg: rgba(255, 255, 255, 0.90);
     --theme-card-border: rgba(56, 189, 248, 0.45);
     --theme-card-shadow: 0 8px 24px rgba(2, 132, 199, 0.14);
     --theme-text-main: #0c4a6e;
@@ -113,12 +122,15 @@ body[data-theme="ice"][data-mode="light"],
     --theme-accent-hover: #0369a1;
     --theme-accent-subtle: #e0f2fe;
     --theme-accent-text: #ffffff;
-    --theme-surface-glass: rgba(255, 255, 255, 0.85);
+    --theme-surface-glass: rgba(255, 255, 255, 0.88);
     --theme-border-glass: rgba(56, 189, 248, 0.4);
     --theme-input-bg: #ffffff;
     --theme-input-border: #7dd3fc;
     --theme-dropdown-bg: #ffffff;
     --theme-dropdown-border: #bae6fd;
+    --theme-aurora-1: rgba(56, 189, 248, 0.25);
+    --theme-aurora-2: rgba(37, 99, 235, 0.18);
+    --theme-aurora-3: rgba(186, 230, 253, 0.30);
 }
 
 
@@ -126,26 +138,29 @@ body[data-theme="ice"][data-mode="dark"],
 [data-theme="ice"][data-mode="dark"] {
     --theme-bg-image: url('/static/images/themes/ice_dark.svg');
     --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_ice_dark.svg');
-    --theme-bg-gradient: linear-gradient(145deg, #05101f 0%, #081a30 50%, #0c233c 100%);
-    --theme-bg-base: #05101f;
-    --theme-navbar-bg: rgba(8, 26, 48, 0.94);
-    --theme-navbar-border: rgba(56, 189, 248, 0.3);
-    --theme-card-bg: rgba(10, 31, 58, 0.88);
-    --theme-card-border: rgba(56, 189, 248, 0.22);
-    --theme-card-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+    --theme-bg-gradient: linear-gradient(145deg, #030c18 0%, #06172a 50%, #0a2542 100%);
+    --theme-bg-base: #030c18;
+    --theme-navbar-bg: rgba(6, 23, 42, 0.95);
+    --theme-navbar-border: rgba(56, 189, 248, 0.35);
+    --theme-card-bg: rgba(7, 26, 48, 0.88);
+    --theme-card-border: rgba(56, 189, 248, 0.28);
+    --theme-card-shadow: 0 4px 24px rgba(2, 132, 199, 0.3);
     --theme-text-main: #f0f9ff;
     --theme-text-muted: #94a3b8;
     --theme-text-headings: #ffffff;
     --theme-accent: #38bdf8;
     --theme-accent-hover: #7dd3fc;
     --theme-accent-subtle: rgba(56, 189, 248, 0.2);
-    --theme-accent-text: #05101f;
-    --theme-surface-glass: rgba(10, 31, 58, 0.85);
-    --theme-border-glass: rgba(56, 189, 248, 0.25);
-    --theme-input-bg: rgba(6, 20, 38, 0.9);
-    --theme-input-border: rgba(56, 189, 248, 0.35);
-    --theme-dropdown-bg: #0b223d;
-    --theme-dropdown-border: rgba(56, 189, 248, 0.3);
+    --theme-accent-text: #030c18;
+    --theme-surface-glass: rgba(7, 26, 48, 0.85);
+    --theme-border-glass: rgba(56, 189, 248, 0.3);
+    --theme-input-bg: rgba(4, 17, 32, 0.92);
+    --theme-input-border: rgba(56, 189, 248, 0.4);
+    --theme-dropdown-bg: #071b30;
+    --theme-dropdown-border: rgba(56, 189, 248, 0.35);
+    --theme-aurora-1: rgba(56, 189, 248, 0.35);
+    --theme-aurora-2: rgba(37, 99, 235, 0.28);
+    --theme-aurora-3: rgba(147, 197, 253, 0.25);
 }
 
 /* --------------------------------------------------------------------------
@@ -175,6 +190,9 @@ body[data-theme="city"][data-mode="light"],
     --theme-input-border: #93c5fd;
     --theme-dropdown-bg: #ffffff;
     --theme-dropdown-border: #93c5fd;
+    --theme-aurora-1: rgba(37, 99, 235, 0.18);
+    --theme-aurora-2: rgba(14, 165, 233, 0.18);
+    --theme-aurora-3: rgba(139, 92, 246, 0.16);
 }
 
 
@@ -202,35 +220,41 @@ body[data-theme="city"][data-mode="dark"],
     --theme-input-border: rgba(6, 182, 212, 0.35);
     --theme-dropdown-bg: #111827;
     --theme-dropdown-border: rgba(6, 182, 212, 0.35);
+    --theme-aurora-1: rgba(6, 182, 212, 0.30);
+    --theme-aurora-2: rgba(59, 130, 246, 0.26);
+    --theme-aurora-3: rgba(168, 85, 247, 0.22);
 }
 
 /* --------------------------------------------------------------------------
-   5. THEME 4: FOREST THEME
+   5. THEME 4: FOREST THEME (Earthy Woodland & Bioluminescence)
    -------------------------------------------------------------------------- */
 body[data-theme="forest"][data-mode="light"],
 [data-theme="forest"][data-mode="light"] {
     --theme-bg-image: url('/static/images/themes/forest_light.svg');
     --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_forest_light.svg');
-    --theme-bg-gradient: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 45%, #fef08a 100%);
-    --theme-bg-base: #dcfce7;
+    --theme-bg-gradient: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 40%, #fef3c7 100%);
+    --theme-bg-base: #f0fdf4;
     --theme-navbar-bg: rgba(240, 253, 244, 0.94);
-    --theme-navbar-border: rgba(5, 150, 105, 0.45);
-    --theme-card-bg: rgba(255, 255, 255, 0.88);
-    --theme-card-border: rgba(52, 211, 153, 0.45);
-    --theme-card-shadow: 0 8px 24px rgba(5, 150, 105, 0.12);
-    --theme-text-main: #064e3b;
-    --theme-text-muted: #047857;
-    --theme-text-headings: #022c22;
-    --theme-accent: #059669;
-    --theme-accent-hover: #047857;
-    --theme-accent-subtle: #d1fae5;
+    --theme-navbar-border: rgba(22, 101, 52, 0.45);
+    --theme-card-bg: rgba(255, 255, 255, 0.90);
+    --theme-card-border: rgba(34, 197, 94, 0.45);
+    --theme-card-shadow: 0 8px 24px rgba(22, 101, 52, 0.12);
+    --theme-text-main: #14532d;
+    --theme-text-muted: #15803d;
+    --theme-text-headings: #052e16;
+    --theme-accent: #15803d;
+    --theme-accent-hover: #166534;
+    --theme-accent-subtle: #dcfce7;
     --theme-accent-text: #ffffff;
-    --theme-surface-glass: rgba(255, 255, 255, 0.85);
-    --theme-border-glass: rgba(52, 211, 153, 0.4);
+    --theme-surface-glass: rgba(255, 255, 255, 0.88);
+    --theme-border-glass: rgba(34, 197, 94, 0.4);
     --theme-input-bg: #ffffff;
-    --theme-input-border: #6ee7b7;
+    --theme-input-border: #86efac;
     --theme-dropdown-bg: #ffffff;
-    --theme-dropdown-border: #a7f3d0;
+    --theme-dropdown-border: #bbf7d0;
+    --theme-aurora-1: rgba(34, 197, 94, 0.22);
+    --theme-aurora-2: rgba(217, 119, 6, 0.18);
+    --theme-aurora-3: rgba(234, 179, 8, 0.22);
 }
 
 
@@ -238,26 +262,29 @@ body[data-theme="forest"][data-mode="dark"],
 [data-theme="forest"][data-mode="dark"] {
     --theme-bg-image: url('/static/images/themes/forest_dark.svg');
     --theme-navbar-graphic: url('/static/images/themes/navbar/navbar_forest_dark.svg');
-    --theme-bg-gradient: linear-gradient(145deg, #04140d 0%, #082319 50%, #0d3326 100%);
-    --theme-bg-base: #04140d;
-    --theme-navbar-bg: rgba(8, 35, 25, 0.94);
-    --theme-navbar-border: rgba(52, 211, 153, 0.3);
-    --theme-card-bg: rgba(11, 41, 30, 0.88);
-    --theme-card-border: rgba(52, 211, 153, 0.22);
-    --theme-card-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+    --theme-bg-gradient: linear-gradient(145deg, #051a10 0%, #082618 50%, #152410 100%);
+    --theme-bg-base: #051a10;
+    --theme-navbar-bg: rgba(8, 38, 24, 0.95);
+    --theme-navbar-border: rgba(52, 211, 153, 0.35);
+    --theme-card-bg: rgba(9, 43, 27, 0.88);
+    --theme-card-border: rgba(52, 211, 153, 0.25);
+    --theme-card-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
     --theme-text-main: #f0fdf4;
     --theme-text-muted: #9ca3af;
     --theme-text-headings: #ffffff;
-    --theme-accent: #34d399;
-    --theme-accent-hover: #10b981;
-    --theme-accent-subtle: rgba(52, 211, 153, 0.2);
-    --theme-accent-text: #04140d;
-    --theme-surface-glass: rgba(11, 41, 30, 0.85);
+    --theme-accent: #10b981;
+    --theme-accent-hover: #34d399;
+    --theme-accent-subtle: rgba(16, 185, 129, 0.2);
+    --theme-accent-text: #051a10;
+    --theme-surface-glass: rgba(9, 43, 27, 0.85);
     --theme-border-glass: rgba(52, 211, 153, 0.25);
-    --theme-input-bg: rgba(6, 24, 18, 0.9);
-    --theme-input-border: rgba(52, 211, 153, 0.35);
-    --theme-dropdown-bg: #0b291d;
+    --theme-input-bg: rgba(5, 26, 16, 0.92);
+    --theme-input-border: rgba(52, 211, 153, 0.38);
+    --theme-dropdown-bg: #092c1c;
     --theme-dropdown-border: rgba(52, 211, 153, 0.35);
+    --theme-aurora-1: rgba(16, 185, 129, 0.28);
+    --theme-aurora-2: rgba(245, 158, 11, 0.24);
+    --theme-aurora-3: rgba(132, 204, 22, 0.20);
 }
 
 /* --------------------------------------------------------------------------
@@ -287,6 +314,9 @@ body[data-theme="game"][data-mode="light"],
     --theme-input-border: #c084fc;
     --theme-dropdown-bg: #ffffff;
     --theme-dropdown-border: #d8b4fe;
+    --theme-aurora-1: rgba(168, 85, 247, 0.20);
+    --theme-aurora-2: rgba(236, 72, 153, 0.18);
+    --theme-aurora-3: rgba(59, 130, 246, 0.16);
 }
 
 
@@ -314,6 +344,9 @@ body[data-theme="game"][data-mode="dark"],
     --theme-input-border: rgba(192, 132, 252, 0.4);
     --theme-dropdown-bg: #19112d;
     --theme-dropdown-border: rgba(192, 132, 252, 0.35);
+    --theme-aurora-1: rgba(192, 132, 252, 0.30);
+    --theme-aurora-2: rgba(244, 63, 94, 0.25);
+    --theme-aurora-3: rgba(99, 102, 241, 0.22);
 }
 
 /* --------------------------------------------------------------------------
@@ -329,6 +362,116 @@ body.app-body {
     color: var(--theme-text-main) !important;
     min-height: 100vh;
     transition: background-color 0.35s ease, color 0.35s ease;
+}
+
+/* Animated Atmospheric Background System (Themes & Light/Dark Mode) */
+.theme-animated-bg-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+    contain: strict;
+    transition: opacity 0.5s ease;
+}
+
+body.theme-animation-disabled .theme-animated-bg-container {
+    display: none !important;
+}
+
+.theme-aurora-glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(85px);
+    opacity: 0.82;
+    pointer-events: none;
+    will-change: transform, opacity;
+    transform: translateZ(0);
+    transition: background 0.8s ease, opacity 0.8s ease;
+}
+
+body[data-mode="dark"] .theme-aurora-glow,
+[data-mode="dark"] .theme-aurora-glow {
+    opacity: 0.88;
+    mix-blend-mode: screen;
+}
+
+body[data-mode="light"] .theme-aurora-glow,
+[data-mode="light"] .theme-aurora-glow {
+    opacity: 0.72;
+    mix-blend-mode: multiply;
+}
+
+.theme-aurora-blob-1 {
+    width: 58vw;
+    height: 58vw;
+    max-width: 800px;
+    max-height: 800px;
+    top: -15%;
+    left: -10%;
+    background: var(--theme-aurora-1);
+    animation: auroraFloat1 26s ease-in-out infinite alternate;
+}
+
+.theme-aurora-blob-2 {
+    width: 62vw;
+    height: 62vw;
+    max-width: 850px;
+    max-height: 850px;
+    bottom: -15%;
+    right: -10%;
+    background: var(--theme-aurora-2);
+    animation: auroraFloat2 32s ease-in-out infinite alternate;
+}
+
+.theme-aurora-blob-3 {
+    width: 46vw;
+    height: 46vw;
+    max-width: 640px;
+    max-height: 640px;
+    top: 32%;
+    left: 28%;
+    background: var(--theme-aurora-3);
+    animation: auroraFloat3 22s ease-in-out infinite alternate;
+}
+
+@keyframes auroraFloat1 {
+    0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+    50% { transform: translate3d(10vw, 8vh, 0) scale(1.15) rotate(45deg); }
+    100% { transform: translate3d(-5vw, 14vh, 0) scale(0.92) rotate(90deg); }
+}
+
+@keyframes auroraFloat2 {
+    0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+    50% { transform: translate3d(-10vw, -10vh, 0) scale(1.12) rotate(-55deg); }
+    100% { transform: translate3d(7vw, -6vh, 0) scale(0.96) rotate(-110deg); }
+}
+
+@keyframes auroraFloat3 {
+    0% { transform: translate3d(0, 0, 0) scale(0.92) rotate(0deg); opacity: 0.65; }
+    50% { transform: translate3d(-12vw, 9vh, 0) scale(1.18) rotate(50deg); opacity: 0.95; }
+    100% { transform: translate3d(9vw, -8vh, 0) scale(1) rotate(115deg); opacity: 0.72; }
+}
+
+.theme-animated-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .theme-aurora-blob-1,
+    .theme-aurora-blob-2,
+    .theme-aurora-blob-3 {
+        animation: none !important;
+    }
 }
 
 /* App Navbar Adaptability & Themed Profile Bar Graphics */
@@ -381,7 +524,8 @@ body.app-body {
 /* Page wrapper stacking context - do not trap modals inside lower stacking context */
 .main-wrapper {
     position: relative;
-    z-index: auto !important;
+    z-index: 1 !important;
+    background: transparent !important;
 }
 
 body.modal-open .main-wrapper {
@@ -2086,3 +2230,390 @@ body[data-mode="light"] .dropdown-item:focus {
 body[data-mode="light"] .dropdown-divider {
     border-top: 1px solid #e2e8f0 !important;
 }
+
+/* ==========================================================================
+   14. TIME LOGGING, EDITING FONTS & INTERACTIVE REAL CLOCK / CALENDAR ENGINE
+   Guarantees crisp typography and visual clock/calendar interaction across all themes
+   ========================================================================== */
+
+/* Fix Bootstrap Floating Label White-Blob Bug Globally */
+.form-floating > label::after {
+    background-color: transparent !important;
+    background: transparent !important;
+}
+.form-floating > label {
+    background-color: transparent !important;
+    background: transparent !important;
+    color: var(--theme-text-headings) !important;
+}
+
+/* Time Field Labels & Inputs */
+.time-field-label {
+    font-family: 'Outfit', 'Inter', sans-serif !important;
+    font-size: 0.92rem !important;
+    font-weight: 700 !important;
+    color: var(--theme-text-headings) !important;
+    letter-spacing: 0.01em;
+}
+
+.time-field-label i {
+    color: var(--theme-accent) !important;
+}
+
+.form-time-zone-note {
+    color: var(--theme-text-muted) !important;
+    font-size: 0.82rem !important;
+}
+
+/* Date & Time Input Picker Indicators (Calendar & Clock icons inside inputs) */
+input[type="date"],
+input[type="time"] {
+    cursor: pointer !important;
+    font-family: 'Inter', -apple-system, sans-serif !important;
+    font-weight: 600 !important;
+}
+
+body[data-mode="dark"] input[type="date"],
+body[data-mode="dark"] input[type="time"] {
+    color-scheme: dark !important;
+    background-color: var(--theme-input-bg) !important;
+    color: #ffffff !important;
+    border-color: var(--theme-input-border) !important;
+}
+
+body[data-mode="dark"] input[type="date"],
+body[data-mode="dark"] input[type="time"],
+[data-mode="dark"] input[type="date"],
+[data-mode="dark"] input[type="time"] {
+    color-scheme: dark !important;
+}
+
+body[data-mode="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+body[data-mode="dark"] input[type="time"]::-webkit-calendar-picker-indicator,
+[data-mode="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-mode="dark"] input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: brightness(1.8) contrast(1.1) !important;
+    cursor: pointer !important;
+    opacity: 0.95 !important;
+    padding: 4px !important;
+    border-radius: 4px !important;
+    transition: transform 0.15s ease, opacity 0.15s ease !important;
+}
+
+body[data-mode="dark"] input[type="date"]::-webkit-calendar-picker-indicator:hover,
+body[data-mode="dark"] input[type="time"]::-webkit-calendar-picker-indicator:hover,
+[data-mode="dark"] input[type="date"]::-webkit-calendar-picker-indicator:hover,
+[data-mode="dark"] input[type="time"]::-webkit-calendar-picker-indicator:hover {
+    transform: scale(1.15) !important;
+    opacity: 1 !important;
+}
+
+body[data-mode="light"] input[type="date"],
+body[data-mode="light"] input[type="time"] {
+    color-scheme: light !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+}
+
+body[data-mode="light"] input[type="date"]::-webkit-calendar-picker-indicator,
+body[data-mode="light"] input[type="time"]::-webkit-calendar-picker-indicator {
+    cursor: pointer !important;
+    opacity: 0.8 !important;
+    padding: 4px !important;
+    transition: transform 0.15s ease !important;
+}
+
+body[data-mode="light"] input[type="date"]::-webkit-calendar-picker-indicator:hover,
+body[data-mode="light"] input[type="time"]::-webkit-calendar-picker-indicator:hover {
+    transform: scale(1.15) !important;
+}
+
+/* Input Group Trigger Buttons (Calendar & Clock icon buttons next to inputs) */
+.btn-date-picker-trigger,
+.btn-clock-picker-trigger {
+    border-color: var(--theme-input-border) !important;
+    background-color: var(--theme-surface-glass) !important;
+    color: var(--theme-accent) !important;
+    font-size: 1rem !important;
+    padding: 0.5rem 0.85rem !important;
+    transition: all 0.2s ease !important;
+}
+
+.btn-date-picker-trigger:hover,
+.btn-clock-picker-trigger:hover {
+    background-color: var(--theme-accent) !important;
+    border-color: var(--theme-accent) !important;
+    color: var(--theme-accent-text) !important;
+    box-shadow: 0 0 10px var(--theme-accent-subtle) !important;
+}
+
+/* Time Modal Footer & Action Buttons */
+.time-modal-footer {
+    border-color: var(--theme-card-border) !important;
+}
+
+/* Time Log Items in Task Detail (Typography & Contrast) */
+.time-log-item {
+    background-color: var(--theme-surface-glass) !important;
+    border: 1px solid var(--theme-card-border) !important;
+}
+
+body[data-mode="dark"] .time-log-item {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+    border-color: var(--theme-card-border) !important;
+}
+
+.time-log-item .detail-value {
+    color: var(--theme-text-headings) !important;
+    font-weight: 700 !important;
+}
+
+.time-log-item .text-muted {
+    color: var(--theme-text-muted) !important;
+}
+
+.time-log-item .text-primary {
+    color: var(--theme-accent) !important;
+    font-weight: 600 !important;
+}
+
+/* --------------------------------------------------------------------------
+   INTERACTIVE REAL CLOCK PICKER POPUP (MODAL & DIAL)
+   -------------------------------------------------------------------------- */
+.clock-picker-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2500;
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.clock-picker-backdrop.show {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.clock-picker-dialog {
+    width: 320px;
+    max-width: 92vw;
+    border-radius: 24px;
+    background-color: var(--theme-card-bg);
+    border: 1px solid var(--theme-card-border);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+    transform: scale(0.9);
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    color: var(--theme-text-main);
+}
+
+.clock-picker-backdrop.show .clock-picker-dialog {
+    transform: scale(1);
+}
+
+.clock-picker-header {
+    padding: 1.25rem 1.25rem 0.85rem;
+    text-align: center;
+    border-bottom: 1px solid var(--theme-card-border);
+    background: var(--theme-surface-glass);
+}
+
+.clock-picker-title {
+    font-size: 0.8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--theme-text-muted);
+    margin-bottom: 0.6rem;
+}
+
+.clock-picker-time-display {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.85rem;
+}
+
+.clock-digits-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.clock-display-btn {
+    background: transparent;
+    border: none;
+    font-size: 2.4rem;
+    font-weight: 800;
+    font-family: 'Outfit', sans-serif;
+    color: var(--theme-text-muted);
+    cursor: pointer;
+    padding: 0.15rem 0.5rem;
+    border-radius: 12px;
+    line-height: 1.1;
+    transition: all 0.18s ease;
+}
+
+.clock-display-btn.active {
+    color: var(--theme-accent) !important;
+    background-color: var(--theme-accent-subtle) !important;
+}
+
+.clock-display-btn:hover {
+    color: var(--theme-accent);
+}
+
+.clock-display-colon {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--theme-text-headings);
+    user-select: none;
+    line-height: 1;
+}
+
+.clock-ampm-switch {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin-left: 0.4rem;
+}
+
+.clock-ampm-btn {
+    background: transparent;
+    border: 1px solid var(--theme-card-border);
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--theme-text-muted);
+    padding: 0.25rem 0.55rem;
+    cursor: pointer;
+    line-height: 1;
+    transition: all 0.18s ease;
+}
+
+.clock-ampm-btn.active {
+    background: var(--theme-accent) !important;
+    border-color: var(--theme-accent) !important;
+    color: var(--theme-accent-text) !important;
+    box-shadow: 0 0 10px var(--theme-accent-subtle);
+}
+
+.clock-picker-body {
+    padding: 1.5rem 1rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.clock-face {
+    width: 230px;
+    height: 230px;
+    border-radius: 50%;
+    position: relative;
+    user-select: none;
+    cursor: pointer;
+    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+
+body[data-mode="dark"] .clock-face {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+body[data-mode="light"] .clock-face {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+}
+
+.clock-center-dot {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--theme-accent);
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 5;
+    pointer-events: none;
+    box-shadow: 0 0 6px var(--theme-accent);
+}
+
+.clock-hand {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    transform-origin: 50% 50%;
+    transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 3;
+}
+
+.clock-hand-line {
+    position: absolute;
+    width: 2.5px;
+    height: 86px;
+    background: var(--theme-accent);
+    top: 29px;
+    left: calc(50% - 1.25px);
+}
+
+.clock-hand-pin {
+    position: absolute;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--theme-accent);
+    top: 12px;
+    left: calc(50% - 17px);
+    opacity: 0.95;
+    box-shadow: 0 0 12px var(--theme-accent-subtle);
+}
+
+.clock-numbers {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.clock-num {
+    position: absolute;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--theme-text-headings);
+    pointer-events: auto;
+    cursor: pointer;
+    transition: color 0.12s ease;
+    z-index: 4;
+}
+
+.clock-num.selected {
+    color: var(--theme-accent-text) !important;
+    font-weight: 800 !important;
+}
+
+.clock-picker-footer {
+    padding: 0.85rem 1.25rem 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--theme-card-border);
+}
+

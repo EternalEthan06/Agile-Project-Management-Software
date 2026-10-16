@@ -147,6 +147,7 @@ def move_task_endpoint(request, task_id):
             task_id=task_id,
             sprint_id=form.cleaned_data['sprint_id'],
             assignee_action=form.cleaned_data.get('assignee_action'),
+            new_assignee_id=form.cleaned_data.get('new_assignee_id'),
             changed_by=request.user,
         )
         if extra and extra.get('needs_assignee_decision'):
@@ -159,6 +160,7 @@ def move_task_endpoint(request, task_id):
                     'sprint_name': extra['sprint_name'],
                     'sprint_id': form.cleaned_data['sprint_id'],
                     'task_id': task_id,
+                    'sprint_members': extra.get('sprint_members', []),
                 }
             )
     except Task.DoesNotExist:
