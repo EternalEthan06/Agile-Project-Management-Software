@@ -1083,15 +1083,15 @@ body[data-mode="dark"] .dash-member-card:hover {
 {% block content %}
 <div class="container-fluid account-ui-page px-3 px-md-4 py-4 admin-dash-page">
 
-    <div class="d-flex border-bottom mb-4">
-        <a href="{% url 'backlog:product_backlog' %}" class="text-decoration-none py-2 px-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
+    <div class="d-flex flex-nowrap overflow-x-auto text-nowrap border-bottom mb-4 pb-1">
+        <a href="{% url 'backlog:product_backlog' %}" class="text-decoration-none py-2 px-3 px-sm-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
             Sprint Board
         </a>
-        <a href="{% url 'backlog:product_backlog_only' %}" class="text-decoration-none py-2 px-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
+        <a href="{% url 'backlog:product_backlog_only' %}" class="text-decoration-none py-2 px-3 px-sm-4 fw-semibold text-muted border-bottom border-transparent border-2 hover-bg-light" style="margin-bottom: -2px;">
             Product Backlog
         </a>
         {% if user.is_staff or user.is_superuser %}
-        <a href="{% url 'accounts:admin_dashboard' %}" class="text-decoration-none py-2 px-4 fw-semibold text-primary border-bottom border-primary border-2" style="margin-bottom: -2px;">
+        <a href="{% url 'accounts:admin_dashboard' %}" class="text-decoration-none py-2 px-3 px-sm-4 fw-semibold text-primary border-bottom border-primary border-2" style="margin-bottom: -2px;">
             <i class="bi bi-speedometer2 me-1"></i> Dashboard
         </a>
         {% endif %}
