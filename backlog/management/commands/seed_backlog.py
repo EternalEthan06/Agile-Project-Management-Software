@@ -59,10 +59,18 @@ class Command(BaseCommand):
         # 3. Create Sprints matching mockup with proper required dates (US-12 compliant)
         import datetime
         today = datetime.date.today()
+
+        def get_or_create_sprint(sprint_name, sprint_defaults):
+            sprint = Sprint.objects.filter(name=sprint_name, is_deleted=False).first()
+            if not sprint:
+                sprint = Sprint.objects.filter(name=sprint_name).first()
+            if not sprint:
+                sprint = Sprint.objects.create(name=sprint_name, **sprint_defaults)
+            return sprint
         
-        sprint1, _ = Sprint.objects.get_or_create(
-            name='Sprint 1',
-            defaults={
+        sprint1 = get_or_create_sprint(
+            'Sprint 1',
+            {
                 'status': 'completed',
                 'start_date': today - datetime.timedelta(days=28),
                 'end_date': today - datetime.timedelta(days=15),
@@ -93,9 +101,9 @@ class Command(BaseCommand):
             h5 = SprintHistory.objects.create(sprint=sprint1, changed_by=admin_user, description="Admin updated status to 'Completed'")
             h5.timestamp = t3; h5.save(update_fields=['timestamp'])
 
-        sprint2, _ = Sprint.objects.get_or_create(
-            name='Sprint 2',
-            defaults={
+        sprint2 = get_or_create_sprint(
+            'Sprint 2',
+            {
                 'status': 'completed',
                 'start_date': today - datetime.timedelta(days=14),
                 'end_date': today - datetime.timedelta(days=1),
@@ -125,9 +133,9 @@ class Command(BaseCommand):
             h5 = SprintHistory.objects.create(sprint=sprint2, changed_by=admin_user, description="Admin updated status to 'Completed'")
             h5.timestamp = t2; h5.save(update_fields=['timestamp'])
 
-        sprint3, _ = Sprint.objects.get_or_create(
-            name='Sprint 3',
-            defaults={
+        sprint3 = get_or_create_sprint(
+            'Sprint 3',
+            {
                 'status': 'active',
                 'start_date': today,
                 'end_date': today + datetime.timedelta(days=13),

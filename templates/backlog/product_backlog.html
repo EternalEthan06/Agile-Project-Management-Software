@@ -154,6 +154,17 @@
                             </select>
                         </div>
 
+                        <!-- View Toggle Switch -->
+                        <div class="view-toggle-wrapper d-flex align-items-center gap-2" title="Toggle between List View and Card View">
+                            <span class="view-toggle-label" id="viewLabelCard">Card View</span>
+                            <label class="view-toggle-switch" for="viewToggle" aria-label="Toggle card view">
+                                <input type="checkbox" id="viewToggle">
+                                <span class="view-toggle-track">
+                                    <span class="view-toggle-thumb"></span>
+                                </span>
+                            </label>
+                        </div>
+
                         <!-- Create Sprint Button for staff/admin -->
                         {% if user.is_staff or user.is_superuser %}
                         <a href="{% url 'backlog:create_sprint' %}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 shadow-sm px-3" id="createSprintHeaderBtn">

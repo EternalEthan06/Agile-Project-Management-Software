@@ -2,16 +2,16 @@
     <defs>
         <radialGradient id="fireflyNav" cx="0.5" cy="0.5" r="0.5">
             <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
-            <stop offset="40%" stop-color="#34d399" stop-opacity="0.75"/>
-            <stop offset="100%" stop-color="#047857" stop-opacity="0"/>
+            <stop offset="40%" stop-color="#f59e0b" stop-opacity="0.85"/>
+            <stop offset="100%" stop-color="#b45309" stop-opacity="0"/>
         </radialGradient>
         <linearGradient id="forestDarkTree" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#064e3b" stop-opacity="0.9"/>
             <stop offset="100%" stop-color="#022c22" stop-opacity="0.95"/>
         </linearGradient>
     </defs>
-    <!-- Midnight Crescent Moon -->
-    <path d="M70 12 A 12 12 0 0 0 82 24 A 10 10 0 0 1 70 12 Z" fill="#6ee7b7" opacity="0.85"/>
+    <!-- Midnight Crescent Moon (Warm Golden Amber) -->
+    <path d="M70 12 A 12 12 0 0 0 82 24 A 10 10 0 0 1 70 12 Z" fill="#fef08a" opacity="0.9"/>
     <!-- Midnight Evergreen Pines -->
     <polygon points="148,22 142,32 154,32" fill="url(#forestDarkTree)" stroke="#065f46" stroke-width="0.5"/>
     <polygon points="148,28 140,40 156,40" fill="url(#forestDarkTree)"/>

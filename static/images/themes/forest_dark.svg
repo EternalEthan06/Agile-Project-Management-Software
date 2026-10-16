@@ -7,8 +7,9 @@
       <stop offset="100%" stop-color="#04120b"/>
     </linearGradient>
     <radialGradient id="emeraldMoon" cx="70%" cy="20%" r="35%">
-      <stop offset="0%" stop-color="#34d399" stop-opacity="0.35"/>
-      <stop offset="50%" stop-color="#059669" stop-opacity="0.15"/>
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.35"/>
+      <stop offset="30%" stop-color="#34d399" stop-opacity="0.2"/>
+      <stop offset="70%" stop-color="#059669" stop-opacity="0.08"/>
       <stop offset="100%" stop-color="#020d07" stop-opacity="0"/>
     </radialGradient>
     <filter id="fireflyGlow" x="-50%" y="-50%" width="200%" height="200%">
@@ -20,8 +21,8 @@
   <rect width="1920" height="1080" fill="url(#forestNightSky)"/>
   <circle cx="1340" cy="220" r="300" fill="url(#emeraldMoon)"/>
 
-  <!-- Crescent Mystical Moon Silhouette -->
-  <circle cx="1340" cy="220" r="65" fill="#a7f3d0" opacity="0.8"/>
+  <!-- Crescent Mystical Golden-Emerald Moon Silhouette -->
+  <circle cx="1340" cy="220" r="65" fill="#fef08a" opacity="0.85"/>
   <circle cx="1360" cy="205" r="58" fill="#051c11"/>
 
   <!-- Layer 1: Distant Misty Pine Ridges -->
@@ -44,30 +45,30 @@
   <!-- Layer 3: Foreground Dark Woods Silhouette -->
   <path d="M-50,770 Q400,700 950,780 T2020,740 L2020,1100 L-50,1100 Z" fill="#030f07"/>
 
-  <!-- Bioluminescent Fireflies with Soft Radial Glow -->
+  <!-- Bioluminescent Warm Amber & Gold Fireflies with Soft Radial Glow -->
   <!-- Firefly 1 -->
-  <circle cx="280" cy="480" r="14" fill="#34d399" opacity="0.3" filter="url(#fireflyGlow)"/>
-  <circle cx="280" cy="480" r="3.5" fill="#a7f3d0"/>
+  <circle cx="280" cy="480" r="16" fill="#f59e0b" opacity="0.45" filter="url(#fireflyGlow)"/>
+  <circle cx="280" cy="480" r="4" fill="#fef08a"/>
 
   <!-- Firefly 2 -->
-  <circle cx="590" cy="420" r="18" fill="#10b981" opacity="0.35" filter="url(#fireflyGlow)"/>
-  <circle cx="590" cy="420" r="4.5" fill="#d1fae5"/>
+  <circle cx="590" cy="420" r="20" fill="#fbbf24" opacity="0.5" filter="url(#fireflyGlow)"/>
+  <circle cx="590" cy="420" r="5" fill="#ffffff"/>
 
   <!-- Firefly 3 -->
-  <circle cx="890" cy="510" r="12" fill="#34d399" opacity="0.3" filter="url(#fireflyGlow)"/>
-  <circle cx="890" cy="510" r="3" fill="#a7f3d0"/>
+  <circle cx="890" cy="510" r="14" fill="#84cc16" opacity="0.4" filter="url(#fireflyGlow)"/>
+  <circle cx="890" cy="510" r="3.5" fill="#fef08a"/>
 
   <!-- Firefly 4 -->
-  <circle cx="1180" cy="440" r="16" fill="#10b981" opacity="0.35" filter="url(#fireflyGlow)"/>
-  <circle cx="1180" cy="440" r="4" fill="#ecfdf5"/>
+  <circle cx="1180" cy="440" r="18" fill="#f59e0b" opacity="0.45" filter="url(#fireflyGlow)"/>
+  <circle cx="1180" cy="440" r="4.5" fill="#fef9c3"/>
 
   <!-- Firefly 5 -->
-  <circle cx="1520" cy="490" r="15" fill="#34d399" opacity="0.35" filter="url(#fireflyGlow)"/>
-  <circle cx="1520" cy="490" r="4" fill="#a7f3d0"/>
+  <circle cx="1520" cy="490" r="16" fill="#fbbf24" opacity="0.45" filter="url(#fireflyGlow)"/>
+  <circle cx="1520" cy="490" r="4" fill="#fef08a"/>
 
   <!-- Firefly 6 -->
-  <circle cx="1740" cy="410" r="12" fill="#10b981" opacity="0.3" filter="url(#fireflyGlow)"/>
-  <circle cx="1740" cy="410" r="3" fill="#d1fae5"/>
+  <circle cx="1740" cy="410" r="14" fill="#a3e635" opacity="0.4" filter="url(#fireflyGlow)"/>
+  <circle cx="1740" cy="410" r="3.5" fill="#ffffff"/>
 
   <!-- Distant Starlight -->
   <circle cx="340" cy="180" r="1.5" fill="#ffffff" opacity="0.75"/>

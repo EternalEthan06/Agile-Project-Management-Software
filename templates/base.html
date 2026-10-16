@@ -24,6 +24,14 @@
 
 <body class="app-body" data-theme="{{ user_theme|default:'zara_larsson' }}" data-mode="{{ user_mode|default:'light' }}">
 
+    <!-- Animated Atmospheric Background Layer (Theme & Mode Responsive) -->
+    <div class="theme-animated-bg-container" id="themeAnimatedBgContainer" aria-hidden="true">
+        <div class="theme-aurora-glow theme-aurora-blob-1"></div>
+        <div class="theme-aurora-glow theme-aurora-blob-2"></div>
+        <div class="theme-aurora-glow theme-aurora-blob-3"></div>
+        <canvas id="themeAnimatedCanvas" class="theme-animated-canvas"></canvas>
+    </div>
+
     <!-- Top App Navigation Bar (Light blue header matching wireframe) -->
     <nav class="navbar navbar-expand-lg app-navbar shadow-sm sticky-top">
         <div class="container-fluid px-4">
@@ -91,6 +99,20 @@
                                 <div class="btn btn-sm btn-primary py-0 px-2 fs-8 rounded-pill" id="themePreviewMiniButton" style="font-size: 0.65rem;">
                                     Active
                                 </div>
+                            </div>
+                        </div>
+
+                        <!-- Ambient Animation Live Toggle Switch -->
+                        <div class="d-flex align-items-center justify-content-between py-2 px-2 my-2 border-top border-bottom" style="border-color: var(--theme-card-border) !important;">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-stars text-warning fs-6"></i>
+                                <div>
+                                    <div class="fw-bold" style="font-size: 0.76rem; color: var(--theme-text-headings);">Ambient Motion</div>
+                                    <div class="text-muted" style="font-size: 0.68rem;">Theme-adaptive live animation</div>
+                                </div>
+                            </div>
+                            <div class="form-check form-switch mb-0">
+                                <input class="form-check-input" type="checkbox" role="switch" id="themeAnimationToggle" checked title="Toggle background animations">
                             </div>
                         </div>
 
@@ -205,6 +227,7 @@
     <script>
         window.AGILEFLOW_THEME_UPDATE_URL = "{% url 'accounts:update_theme_preference' %}";
     </script>
+    <script src="{% static 'js/animated_background.js' %}?v=1.1"></script>
     <script src="{% static 'js/theme_manager.js' %}?v=1.1"></script>
     <script src="{% static 'js/date_time_picker.js' %}?v=1.0"></script>
     {% block extra_js %}{% endblock %}
