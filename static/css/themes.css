@@ -2137,18 +2137,31 @@ body[data-mode="dark"] input[type="time"] {
     border-color: var(--theme-input-border) !important;
 }
 
+body[data-mode="dark"] input[type="date"],
+body[data-mode="dark"] input[type="time"],
+[data-mode="dark"] input[type="date"],
+[data-mode="dark"] input[type="time"] {
+    color-scheme: dark !important;
+}
+
 body[data-mode="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
-body[data-mode="dark"] input[type="time"]::-webkit-calendar-picker-indicator {
-    filter: invert(1) brightness(1.9) !important;
+body[data-mode="dark"] input[type="time"]::-webkit-calendar-picker-indicator,
+[data-mode="dark"] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-mode="dark"] input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: brightness(1.8) contrast(1.1) !important;
     cursor: pointer !important;
     opacity: 0.95 !important;
     padding: 4px !important;
-    transition: transform 0.15s ease !important;
+    border-radius: 4px !important;
+    transition: transform 0.15s ease, opacity 0.15s ease !important;
 }
 
 body[data-mode="dark"] input[type="date"]::-webkit-calendar-picker-indicator:hover,
-body[data-mode="dark"] input[type="time"]::-webkit-calendar-picker-indicator:hover {
+body[data-mode="dark"] input[type="time"]::-webkit-calendar-picker-indicator:hover,
+[data-mode="dark"] input[type="date"]::-webkit-calendar-picker-indicator:hover,
+[data-mode="dark"] input[type="time"]::-webkit-calendar-picker-indicator:hover {
     transform: scale(1.15) !important;
+    opacity: 1 !important;
 }
 
 body[data-mode="light"] input[type="date"],

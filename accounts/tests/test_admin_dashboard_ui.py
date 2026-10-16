@@ -340,5 +340,51 @@ class AdminDashboardUITests(TestCase):
         )
         self.assertEqual(response.status_code, 403)
 
+    def test_admin_dashboard_no_task_assignment_controls_in_add_member_or_roster(self):
+        """Adding team members cannot assign tasks, dashboard cannot assign tasks, and calendar visibility styles are present."""
+        self.client.force_login(self.admin_user)
+        response = self.client.get(self.dashboard_url)
+        content = response.content.decode()
+
+        # Add member modal must NOT contain initial task assignment
+        self.assertNotIn('id="selectPresetTask"', content)
+        self.assertNotIn('Assign Initial Task', content)
+
+        # Dashboard user summary must NOT contain Assign Task button
+        self.assertNotIn('id="btnSummaryAssignTask"', content)
+
+        # modalAssignTask must be disabled/hidden with d-none
+        self.assertIn('id="modalAssignTask"', content)
+        self.assertIn('class="modal fade d-none"', content)
+
+        # Database task helper must be defined in script
+        self.assertIn('getMemberDatabaseTasks', content)
+
+        # Calendar and clock period input visibility styles must be present
+        self.assertIn('dash-timeline-input', content)
+        self.assertIn('color-scheme: dark !important;', content)
+        self.assertIn('color-scheme: light !important;', content)
+        self.assertIn('webkit-calendar-picker-indicator', content)
+
+    def test_admin_dashboard_tasks_assigned_from_database(self):
+        """Tasks assigned are determined dynamically from database backlog tasks."""
+        self.client.force_login(self.admin_user)
+        task = Task.objects.create(
+            title="Database Driven Task",
+            assignee=self.member_user,
+            status="in_progress",
+        )
+        response = self.client.get(self.dashboard_url)
+        self.assertEqual(response.status_code, 200)
+
+        # Context contains backlog_tasks from database
+        self.assertIn("backlog_tasks", response.context)
+        tasks_in_context = response.context["backlog_tasks"]
+        db_task_entry = next((t for t in tasks_in_context if t["id"] == task.id), None)
+        self.assertIsNotNone(db_task_entry)
+        self.assertEqual(db_task_entry["title"], "Database Driven Task")
+        self.assertEqual(db_task_entry["assignee_id"], self.member_user.id)
+        self.assertEqual(db_task_entry["assignee_username"], self.member_user.username)
+
 
 
