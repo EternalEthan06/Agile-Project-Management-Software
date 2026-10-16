@@ -150,11 +150,11 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow rounded-4">
       <div class="modal-header border-bottom-0 pb-0 pt-4 px-4">
-        <h4 class="modal-title fw-bold text-dark" id="recordTimeModalLabel">Record Time Spent</h4>
+        <h4 class="modal-title fw-bold" id="recordTimeModalLabel" style="color: var(--theme-text-headings);">Record Time Spent</h4>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body px-4 pb-4 pt-3">
-        <p class="text-muted mb-4">Log the hours you spent working on <strong>{{ task.title }}</strong>.</p>
+        <p class="text-muted mb-4">Log the hours you spent working on <strong style="color: var(--theme-text-headings);">{{ task.title }}</strong>.</p>
         <form method="post" action="{% url 'backlog:record_task_time' task.id %}" class="work-session-form">
           {% csrf_token %}
           {% include "backlog/_work_session_form.html" with form=time_form submit_label="Record Time" %}
@@ -169,7 +169,7 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content border-0 shadow rounded-4">
       <div class="modal-header border-bottom-0 pb-0 pt-4 px-4">
-        <h4 class="modal-title fw-bold text-dark" id="editTimeModalLabel">Edit Time Spent</h4>
+        <h4 class="modal-title fw-bold" id="editTimeModalLabel" style="color: var(--theme-text-headings);">Edit Time Spent</h4>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body px-4 pb-4 pt-3">
