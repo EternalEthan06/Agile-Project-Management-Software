@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
+from accounts.models import AccountSecurity
 from backlog.models import Tag, Sprint, Task, SprintHistory, TaskWorkSession
 
 
@@ -38,6 +39,7 @@ class Command(BaseCommand):
             # Set the password properly so you can actually log in!
             user.set_password('password123')
             user.save()
+            AccountSecurity.objects.update_or_create(user=user, defaults={'must_change_password': True})
             user_objs[username] = user
 
         user_chloe = user_objs['chloe']
