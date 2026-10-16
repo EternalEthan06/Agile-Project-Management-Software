@@ -1423,9 +1423,9 @@ body[data-mode="dark"] .dash-member-card:hover {
                 </div>
 
                 <div class="mb-3">
-                    <label for="inputAssignTaskTitle" class="form-label fw-semibold" style="color: var(--theme-text-headings);">Assign Initial Task (Optional)</label>
-                    <select class="form-select dash-timeline-input w-100 mb-2" id="selectPresetTask">
-                        <option value="" selected>-- Select from Sprint Backlog or type below --</option>
+                    <label for="selectPresetTask" class="form-label fw-semibold" style="color: var(--theme-text-headings);">Assign Initial Task (Optional)</label>
+                    <select class="form-select dash-timeline-input w-100" id="selectPresetTask">
+                        <option value="" selected>-- Select from Sprint Backlog (Optional) --</option>
                         {% for t in backlog_tasks %}
                         <option value="Task {{ t.id }}: {{ t.title }}">Task {{ t.id }}: {{ t.title }}{% if t.status %} [{{ t.status }}]{% endif %}</option>
                         {% empty %}
@@ -1438,7 +1438,6 @@ body[data-mode="dark"] .dash-member-card:hover {
                         <option value="Task 7: Implement Analytics">Task 7: Implement Analytics</option>
                         {% endfor %}
                     </select>
-                    <input type="text" class="form-control dash-timeline-input w-100" id="inputAssignTaskTitle" placeholder="Or enter custom task name...">
                 </div>
             </div>
             <div class="modal-footer border-top" style="border-color: var(--theme-card-border) !important;">
@@ -1488,8 +1487,8 @@ body[data-mode="dark"] .dash-member-card:hover {
             <div class="modal-body p-4">
                 <div class="mb-3">
                     <label for="selectQuickTask" class="form-label fw-semibold" style="color: var(--theme-text-headings);">Select Backlog Task</label>
-                    <select class="form-select dash-timeline-input w-100 mb-2" id="selectQuickTask">
-                        <option value="" selected>-- Select from Sprint Backlog or type below --</option>
+                    <select class="form-select dash-timeline-input w-100" id="selectQuickTask">
+                        <option value="" selected>-- Select from Sprint Backlog --</option>
                         {% for t in backlog_tasks %}
                         <option value="Task {{ t.id }}: {{ t.title }}">Task {{ t.id }}: {{ t.title }}{% if t.status %} [{{ t.status }}]{% endif %}</option>
                         {% empty %}
@@ -1502,7 +1501,6 @@ body[data-mode="dark"] .dash-member-card:hover {
                         <option value="Task 7: Implement Analytics">Task 7: Implement Analytics</option>
                         {% endfor %}
                     </select>
-                    <input type="text" class="form-control dash-timeline-input w-100" id="inputQuickCustomTask" placeholder="Or enter new task title...">
                 </div>
             </div>
             <div class="modal-footer border-top" style="border-color: var(--theme-card-border) !important;">
@@ -2013,8 +2011,6 @@ function initAdminDashboard() {
                     if (labelDisplay) labelDisplay.textContent = `${member.name} (${selectedTeam})`;
                     const qSelect = document.getElementById("selectQuickTask");
                     if (qSelect) qSelect.value = "";
-                    const qInput = document.getElementById("inputQuickCustomTask");
-                    if (qInput) qInput.value = "";
                     showModalById("modalAssignTask");
                 }
                 return;
@@ -2074,20 +2070,10 @@ function initAdminDashboard() {
         btnConfirmQuickAssignTask.addEventListener("click", function () {
             if (memberIndexPendingTask !== null && teamsData[selectedTeam]) {
                 const select = document.getElementById("selectQuickTask");
-                const input = document.getElementById("inputQuickCustomTask");
-                const taskTitle = input ? input.value.trim() : (select ? select.value.trim() : "");
+                const finalTitle = select ? select.value.trim() : "";
 
-                if (!taskTitle && select) {
-                    const fallbackTitle = select.value.trim();
-                    if (!fallbackTitle) {
-                        alert("Please select or type a task name.");
-                        return;
-                    }
-                }
-
-                const finalTitle = taskTitle || (select ? select.value.trim() : "");
                 if (!finalTitle) {
-                    alert("Please select or type a task name.");
+                    alert("Please select a task from the list.");
                     return;
                 }
 
@@ -2700,8 +2686,6 @@ function initAdminDashboard() {
                 if (labelDisplay) labelDisplay.textContent = `${currentSummaryMember} (${selectedTeam})`;
                 const qSelect = document.getElementById("selectQuickTask");
                 if (qSelect) qSelect.value = "";
-                const qInput = document.getElementById("inputQuickCustomTask");
-                if (qInput) qInput.value = "";
                 showModalById("modalAssignTask");
             } else {
                 alert(`Please switch to the team where ${currentSummaryMember} is located.`);
@@ -2716,8 +2700,6 @@ function initAdminDashboard() {
             if (selectAddUser) selectAddUser.value = "";
             const selectPresetTask = document.getElementById("selectPresetTask");
             if (selectPresetTask) selectPresetTask.value = "";
-            const inputAssignTaskTitle = document.getElementById("inputAssignTaskTitle");
-            if (inputAssignTaskTitle) inputAssignTaskTitle.value = "";
             const customFields = document.getElementById("customUserFields");
             if (customFields) customFields.classList.add("d-none");
             showModalById("modalAddTeamMember");
@@ -2739,23 +2721,12 @@ function initAdminDashboard() {
         });
     }
 
-    // Preset task helper
-    const selectPresetTask = document.getElementById("selectPresetTask");
-    if (selectPresetTask) {
-        selectPresetTask.addEventListener("change", function () {
-            const input = document.getElementById("inputAssignTaskTitle");
-            if (input && this.value) {
-                input.value = this.value;
-            }
-        });
-    }
-
     // Confirm Add Team Member
     const btnConfirmAddMember = document.getElementById("btnConfirmAddMember");
     if (btnConfirmAddMember) {
         btnConfirmAddMember.addEventListener("click", function () {
             const select = document.getElementById("selectAddUser");
-            const taskInput = document.getElementById("inputAssignTaskTitle");
+            const selectTask = document.getElementById("selectPresetTask");
 
             if (!select || !select.value) {
                 alert("Please select a registered user or choose custom member.");
@@ -2780,7 +2751,7 @@ function initAdminDashboard() {
                 [username, name, email] = select.value.split("|");
             }
 
-            const taskTitle = taskInput ? taskInput.value.trim() : "";
+            const taskTitle = selectTask ? selectTask.value.trim() : "";
 
             if (!teamsData[selectedTeam]) teamsData[selectedTeam] = [];
 
@@ -2805,7 +2776,7 @@ function initAdminDashboard() {
             renderTeamAnalytics(selectedTeam);
 
             select.value = "";
-            if (taskInput) taskInput.value = "";
+            if (selectTask) selectTask.value = "";
             const customDiv = document.getElementById("customUserFields");
             if (customDiv) customDiv.classList.add("d-none");
             hideModalById("modalAddTeamMember");
