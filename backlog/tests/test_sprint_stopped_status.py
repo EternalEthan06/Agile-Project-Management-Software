@@ -59,25 +59,27 @@ class SprintStoppedStatusTests(TestCase):
         self.not_started_sprint.refresh_from_db()
         self.assertEqual(self.not_started_sprint.status, "not_started")
 
-    def test_stopped_sprint_can_be_set_back_to_active(self):
-        """A stopped sprint should be reactivatable (set back to active)."""
+    def test_stopped_sprint_cannot_be_set_back_to_active(self):
+        """A stopped sprint cannot be reactivated (set back to active)."""
         self.active_sprint.status = "stopped"
         self.active_sprint.save(update_fields=["status"])
 
         response = self._set_status(self.active_sprint, "active")
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("A cancelled Sprint cannot be changed anymore.", response.json()["errors"]["status"])
         self.active_sprint.refresh_from_db()
-        self.assertEqual(self.active_sprint.status, "active")
+        self.assertEqual(self.active_sprint.status, "stopped")
 
-    def test_stopped_sprint_can_be_set_to_completed(self):
-        """A stopped sprint can be set to completed."""
+    def test_stopped_sprint_cannot_be_set_to_completed(self):
+        """A stopped sprint cannot be set to completed."""
         self.active_sprint.status = "stopped"
         self.active_sprint.save(update_fields=["status"])
 
         response = self._set_status(self.active_sprint, "completed")
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("A cancelled Sprint cannot be changed anymore.", response.json()["errors"]["status"])
         self.active_sprint.refresh_from_db()
-        self.assertEqual(self.active_sprint.status, "completed")
+        self.assertEqual(self.active_sprint.status, "stopped")
 
     def test_stopping_active_sprint_allows_new_sprint_to_become_active(self):
         """Stopping an active sprint should allow a not-started sprint to become active."""

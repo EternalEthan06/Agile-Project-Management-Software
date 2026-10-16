@@ -69,6 +69,15 @@ def move_task(*, task_id, sprint_id, changed_by, assignee_action=None):
                 }
             ) from error
 
+    if task.status == 'completed':
+        raise ValidationError(
+            {
+                'task': (
+                    'A completed task cannot be moved.'
+                )
+            }
+        )
+
     if target_sprint is not None:
         if target_sprint.status in ['stopped', 'cancelled', 'completed']:
             status_display = 'Cancelled' if target_sprint.status in ['stopped', 'cancelled'] else 'Completed'
@@ -82,11 +91,12 @@ def move_task(*, task_id, sprint_id, changed_by, assignee_action=None):
         check_sprint_permission(target_sprint, changed_by)
 
     if old_sprint:
-        if old_sprint.status == 'completed':
+        if old_sprint.status in ['completed', 'stopped', 'cancelled']:
+            status_display = 'Cancelled' if old_sprint.status in ['stopped', 'cancelled'] else 'Completed'
             raise ValidationError(
                 {
                     'task': (
-                        'Tasks cannot be moved out of a completed Sprint.'
+                        f'Tasks cannot be moved out of a {status_display} Sprint.'
                     )
                 }
             )
@@ -204,12 +214,31 @@ def change_sprint_task_status(
             }
         )
 
+    if task.sprint.status in ['completed', 'stopped', 'cancelled']:
+        status_display = 'cancelled' if task.sprint.status in ['stopped', 'cancelled'] else 'completed'
+        raise ValidationError(
+            {
+                'task': (
+                    f'Task status cannot be changed in a {status_display} Sprint.'
+                )
+            }
+        )
+
     if task.sprint.status != 'active':
         raise ValidationError(
             {
                 'task': (
                     'Task status can only be changed in '
                     'an active Sprint.'
+                )
+            }
+        )
+
+    if task.status == 'completed' and status != 'completed':
+        raise ValidationError(
+            {
+                'task': (
+                    'A completed task cannot change its status.'
                 )
             }
         )
@@ -356,11 +385,12 @@ def change_sprint_status(*, sprint_id, status, changed_by=None):
             }
         )
 
-    # AC: A completed sprint cannot be changed anymore
-    if current_status == 'completed':
+    # AC: A completed or cancelled sprint cannot be changed anymore
+    if current_status in ['completed', 'stopped']:
+        status_display = 'cancelled' if current_status == 'stopped' else 'completed'
         raise ValidationError(
             {
-                'status': 'A completed Sprint cannot be changed anymore.'
+                'status': f'A {status_display} Sprint cannot be changed anymore.'
             }
         )
 

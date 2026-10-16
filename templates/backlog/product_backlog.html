@@ -189,8 +189,8 @@
 
                             <div class="backlog-items-wrapper">
                                 {% for task in product_tasks %}
-                                <div class="backlog-task-row bg-white border rounded shadow-sm mb-2" style="grid-template-columns: 1fr 100px 90px 45px;" draggable="true" data-task-id="{{ task.id }}">
-                                    <a href="{% url 'backlog:task_detail' task.id %}" draggable="true" data-task-id="{{ task.id }}" class="task-name-box border-0 text-decoration-none shadow-none align-items-center" style="min-width: 0;" title="{{ task.title }}">
+                                <div class="backlog-task-row bg-white border rounded shadow-sm mb-2" style="grid-template-columns: 1fr 100px 90px 45px;" draggable="{% if task.status != 'completed' %}true{% else %}false{% endif %}" data-task-id="{{ task.id }}">
+                                    <a href="{% url 'backlog:task_detail' task.id %}" draggable="{% if task.status != 'completed' %}true{% else %}false{% endif %}" data-task-id="{{ task.id }}" class="task-name-box border-0 text-decoration-none shadow-none align-items-center" style="min-width: 0;" title="{{ task.title }}">
                                         <div class="d-flex align-items-center gap-2 w-100" style="min-width: 0;">
                                             {% if task.item_type == 'bug' %}
                                                 <span class="badge bg-danger-subtle text-danger rounded-pill px-2 py-1 fs-8 fw-bold flex-shrink-0">Bug</span>
@@ -233,7 +233,7 @@
                     <div class="card-view-container" style="display: none;">
                         <div class="card-view-grid" style="grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));">
                             {% for task in product_tasks %}
-                            <div class="task-card priority-card-{{ task.priority }} text-decoration-none" draggable="true" data-task-id="{{ task.id }}">
+                            <div class="task-card priority-card-{{ task.priority }} text-decoration-none" draggable="{% if task.status != 'completed' %}true{% else %}false{% endif %}" data-task-id="{{ task.id }}">
                                 <div class="task-card-header">
                                     {% if task.item_type == 'bug' %}
                                         <span class="task-card-type-badge task-card-type-bug"><i class="bi bi-bug-fill"></i> Bug</span>
@@ -242,7 +242,7 @@
                                     {% endif %}
                                     <span class="task-card-points">{{ task.story_points }}</span>
                                 </div>
-                                <a href="{% url 'backlog:task_detail' task.id %}" draggable="true" data-task-id="{{ task.id }}" class="task-card-title text-dark text-decoration-none d-block">{{ task.title }}</a>
+                                <a href="{% url 'backlog:task_detail' task.id %}" draggable="{% if task.status != 'completed' %}true{% else %}false{% endif %}" data-task-id="{{ task.id }}" class="task-card-title text-dark text-decoration-none d-block">{{ task.title }}</a>
                                 <div class="task-card-divider my-2"></div>
                                 <div class="task-card-tags">
                                     {% for tag in task.tags.all %}<span class="task-card-tag">{{ tag.name }}</span>{% empty %}<span class="task-card-no-tag">No tags</span>{% endfor %}
@@ -287,7 +287,7 @@
                             <div class="sprint-header d-flex justify-content-between align-items-center p-2 border-bottom bg-light rounded-top user-select-none" style="cursor: pointer;" onclick="toggleSprintCollapse(event, 'sprintCollapse{{ sprint.id }}')" aria-expanded="{% if selected_sprint or sprint.status == 'active' %}true{% else %}false{% endif %}">
                                 <div class="d-flex align-items-center gap-2">
                                     <i class="bi bi-chevron-down text-muted ms-1 sprint-chevron" style="transition: transform 0.2s; font-size: 0.95rem; {% if sprint.status != 'active' %}transform: rotate(-90deg);{% endif %}"></i>
-                                    <span class="fs-6 mb-0 fw-bold text-dark sprint-name-title" style="cursor: pointer;" {% if sprint.status != 'completed' %}{% if user.is_staff or user.is_superuser or sprint.can_edit %}ondblclick="event.stopPropagation(); window.location.href='{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}';" title="Double-click to edit sprint"{% endif %}{% endif %}>
+                                    <span class="fs-6 mb-0 fw-bold text-dark sprint-name-title" style="cursor: pointer;" {% if sprint.status not in 'completed stopped cancelled' %}{% if user.is_staff or user.is_superuser or sprint.can_edit %}ondblclick="event.stopPropagation(); window.location.href='{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}';" title="Double-click to edit sprint"{% endif %}{% endif %}>
                                         {{ sprint.name }}
                                     </span>
                                 </div>
@@ -371,7 +371,7 @@
                                             </div>
 
                                             <div class="d-flex align-items-center p-1">
-                                                {% if sprint.can_edit %}
+                                                {% if sprint.can_edit and sprint.status not in 'completed stopped cancelled' and task.status != 'completed' %}
                                                 <form action="{% url 'backlog:update_task_status' task.id %}" method="POST" class="w-100 m-0 p-0">
                                                     {% csrf_token %}
                                                     <input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -399,7 +399,7 @@
                             <div class="card-view-container" style="display: none;">
                                 <div class="card-view-grid" style="grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));">
                                     {% for task in sprint.filtered_tasks %}
-                                    <div class="task-card priority-card-{{ task.priority }} text-decoration-none" {% if sprint.can_drag %}draggable="true"{% endif %} data-task-id="{{ task.id }}">
+                                    <div class="task-card priority-card-{{ task.priority }} text-decoration-none" {% if sprint.can_drag and task.status != 'completed' %}draggable="true"{% endif %} data-task-id="{{ task.id }}">
                                         <div class="task-card-header">
                                             {% if task.item_type == 'bug' %}
                                                 <span class="task-card-type-badge task-card-type-bug"><i class="bi bi-bug-fill"></i> Bug</span>
@@ -408,7 +408,7 @@
                                             {% endif %}
                                             <span class="task-card-points">{{ task.story_points }}</span>
                                         </div>
-                                        <a href="{% url 'backlog:task_detail' task.id %}" draggable="{% if not task.sprint or sprint.can_drag %}true{% else %}false{% endif %}" data-task-id="{{ task.id }}" class="task-card-title text-dark text-decoration-none d-block">{{ task.title }}</a>
+                                        <a href="{% url 'backlog:task_detail' task.id %}" draggable="{% if sprint.can_drag and task.status != 'completed' %}true{% else %}false{% endif %}" data-task-id="{{ task.id }}" class="task-card-title text-dark text-decoration-none d-block">{{ task.title }}</a>
                                         <div class="task-card-divider my-2"></div>
                                         <div class="task-card-tags">
                                             {% for tag in task.tags.all %}<span class="task-card-tag">{{ tag.name }}</span>{% empty %}<span class="task-card-no-tag">No tags</span>{% endfor %}
@@ -416,7 +416,7 @@
                                         <div class="task-card-footer mt-2 mb-2">
                                             <span class="task-card-priority-label">{{ task.get_priority_display }}</span>
                                         </div>
-                                        {% if sprint.can_edit %}
+                                        {% if sprint.can_edit and sprint.status not in 'completed stopped cancelled' and task.status != 'completed' %}
                                         <form action="{% url 'backlog:update_task_status' task.id %}" method="POST" class="w-100 m-0 p-0 border-top pt-2 mt-2">
                                             {% csrf_token %}
                                             <input type="hidden" name="next" value="{{ request.get_full_path }}">
