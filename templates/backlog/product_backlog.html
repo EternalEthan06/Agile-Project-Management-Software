@@ -19,6 +19,12 @@
         outline: 2px dashed #0d6efd !important;
         outline-offset: -2px;
     }
+    .dropzone.sprint-drop-blocked {
+        background-color: #fef2f2 !important;
+        outline: 2px dashed #ef4444 !important;
+        outline-offset: -2px;
+        cursor: not-allowed !important;
+    }
 </style>
 <div class="container-fluid px-4" data-backlog-manager>
     <div class="d-flex border-bottom mb-4">
@@ -50,6 +56,7 @@
             <!-- Backlog Top Controls Toolbar -->
             <form method="GET" action="{{ backlog_url }}" id="filterForm">
                 <div class="backlog-header">
+                    {% if selected_sprint %}
                     <div>
                         <h1 class="backlog-title">{{ page_title }}</h1>
                         <div class="text-muted fs-7 mt-1">
@@ -119,6 +126,42 @@
                             </label>
                         </div>
                     </div>
+                    {% else %}
+                    <!-- Main Sprint Board View: Sprint-Level Controls -->
+                    <div>
+                        <h1 class="backlog-title">Sprint Board</h1>
+                        <div class="text-muted fs-7 mt-1 d-flex align-items-center gap-2 flex-wrap">
+                            <span class="fw-semibold text-dark">{{ total_sprints_count }}</span> sprints &bull;
+                            <span class="badge bg-success-subtle text-success">{{ active_sprints_count }} Active</span>
+                            <span class="badge bg-primary-subtle text-primary">{{ not_started_sprints_count }} Not Started</span>
+                            <span class="badge bg-secondary-subtle text-secondary">{{ completed_sprints_count }} Completed</span>
+                            {% if stopped_sprints_count %}
+                                <span class="badge bg-danger-subtle text-danger">{{ stopped_sprints_count }} Cancelled</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="controls-toolbar d-flex align-items-center gap-2 flex-wrap">
+                        <!-- Sprint Status Filter -->
+                        <div class="d-flex align-items-center gap-2">
+                            <label for="sprintStatusSelect" class="fw-bold text-dark mb-0 fs-7">Status:</label>
+                            <select name="sprint_status" id="sprintStatusSelect" class="form-select form-select-sm sort-select" onchange="this.form.submit()">
+                                <option value="" {% if not selected_sprint_status %}selected{% endif %}>All Sprints</option>
+                                <option value="active" {% if selected_sprint_status == 'active' %}selected{% endif %}>Active</option>
+                                <option value="not_started" {% if selected_sprint_status == 'not_started' %}selected{% endif %}>Not Started</option>
+                                <option value="completed" {% if selected_sprint_status == 'completed' %}selected{% endif %}>Completed</option>
+                                <option value="stopped" {% if selected_sprint_status == 'stopped' or selected_sprint_status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                            </select>
+                        </div>
+
+                        <!-- Create Sprint Button for staff/admin -->
+                        {% if user.is_staff or user.is_superuser %}
+                        <a href="{% url 'backlog:create_sprint' %}" class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 shadow-sm px-3" id="createSprintHeaderBtn">
+                            <i class="bi bi-plus-lg"></i> Create new sprint
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endif %}
                 </div>
             </form>
 
@@ -225,11 +268,13 @@
                 <!-- SPRINT BOARD / SPRINT BACKLOG                             -->
                 <!-- ========================================================= -->
                 <div class="{% if selected_sprint %}col-lg-6 ps-lg-3 pe-0{% else %}col-12 px-0{% endif %} mb-4 d-flex flex-column h-100">
-                    <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 flex-shrink-0">
+                    <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 pe-3 flex-shrink-0">
                         <h2 class="sidebar-title mb-0">Sprint Backlog</h2>
                         {% if not selected_sprint %}
                             {% if user.is_staff or user.is_superuser %}
-                            <a href="{% url 'backlog:deleted_sprints' %}" class="text-decoration-underline fw-bold fs-6 deleted-sprints-link" style="color: var(--theme-accent) !important;">Deleted Sprints</a>
+                            <a href="{% url 'backlog:deleted_sprints' %}" class="btn btn-sm deleted-sprints-link d-inline-flex align-items-center gap-1 me-2">
+                                <i class="bi bi-trash3 me-1"></i>Deleted Sprints
+                            </a>
                             {% endif %}
                         {% endif %}
                     </div>
@@ -242,7 +287,7 @@
                             <div class="sprint-header d-flex justify-content-between align-items-center p-2 border-bottom bg-light rounded-top user-select-none" style="cursor: pointer;" onclick="toggleSprintCollapse(event, 'sprintCollapse{{ sprint.id }}')" aria-expanded="{% if selected_sprint or sprint.status == 'active' %}true{% else %}false{% endif %}">
                                 <div class="d-flex align-items-center gap-2">
                                     <i class="bi bi-chevron-down text-muted ms-1 sprint-chevron" style="transition: transform 0.2s; font-size: 0.95rem; {% if sprint.status != 'active' %}transform: rotate(-90deg);{% endif %}"></i>
-                                    <span class="fs-6 mb-0 fw-bold text-dark sprint-name-title" style="cursor: pointer;" {% if user.is_staff or user.is_superuser or sprint.can_edit %}ondblclick="event.stopPropagation(); window.location.href='{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}';" title="Double-click to edit sprint"{% endif %}>
+                                    <span class="fs-6 mb-0 fw-bold text-dark sprint-name-title" style="cursor: pointer;" {% if sprint.status != 'completed' %}{% if user.is_staff or user.is_superuser or sprint.can_edit %}ondblclick="event.stopPropagation(); window.location.href='{% url 'backlog:edit_sprint' sprint.id %}?next={{ request.path|urlencode }}';" title="Double-click to edit sprint"{% endif %}{% endif %}>
                                         {{ sprint.name }}
                                     </span>
                                 </div>
@@ -260,12 +305,7 @@
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm fs-7">
                                             <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_detail' sprint.id %}"><i class="bi bi-info-circle me-2 text-muted"></i>Sprint Information</a></li>
                                             <li><a class="dropdown-item py-2" href="{% url 'backlog:sprint_board_detail' sprint.id %}"><i class="bi bi-kanban me-2 text-muted"></i>View Board</a></li>
-                                            {% if user.is_staff or user.is_superuser %}
-                                                {% if sprint.status == 'stopped' or sprint.status == 'cancelled' or sprint.status == 'not_started' %}
-                                                <li><hr class="dropdown-divider"></li>
-                                                <li><a class="dropdown-item py-2 text-danger" href="{% url 'backlog:delete_sprint' sprint.id %}"><i class="bi bi-trash3 me-2 text-danger"></i>Delete Sprint</a></li>
-                                                {% endif %}
-                                            {% else %}
+                                            {% if not user.is_staff and not user.is_superuser %}
                                                 <li>
                                                     <button type="button" class="dropdown-item py-2 w-100 text-start" data-bs-toggle="modal" data-bs-target="#scrumMasterModal{{ sprint.id }}">
                                                         <i class="bi bi-person-badge me-2 text-muted"></i>Select Scrum Master
@@ -410,16 +450,6 @@
                             <h5 class="fs-5">No sprint has been created</h5>
                             <p class="text-muted fs-7">Sprints help you organize your tasks into achievable goals.</p>
                         </div>
-                    {% endif %}
-
-                    {% if not selected_sprint %}
-                        {% if user.is_staff or user.is_superuser %}
-                        <div class="mt-4 pt-2">
-                            <a href="{% url 'backlog:create_sprint' %}" class="btn btn-create-task shadow-sm w-100 text-center">
-                                Create new sprint
-                            </a>
-                        </div>
-                        {% endif %}
                     {% endif %}
 
                     </div> <!-- End of scrollable area -->

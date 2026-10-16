@@ -231,10 +231,10 @@ class CancelSprintTaskMovementTests(TestCase):
 
         self.assertEqual(TaskHistory.objects.count(), initial_history_count)
 
-    def test_completing_sprint_does_not_move_incomplete_tasks(self):
+    def test_completing_sprint_moves_incomplete_tasks(self):
         """
-        When an active sprint is completed (status set to 'completed'), tasks should
-        NOT automatically move back to the product backlog.
+        When an active sprint is completed (status set to 'completed'), incomplete tasks
+        move back to the product backlog, and completed tasks remain in the sprint.
         """
         sprint, changed = change_sprint_status(
             sprint_id=self.sprint.pk,
@@ -248,7 +248,7 @@ class CancelSprintTaskMovementTests(TestCase):
         self.task_in_progress.refresh_from_db()
         self.task_completed.refresh_from_db()
 
-        # All tasks remain in the sprint
-        self.assertEqual(self.task_not_started.sprint, self.sprint)
-        self.assertEqual(self.task_in_progress.sprint, self.sprint)
+        # Incomplete tasks move back to product backlog, completed tasks remain
+        self.assertIsNone(self.task_not_started.sprint)
+        self.assertIsNone(self.task_in_progress.sprint)
         self.assertEqual(self.task_completed.sprint, self.sprint)

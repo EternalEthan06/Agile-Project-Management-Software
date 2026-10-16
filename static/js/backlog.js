@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let draggedTaskId = null;
     const manager = document.querySelector('[data-backlog-manager]');
     const draggableTasks = manager?.querySelectorAll('[draggable="true"][data-task-id]') || [];
-    const dropzones = manager?.querySelectorAll('.dropzone[data-can-drop="true"]') || [];
+    const dropzones = manager?.querySelectorAll('.dropzone') || [];
 
     draggableTasks.forEach((taskEl) => {
         taskEl.addEventListener('dragstart', (e) => {
@@ -97,7 +97,7 @@ document.addEventListener('DOMContentLoaded', () => {
         taskEl.addEventListener('dragend', () => {
             taskEl.classList.remove('is-dragging');
             dropzones.forEach((dropzone) => {
-                dropzone.classList.remove('sprint-drop-active', 'sprint-drop-hover');
+                dropzone.classList.remove('sprint-drop-active', 'sprint-drop-hover', 'sprint-drop-blocked');
             });
             draggedTaskId = null;
         });
@@ -108,36 +108,43 @@ document.addEventListener('DOMContentLoaded', () => {
             e.preventDefault();
             e.dataTransfer.dropEffect = 'move';
         });
-        dropzone.addEventListener('dragover', (e) => {
-            const status = dropzone.dataset.status;
-            if (status === 'completed' || status === 'stopped' || status === 'cancelled') return; // Cannot drop into completed/cancelled sprints
 
+        dropzone.addEventListener('dragover', (e) => {
             e.preventDefault();
             e.dataTransfer.dropEffect = 'move';
-            dropzone.classList.add('sprint-drop-hover');
+
+            const status = dropzone.dataset.status;
+            if (status === 'completed' || status === 'stopped' || status === 'cancelled') {
+                dropzone.classList.add('sprint-drop-blocked');
+                dropzone.classList.remove('sprint-drop-hover');
+            } else {
+                dropzone.classList.add('sprint-drop-hover');
+                dropzone.classList.remove('sprint-drop-blocked');
+            }
         });
 
         dropzone.addEventListener('dragleave', (e) => {
             if (!dropzone.contains(e.relatedTarget)) {
-                dropzone.classList.remove('sprint-drop-hover');
+                dropzone.classList.remove('sprint-drop-hover', 'sprint-drop-blocked');
             }
         });
 
         dropzone.addEventListener('drop', (e) => {
             e.preventDefault();
-            dropzone.classList.remove('sprint-drop-hover', 'sprint-drop-active');
+            e.stopPropagation();
+            dropzone.classList.remove('sprint-drop-hover', 'sprint-drop-active', 'sprint-drop-blocked');
 
-            const taskId = draggedTaskId || e.dataTransfer.getData('text/plain');
             const sprintId = dropzone.dataset.sprintId || ""; // empty if product backlog
             const sprintStatus = dropzone.dataset.status;
-
-            if (!taskId) return;
 
             if (sprintStatus === 'completed' || sprintStatus === 'stopped' || sprintStatus === 'cancelled') {
                 const displayStatus = (sprintStatus === 'stopped' || sprintStatus === 'cancelled') ? 'Cancelled' : 'Completed';
                 alert(`Tasks cannot be moved into a ${displayStatus} Sprint.`);
                 return;
             }
+
+            const taskId = draggedTaskId || e.dataTransfer.getData('text/plain');
+            if (!taskId) return;
 
             performMoveTask(taskId, sprintId, null);
         });
@@ -212,7 +219,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (data && data.errors) {
                     const errorMsg = data.errors?.task?.[0] || data.errors?.sprint_id?.[0] || data.errors?.non_field_errors?.[0] || 'Validation error';
-                    alert('Could not move task: ' + errorMsg);
+                    alert(errorMsg);
                 } else if (res.status === 403) {
                     alert('Permission denied or CSRF token expired. Please refresh the page.');
                 } else {
