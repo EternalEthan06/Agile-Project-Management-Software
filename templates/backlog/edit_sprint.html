@@ -107,7 +107,7 @@
                         Please reassign their sprint tasks to one of the remaining sprint members.
                     </div>
                 </div>
-                <label class="form-label fw-bold small text-uppercase tracking-wider text-muted mb-2">Sprint Tasks Requiring Reassignment</label>
+                <label class="form-label fw-bold small text-uppercase tracking-wider reassign-section-label mb-2" style="color: var(--theme-text-headings, #ffffff) !important;">Sprint Tasks Requiring Reassignment</label>
                 <div id="sprintTasksReassignContainer" class="d-flex flex-column gap-3">
                     <!-- Populated dynamically -->
                 </div>
@@ -199,8 +199,9 @@
 
             tasksNeedingReassignment.forEach((t, idx) => {
                 const itemDiv = document.createElement("div");
-                itemDiv.className = "p-3 border rounded-3 bg-light-subtle d-flex flex-column gap-2";
-                itemDiv.style.borderColor = "var(--theme-card-border)";
+                itemDiv.className = "p-3 border rounded-3 d-flex flex-column gap-2 shadow-sm reassign-task-card";
+                itemDiv.style.background = "var(--theme-surface-glass, rgba(30, 18, 40, 0.85))";
+                itemDiv.style.borderColor = "var(--theme-card-border, rgba(244, 114, 182, 0.25))";
 
                 let optionsHtml = `<option value="" disabled selected>-- Select a remaining sprint member --</option>`;
                 remainingMembers.forEach(m => {
@@ -209,16 +210,16 @@
 
                 itemDiv.innerHTML = `
                     <div class="d-flex justify-content-between align-items-center">
-                        <span class="fw-semibold text-truncate me-2" style="color: var(--theme-text-headings); max-width: 65%;">
+                        <span class="fw-semibold text-truncate me-2 reassign-task-title" style="color: var(--theme-text-headings, #ffffff); max-width: 65%; font-size: 0.95rem; font-weight: 700;" title="Task ${t.id}: ${t.title}">
                             <i class="bi bi-check-circle text-primary me-1"></i>Task ${t.id}: ${t.title}
                         </span>
-                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+                        <span class="badge rounded-pill px-2 py-1" style="background: rgba(148, 163, 184, 0.2); color: var(--theme-text-headings, #ffffff); border: 1px solid rgba(148, 163, 184, 0.35);">
                             Was: ${t.assignee_name}
                         </span>
                     </div>
                     <div class="d-flex align-items-center gap-2 mt-1">
-                        <label class="small text-muted mb-0 text-nowrap">Reassign to:</label>
-                        <select class="form-select form-select-sm sprint-task-reassign-select w-100" data-task-id="${t.id}" required>
+                        <label class="small mb-0 text-nowrap reassign-to-label" style="color: var(--theme-text-main, #fdf4ff); font-weight: 600;">Reassign to:</label>
+                        <select class="form-select form-select-sm sprint-task-reassign-select w-100" data-task-id="${t.id}" required style="background-color: var(--theme-input-bg, #1e1228); color: var(--theme-text-headings, #ffffff); border-color: var(--theme-input-border, rgba(244, 114, 182, 0.3));">
                             ${optionsHtml}
                         </select>
                     </div>

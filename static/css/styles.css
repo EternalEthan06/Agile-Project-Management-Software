@@ -1152,6 +1152,92 @@ body.bg-light {
 .alert-danger { color: #842238; background: #fce1e3; border-color: #e3aab4; }
 .alert-success { color: #285035; background: #e2efdc; border-color: #a2c59b; }
 
+/* Reassign Member's Tasks Card styling within modals */
+.reassign-task-card,
+[data-mode="dark"] .reassign-task-card,
+body[data-mode="dark"] .reassign-task-card {
+    background: var(--theme-surface-glass, rgba(30, 18, 40, 0.85)) !important;
+    border: 1px solid var(--theme-card-border, rgba(244, 114, 182, 0.25)) !important;
+    border-radius: 12px !important;
+    color: var(--theme-text-main, #ffffff) !important;
+}
+
+[data-mode="light"] .reassign-task-card,
+body[data-mode="light"] .reassign-task-card,
+body:not([data-mode="dark"]) .reassign-task-card {
+    background: #f8fafc !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #1e293b !important;
+}
+
+.reassign-task-title,
+[data-mode="dark"] .reassign-task-title,
+body[data-mode="dark"] .reassign-task-title {
+    color: var(--theme-text-headings, #ffffff) !important;
+    font-weight: 700 !important;
+    font-size: 0.95rem !important;
+    line-height: 1.4 !important;
+}
+
+[data-mode="light"] .reassign-task-title,
+body[data-mode="light"] .reassign-task-title,
+body:not([data-mode="dark"]) .reassign-task-title {
+    color: #0f172a !important;
+}
+
+.reassign-to-label,
+[data-mode="dark"] .reassign-to-label,
+body[data-mode="dark"] .reassign-to-label {
+    color: var(--theme-text-main, #e2e8f0) !important;
+    font-weight: 600 !important;
+    font-size: 0.88rem !important;
+}
+
+[data-mode="light"] .reassign-to-label,
+body[data-mode="light"] .reassign-to-label,
+body:not([data-mode="dark"]) .reassign-to-label {
+    color: #475569 !important;
+}
+
+.reassign-section-label,
+[data-mode="dark"] .reassign-section-label,
+body[data-mode="dark"] .reassign-section-label {
+    color: var(--theme-text-headings, #ffffff) !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.05em !important;
+    font-size: 0.82rem !important;
+}
+
+[data-mode="light"] .reassign-section-label,
+body[data-mode="light"] .reassign-section-label,
+body:not([data-mode="dark"]) .reassign-section-label {
+    color: #334155 !important;
+}
+
+.task-reassign-select,
+.sprint-task-reassign-select,
+[data-mode="dark"] .task-reassign-select,
+[data-mode="dark"] .sprint-task-reassign-select,
+body[data-mode="dark"] .task-reassign-select,
+body[data-mode="dark"] .sprint-task-reassign-select {
+    background-color: var(--theme-input-bg, #1e1228) !important;
+    color: var(--theme-text-headings, #ffffff) !important;
+    border-color: var(--theme-input-border, rgba(244, 114, 182, 0.3)) !important;
+    font-size: 0.9rem !important;
+    font-weight: 500 !important;
+}
+
+[data-mode="light"] .task-reassign-select,
+[data-mode="light"] .sprint-task-reassign-select,
+body[data-mode="light"] .task-reassign-select,
+body[data-mode="light"] .sprint-task-reassign-select,
+body:not([data-mode="dark"]) .task-reassign-select,
+body:not([data-mode="dark"]) .sprint-task-reassign-select {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+}
+
 /* Buttons retain clear primary, secondary and destructive roles. */
 .btn-primary, .btn-create-task, .btn-create-submit {
     --bs-btn-color: #fff;

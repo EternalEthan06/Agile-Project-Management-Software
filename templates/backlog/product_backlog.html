@@ -566,27 +566,27 @@ document.addEventListener('DOMContentLoaded', function() {
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content shadow border-0 rounded-4">
             <div class="modal-header border-0 pb-0 pt-4 px-4">
-                <h5 class="modal-title fw-bold text-dark fs-5" id="assigneeDecisionModalLabel">
+                <h5 class="modal-title fw-bold fs-5" id="assigneeDecisionModalLabel" style="color: var(--theme-text-headings) !important;">
                     <i class="bi bi-person-exclamation text-warning me-2" id="assigneeModalTitleIcon"></i><span id="assigneeModalTitleText">Assignee Not in Sprint</span>
                 </h5>
                 <button type="button" class="btn-close shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body px-4 py-3">
                 <div id="assigneeDecisionStep1">
-                    <p class="text-secondary mb-2">
-                        <strong class="text-dark" id="assigneeModalName"></strong> is currently assigned to this task, but is not a member of <strong class="text-dark" id="assigneeModalSprint"></strong>.
+                    <p class="mb-2" style="color: var(--theme-text-main);">
+                        <strong id="assigneeModalName" style="color: var(--theme-text-headings);"></strong> is currently assigned to this task, but is not a member of <strong id="assigneeModalSprint" style="color: var(--theme-text-headings);"></strong>.
                     </p>
-                    <p class="text-secondary mb-0">
-                        Would you like to add <strong class="text-dark" id="assigneeModalNamePrompt"></strong> into this sprint, or remove the assignee from the task?
+                    <p class="mb-0" style="color: var(--theme-text-main);">
+                        Would you like to add <strong id="assigneeModalNamePrompt" style="color: var(--theme-text-headings);"></strong> into this sprint, or remove the assignee from the task?
                     </p>
                 </div>
                 <div id="assigneeDecisionStep2" class="d-none">
-                    <p class="text-secondary mb-2">
-                        Remove <strong class="text-dark" id="assigneeReassignOldName"></strong> from this task and choose an assignee from the team members in <strong class="text-dark" id="assigneeReassignSprint"></strong>:
+                    <p class="mb-2" style="color: var(--theme-text-main);">
+                        Remove <strong id="assigneeReassignOldName" style="color: var(--theme-text-headings);"></strong> from this task and choose an assignee from the team members in <strong id="assigneeReassignSprint" style="color: var(--theme-text-headings);"></strong>:
                     </p>
                     <div class="mb-2">
-                        <label for="selectNewSprintAssignee" class="form-label fw-semibold text-secondary small">Sprint Assignee:</label>
-                        <select class="form-select rounded-3 py-2 shadow-sm" id="selectNewSprintAssignee">
+                        <label for="selectNewSprintAssignee" class="form-label fw-semibold small" style="color: var(--theme-text-headings);">Sprint Assignee:</label>
+                        <select class="form-select rounded-3 py-2 shadow-sm task-reassign-select" id="selectNewSprintAssignee">
                             <option value="">-- Unassigned (Leave without assignee) --</option>
                         </select>
                     </div>
