@@ -52,6 +52,11 @@ urlpatterns = [
         views.admin_reassign_task,
         name="admin_reassign_task",
     ),
+    path(
+        "admin-dashboard/stats-api/",
+        views.admin_dashboard_stats_api,
+        name="admin_dashboard_stats_api",
+    ),
 
     # Theme Preferences
     path(

@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
-from backlog.models import Tag, Sprint, Task, SprintHistory
+from backlog.models import Tag, Sprint, Task, SprintHistory, TaskWorkSession
 
 
 class Command(BaseCommand):
@@ -239,5 +239,44 @@ class Command(BaseCommand):
             assignee=user_yaoxing,
         )
         task5.tags.set([tag_objs['Testing']])
+
+        # Seed initial TaskWorkSession records so database time logging is immediately reflected
+        from django.utils import timezone
+        import datetime
+        now = timezone.now()
+        yesterday = now - datetime.timedelta(days=1)
+        two_days_ago = now - datetime.timedelta(days=2)
+        three_days_ago = now - datetime.timedelta(days=3)
+
+        TaskWorkSession.objects.create(
+            task=task1,
+            user=user_chloe,
+            started_at=yesterday.replace(hour=9, minute=0, second=0, microsecond=0),
+            ended_at=yesterday.replace(hour=13, minute=30, second=0, microsecond=0),
+        )
+        TaskWorkSession.objects.create(
+            task=task2,
+            user=user_hiromu,
+            started_at=two_days_ago.replace(hour=8, minute=30, second=0, microsecond=0),
+            ended_at=two_days_ago.replace(hour=16, minute=30, second=0, microsecond=0),
+        )
+        TaskWorkSession.objects.create(
+            task=task3,
+            user=user_ethan,
+            started_at=yesterday.replace(hour=10, minute=0, second=0, microsecond=0),
+            ended_at=yesterday.replace(hour=13, minute=30, second=0, microsecond=0),
+        )
+        TaskWorkSession.objects.create(
+            task=task4,
+            user=user_siddharth,
+            started_at=three_days_ago.replace(hour=14, minute=0, second=0, microsecond=0),
+            ended_at=three_days_ago.replace(hour=15, minute=30, second=0, microsecond=0),
+        )
+        TaskWorkSession.objects.create(
+            task=task5,
+            user=user_yaoxing,
+            started_at=yesterday.replace(hour=16, minute=0, second=0, microsecond=0),
+            ended_at=yesterday.replace(hour=16, minute=30, second=0, microsecond=0),
+        )
 
         self.stdout.write(self.style.SUCCESS("Successfully seeded 5 sample mock tasks with consistent 'Task N: Title' format!"))

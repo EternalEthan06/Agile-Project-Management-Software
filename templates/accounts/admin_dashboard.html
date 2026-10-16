@@ -1250,9 +1250,9 @@ body[data-mode="dark"] .dash-member-card:hover {
                 <span class="dash-timeline-label">
                     <i class="bi bi-calendar-range text-primary"></i> Timeline
                 </span>
-                <input type="date" class="form-control form-control-sm dash-timeline-input" name="start_date" id="dashTimelineStart" value="{{ start_date|default:'2026-08-01' }}" aria-label="Timeline start date">
+                <input type="date" class="form-control form-control-sm dash-timeline-input" name="start_date" id="dashTimelineStart" value="{{ start_date }}" aria-label="Timeline start date">
                 <span class="fw-bold" style="color: var(--muted);">to</span>
-                <input type="date" class="form-control form-control-sm dash-timeline-input" name="end_date" id="dashTimelineEnd" value="{{ end_date|default:'2026-08-31' }}" aria-label="Timeline end date">
+                <input type="date" class="form-control form-control-sm dash-timeline-input" name="end_date" id="dashTimelineEnd" value="{{ end_date }}" aria-label="Timeline end date">
                 
                 <div class="d-flex align-items-center gap-1 ms-1">
                     <button type="button" class="timeline-quick-btn" data-days="7" title="Filter last 7 days">7D</button>
@@ -1305,9 +1305,9 @@ body[data-mode="dark"] .dash-member-card:hover {
                 <span class="dash-timeline-label">
                     <i class="bi bi-calendar-range text-primary"></i> Timeline
                 </span>
-                <input type="date" class="form-control form-control-sm dash-timeline-input" id="summaryTimelineStart" value="{{ start_date|default:'2026-08-01' }}" aria-label="Summary start date">
+                <input type="date" class="form-control form-control-sm dash-timeline-input" id="summaryTimelineStart" value="{{ start_date }}" aria-label="Summary start date">
                 <span class="fw-bold" style="color: var(--muted);">to</span>
-                <input type="date" class="form-control form-control-sm dash-timeline-input" id="summaryTimelineEnd" value="{{ end_date|default:'2026-08-31' }}" aria-label="Summary end date">
+                <input type="date" class="form-control form-control-sm dash-timeline-input" id="summaryTimelineEnd" value="{{ end_date }}" aria-label="Summary end date">
                 
                 <div class="d-flex align-items-center gap-1 ms-1">
                     <button type="button" class="summary-quick-btn" data-days="7" title="View last 7 days">7D</button>
@@ -1826,39 +1826,6 @@ function initAdminDashboard() {
         console.error("Could not parse database work logs:", e);
     }
 
-    const fallbackWorkLogs = {
-        "Chloe Lai": [
-            { date: "Aug 06", hours: 4.5, startTime: "09:00 AM", heightPct: 45 },
-            { date: "Aug 12", hours: 6.5, startTime: "08:30 AM", heightPct: 65 },
-            { date: "Aug 18", hours: 8.0, startTime: "09:15 AM", heightPct: 80 },
-            { date: "Aug 25", hours: 10.0, startTime: "08:00 AM", heightPct: 100 }
-        ],
-        "Hiromu Tao": [
-            { date: "Aug 05", hours: 5.0, startTime: "09:30 AM", heightPct: 50 },
-            { date: "Aug 11", hours: 7.0, startTime: "09:00 AM", heightPct: 70 },
-            { date: "Aug 17", hours: 8.5, startTime: "08:45 AM", heightPct: 85 },
-            { date: "Aug 24", hours: 9.5, startTime: "08:15 AM", heightPct: 95 }
-        ],
-        "Ethan Tiang": [
-            { date: "Aug 08", hours: 3.5, startTime: "10:00 AM", heightPct: 35 },
-            { date: "Aug 14", hours: 5.5, startTime: "09:30 AM", heightPct: 55 },
-            { date: "Aug 21", hours: 6.0, startTime: "09:00 AM", heightPct: 60 },
-            { date: "Aug 28", hours: 8.0, startTime: "08:30 AM", heightPct: 80 }
-        ],
-        "Siddharth Mahendran": [
-            { date: "Aug 07", hours: 2.5, startTime: "11:00 AM", heightPct: 25 },
-            { date: "Aug 13", hours: 4.0, startTime: "10:30 AM", heightPct: 40 },
-            { date: "Aug 20", hours: 5.5, startTime: "09:45 AM", heightPct: 55 },
-            { date: "Aug 27", hours: 6.0, startTime: "09:00 AM", heightPct: 60 }
-        ],
-        "Li YaoXing": [
-            { date: "Aug 09", hours: 2.0, startTime: "10:00 AM", heightPct: 20 },
-            { date: "Aug 15", hours: 3.5, startTime: "09:15 AM", heightPct: 35 },
-            { date: "Aug 22", hours: 4.5, startTime: "08:45 AM", heightPct: 45 },
-            { date: "Aug 29", hours: 5.0, startTime: "09:00 AM", heightPct: 50 }
-        ]
-    };
-
     // Database members dataset
     let dbMembersList = [];
     try {
@@ -1867,18 +1834,17 @@ function initAdminDashboard() {
         console.error("Could not parse db members json:", e);
     }
     const dbMembersMap = {};
-    dbMembersList.forEach(m => {
-        if (m.username) dbMembersMap[m.username.toLowerCase()] = m;
-        if (m.display_name) dbMembersMap[m.display_name.toLowerCase()] = m;
-    });
-
-    const fallbackStats = {
-        "Chloe Lai": { avg_seconds: 47769, avg_time_formatted: "Average time spent: 13 hours 16 minutes 9 seconds" },
-        "Hiromu Tao": { avg_seconds: 46030, avg_time_formatted: "Average time spent: 12 hours 47 minutes 10 seconds" },
-        "Ethan Tiang": { avg_seconds: 29151, avg_time_formatted: "Average time spent: 8 hours 5 minutes 51 seconds" },
-        "Siddharth Mahendran": { avg_seconds: 21599, avg_time_formatted: "Average time spent: 5 hours 59 minutes 59 seconds" },
-        "Li YaoXing": { avg_seconds: 18000, avg_time_formatted: "Average time spent: 5 hours 0 minutes 0 seconds" }
-    };
+    function rebuildDbMembersMap() {
+        for (const k of Object.keys(dbMembersMap)) {
+            delete dbMembersMap[k];
+        }
+        dbMembersList.forEach(m => {
+            if (m.username) dbMembersMap[m.username.toLowerCase()] = m;
+            if (m.display_name) dbMembersMap[m.display_name.toLowerCase()] = m;
+            if (m.id) dbMembersMap[String(m.id)] = m;
+        });
+    }
+    rebuildDbMembersMap();
 
     // State
     const urlParams = new URLSearchParams(window.location.search);
@@ -2317,10 +2283,8 @@ function initAdminDashboard() {
 
         pageMembers.forEach(m => {
             const dbMatch = dbMembersMap[(m.username || "").toLowerCase()] || dbMembersMap[(m.name || "").toLowerCase()] || {};
-            const fb = fallbackStats[m.name] || { avg_seconds: 0, avg_time_formatted: "Average time spent: 0 hours 0 minutes 0 seconds" };
-
-            const seconds = dbMatch.avg_seconds !== undefined && dbMatch.avg_seconds > 0 ? dbMatch.avg_seconds : fb.avg_seconds;
-            const timeText = dbMatch.avg_time_formatted && dbMatch.avg_seconds > 0 ? dbMatch.avg_time_formatted : fb.avg_time_formatted;
+            const seconds = dbMatch.avg_seconds !== undefined ? dbMatch.avg_seconds : 0;
+            const timeText = dbMatch.avg_time_formatted || "Average time spent: 0 hours 0 minutes 0 seconds";
 
             const card = document.createElement("div");
             card.className = "dash-member-card";
@@ -2416,6 +2380,7 @@ function initAdminDashboard() {
     function showAnalyticsView() {
         activeMode = "analytics";
         renderTeamAnalytics(selectedTeam);
+        fetchLatestDashboardStats(true);
         if (viewAdminDashboard) viewAdminDashboard.classList.remove("d-none");
         if (viewTeamMembers) viewTeamMembers.classList.add("d-none");
         if (viewUserSummary) viewUserSummary.classList.add("d-none");
@@ -2441,6 +2406,7 @@ function initAdminDashboard() {
 
         renderMemberBarChart(memberName);
         renderMemberSummaryTasks(memberName);
+        fetchLatestDashboardStats(true);
 
         if (viewUserSummary) viewUserSummary.classList.remove("d-none");
         if (viewTeamMembers) viewTeamMembers.classList.add("d-none");
@@ -2505,23 +2471,8 @@ function initAdminDashboard() {
             }
         }
 
-        if (!logs || logs.length === 0) {
-            for (const [key, val] of Object.entries(fallbackWorkLogs)) {
-                const kClean = key.toLowerCase().trim();
-                if (kClean === cleanName || cleanName.includes(kClean) || kClean.includes(cleanName)) {
-                    logs = val;
-                    break;
-                }
-            }
-        }
-
-        if (!logs || logs.length === 0) {
-            logs = fallbackWorkLogs["Chloe Lai"] || [
-                { date: "Oct 02", hours: 9.5, startTime: "09:00 AM", heightPct: 70 },
-                { date: "Oct 05", hours: 12.0, startTime: "08:45 AM", heightPct: 85 },
-                { date: "Oct 08", hours: 14.5, startTime: "08:30 AM", heightPct: 95 },
-                { date: "Oct 11", hours: 13.2, startTime: "09:15 AM", heightPct: 90 }
-            ];
+        if (!logs) {
+            logs = [];
         }
 
         // Determine the timeline period boundaries [dStart, dEnd]
@@ -2529,13 +2480,20 @@ function initAdminDashboard() {
         let endVal = summaryTimelineEnd ? summaryTimelineEnd.value : "";
         if (!startVal && dashTimelineStart) startVal = dashTimelineStart.value;
         if (!endVal && dashTimelineEnd) endVal = dashTimelineEnd.value;
-        if (!startVal) startVal = "{{ start_date|default:'2026-10-07'|escapejs }}";
-        if (!endVal) endVal = "{{ end_date|default:'2026-10-11'|escapejs }}";
+        if (!startVal) startVal = "{{ start_date|escapejs }}";
+        if (!endVal) endVal = "{{ end_date|escapejs }}";
 
         let dStart = new Date(startVal + "T00:00:00");
         let dEnd = new Date(endVal + "T00:00:00");
-        if (isNaN(dStart.getTime())) dStart = new Date("2026-10-07T00:00:00");
-        if (isNaN(dEnd.getTime())) dEnd = new Date("2026-10-11T00:00:00");
+        if (isNaN(dStart.getTime())) {
+            const now = new Date();
+            const past = new Date();
+            past.setDate(now.getDate() - 29);
+            dStart = past;
+        }
+        if (isNaN(dEnd.getTime())) {
+            dEnd = new Date();
+        }
 
         if (dEnd < dStart) {
             const temp = dStart;
@@ -2772,6 +2730,83 @@ function initAdminDashboard() {
         }
     }
 
+    // Real-time Concurrent Dashboard Statistics Fetcher
+    let isFetchingStats = false;
+    async function fetchLatestDashboardStats(isBackground = false) {
+        if (isFetchingStats) return;
+        isFetchingStats = true;
+
+        let startVal = "";
+        let endVal = "";
+        if (activeMode === "summary") {
+            startVal = summaryTimelineStart ? summaryTimelineStart.value : "";
+            endVal = summaryTimelineEnd ? summaryTimelineEnd.value : "";
+        }
+        if (!startVal && dashTimelineStart) startVal = dashTimelineStart.value;
+        if (!endVal && dashTimelineEnd) endVal = dashTimelineEnd.value;
+        if (!startVal) startVal = "{{ start_date|escapejs }}";
+        if (!endVal) endVal = "{{ end_date|escapejs }}";
+
+        const sortVal = memberSortBy ? memberSortBy.value : "desc";
+        const params = new URLSearchParams();
+        if (startVal) params.set("start_date", startVal);
+        if (endVal) params.set("end_date", endVal);
+        if (sortVal) params.set("sort", sortVal);
+
+        const url = `{% url 'accounts:admin_dashboard_stats_api' %}?${params.toString()}`;
+
+        try {
+            const resp = await fetch(url, {
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                    "Accept": "application/json"
+                }
+            });
+            if (!resp.ok) {
+                isFetchingStats = false;
+                return;
+            }
+            const data = await resp.json();
+            if (data && data.ok) {
+                if (Array.isArray(data.members)) {
+                    dbMembersList = data.members;
+                    rebuildDbMembersMap();
+                }
+                if (data.chart_data && typeof data.chart_data === "object") {
+                    dbWorkLogs = data.chart_data;
+                }
+
+                // Concurrently reflect time changes on capsules and bar chart
+                if (activeMode === "analytics") {
+                    renderTeamAnalytics(selectedTeam);
+                } else if (activeMode === "summary" && currentSummaryMember) {
+                    renderMemberBarChart(currentSummaryMember);
+                }
+            }
+        } catch (err) {
+            if (!isBackground) {
+                console.error("Error fetching live dashboard stats:", err);
+            }
+        } finally {
+            isFetchingStats = false;
+        }
+    }
+
+    // Auto-poll every 5 seconds so newly logged time is reflected concurrently
+    setInterval(() => {
+        if (!document.hidden) {
+            fetchLatestDashboardStats(true);
+        }
+    }, 5000);
+
+    // Refresh immediately on window focus or visibility change
+    window.addEventListener("focus", () => fetchLatestDashboardStats(true));
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+            fetchLatestDashboardStats(true);
+        }
+    });
+
     // Quick Date Presets Helper
     function setQuickDatePreset(days, startInput, endInput, formToSubmit = null) {
         const end = new Date();
@@ -2799,7 +2834,7 @@ function initAdminDashboard() {
         btn.addEventListener("click", function () {
             const days = parseInt(this.getAttribute("data-days"), 10);
             setQuickDatePreset(days, summaryTimelineStart, summaryTimelineEnd);
-            renderMemberBarChart(currentSummaryMember);
+            fetchLatestDashboardStats(false);
             showToast(`Filtered summary chart for last ${days} days.`);
         });
     });
@@ -2808,7 +2843,7 @@ function initAdminDashboard() {
     const applySummaryFilterBtn = document.getElementById("applySummaryFilterBtn");
     if (applySummaryFilterBtn) {
         applySummaryFilterBtn.addEventListener("click", function () {
-            renderMemberBarChart(currentSummaryMember);
+            fetchLatestDashboardStats(false);
             if (summaryTimelineStart && summaryTimelineEnd) {
                 showToast(`Filtered hours between ${summaryTimelineStart.value} and ${summaryTimelineEnd.value}.`);
             }
@@ -2817,12 +2852,19 @@ function initAdminDashboard() {
 
     if (summaryTimelineStart) {
         summaryTimelineStart.addEventListener("change", function () {
-            renderMemberBarChart(currentSummaryMember);
+            fetchLatestDashboardStats(false);
         });
     }
     if (summaryTimelineEnd) {
         summaryTimelineEnd.addEventListener("change", function () {
-            renderMemberBarChart(currentSummaryMember);
+            fetchLatestDashboardStats(false);
+        });
+    }
+
+    if (memberSortBy) {
+        memberSortBy.addEventListener("change", function () {
+            applyMemberSort();
+            fetchLatestDashboardStats(false);
         });
     }
 

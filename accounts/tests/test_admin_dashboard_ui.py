@@ -386,5 +386,110 @@ class AdminDashboardUITests(TestCase):
         self.assertEqual(db_task_entry["assignee_id"], self.member_user.id)
         self.assertEqual(db_task_entry["assignee_username"], self.member_user.username)
 
+    def test_admin_dashboard_stats_api_access_control(self):
+        """Stats API endpoint allows staff/superuser and denies regular users."""
+        stats_api_url = reverse("accounts:admin_dashboard_stats_api")
+        self.client.force_login(self.member_user)
+        response = self.client.get(stats_api_url)
+        self.assertEqual(response.status_code, 403)
+
+        self.client.force_login(self.admin_user)
+        response = self.client.get(stats_api_url)
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertTrue(data["ok"])
+        self.assertIn("members", data)
+        self.assertIn("chart_data", data)
+        self.assertIn("start_date", data)
+        self.assertIn("end_date", data)
+        self.assertIn("total_days", data)
+
+    def test_logged_time_stored_in_database_reflects_concurrently_on_stats_and_chart(self):
+        """
+        Verify that time logging is stored in TaskWorkSession in the database and
+        retrieved concurrently by the API and dashboard, updating average time and bar chart.
+        """
+        from datetime import datetime
+        stats_api_url = reverse("accounts:admin_dashboard_stats_api")
+        today = timezone.localdate()
+        today_iso = today.strftime("%Y-%m-%d")
+
+        task = Task.objects.create(title="Task Alpha", assignee=self.member_user)
+
+        self.client.force_login(self.admin_user)
+        # 1. Before logging any time, total_seconds for member is 0
+        resp_before = self.client.get(f"{stats_api_url}?start_date={today_iso}&end_date={today_iso}")
+        self.assertEqual(resp_before.status_code, 200)
+        data_before = resp_before.json()
+        member_stat_before = next(m for m in data_before["members"] if m["username"] == self.member_user.username)
+        self.assertEqual(member_stat_before["total_seconds"], 0)
+        self.assertEqual(member_stat_before["avg_seconds"], 0)
+
+        # Bar chart today entry is 0.0 hrs
+        today_chart_before = next(d for d in data_before["chart_data"][self.member_user.username] if d["isoDate"] == today_iso)
+        self.assertEqual(today_chart_before["hours"], 0.0)
+        self.assertFalse(today_chart_before["hasWork"])
+
+        # 2. Member logs a 2.5 hour work session today in the database
+        now = timezone.now()
+        start_session = now.replace(hour=9, minute=0, second=0, microsecond=0)
+        end_session = start_session + timedelta(hours=2, minutes=30)
+        session1 = TaskWorkSession.objects.create(
+            task=task,
+            user=self.member_user,
+            started_at=start_session,
+            ended_at=end_session,
+        )
+
+        # 3. Stats API is called (e.g. concurrent poll or view refresh)
+        resp_after1 = self.client.get(f"{stats_api_url}?start_date={today_iso}&end_date={today_iso}")
+        self.assertEqual(resp_after1.status_code, 200)
+        data_after1 = resp_after1.json()
+        member_stat_after1 = next(m for m in data_after1["members"] if m["username"] == self.member_user.username)
+        self.assertEqual(member_stat_after1["total_seconds"], 9000)  # 2.5h * 3600
+        self.assertEqual(member_stat_after1["avg_seconds"], 9000)
+        self.assertIn("2 hours 30 minutes", member_stat_after1["avg_time_formatted"])
+
+        # Bar chart today entry now reflects 2.5 hrs from database
+        today_chart_after1 = next(d for d in data_after1["chart_data"][self.member_user.username] if d["isoDate"] == today_iso)
+        self.assertEqual(today_chart_after1["hours"], 2.5)
+        self.assertTrue(today_chart_after1["hasWork"])
+
+        # 4. Another session of 1.5 hours is logged today on the same or another task
+        start_session2 = start_session + timedelta(hours=3)
+        end_session2 = start_session2 + timedelta(hours=1, minutes=30)
+        TaskWorkSession.objects.create(
+            task=task,
+            user=self.member_user,
+            started_at=start_session2,
+            ended_at=end_session2,
+        )
+
+        # 5. Subsequent concurrent fetch shows cumulative 4.0 hours
+        resp_after2 = self.client.get(f"{stats_api_url}?start_date={today_iso}&end_date={today_iso}")
+        self.assertEqual(resp_after2.status_code, 200)
+        data_after2 = resp_after2.json()
+        member_stat_after2 = next(m for m in data_after2["members"] if m["username"] == self.member_user.username)
+        self.assertEqual(member_stat_after2["total_seconds"], 14400)  # 4.0h * 3600
+        self.assertEqual(member_stat_after2["avg_seconds"], 14400)
+        self.assertIn("4 hours", member_stat_after2["avg_time_formatted"])
+
+        today_chart_after2 = next(d for d in data_after2["chart_data"][self.member_user.username] if d["isoDate"] == today_iso)
+        self.assertEqual(today_chart_after2["hours"], 4.0)
+        self.assertTrue(today_chart_after2["hasWork"])
+
+    def test_admin_dashboard_template_contains_realtime_polling_and_no_mock_fallbacks(self):
+        """Dashboard template includes real-time concurrent polling script and no hardcoded fallback datasets."""
+        self.client.force_login(self.admin_user)
+        response = self.client.get(self.dashboard_url)
+        content = response.content.decode()
+
+        self.assertIn("fetchLatestDashboardStats", content)
+        self.assertIn("setInterval", content)
+        self.assertIn("visibilitychange", content)
+        self.assertNotIn("fallbackWorkLogs", content)
+        self.assertNotIn("fallbackStats", content)
+        self.assertNotIn("47769", content)  # mock preset seconds for Chloe
+
 
 
