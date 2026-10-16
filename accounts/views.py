@@ -126,23 +126,102 @@ def user_accounts_ui(request):
         return redirect("backlog:product_backlog")
 
     from django.db.models import Count, Q
+    from backlog.models import Task
 
     User = get_user_model()
     users = User.objects.annotate(
         assigned_tasks_count=Count(
             "assigned_tasks",
             filter=Q(assigned_tasks__is_deleted=False),
-        )
+        ),
+        active_tasks_count=Count(
+            "assigned_tasks",
+            filter=Q(assigned_tasks__is_deleted=False) & ~Q(assigned_tasks__status="completed") & (Q(assigned_tasks__sprint__isnull=True) | ~Q(assigned_tasks__sprint__status__in=["completed", "cancelled", "stopped"])),
+        ),
+        completed_tasks_count=Count(
+            "assigned_tasks",
+            filter=Q(assigned_tasks__is_deleted=False) & (Q(assigned_tasks__status="completed") | Q(assigned_tasks__sprint__status__in=["completed", "cancelled", "stopped"])),
+        ),
     ).order_by(
         "first_name",
         "last_name",
         "username",
     )
 
+    all_eligible_users = list(
+        User.objects.filter(is_active=True, is_staff=False, is_superuser=False)
+        .order_by("first_name", "last_name", "username")
+        .values("id", "username", "first_name", "last_name")
+    )
+    for u in all_eligible_users:
+        full_name = f"{u['first_name']} {u['last_name']}".strip()
+        u["full_name"] = full_name or u["username"]
+
+    all_tasks_qs = (
+        Task.objects.filter(is_deleted=False, assignee__isnull=False)
+        .select_related("sprint")
+        .prefetch_related("sprint__team_members")
+        .order_by("status", "title")
+    )
+
+    user_active_tasks = {}
+    for task in all_tasks_qs:
+        assignee_id = str(task.assignee_id)
+        if assignee_id not in user_active_tasks:
+            user_active_tasks[assignee_id] = []
+
+        is_sprint = bool(task.sprint)
+        sprint_name = task.sprint.name if task.sprint else ""
+        sprint_status = task.sprint.status if task.sprint else ""
+
+        is_locked_or_completed = bool(
+            task.status == "completed" or
+            (task.sprint and task.sprint.status in ["completed", "cancelled", "stopped"])
+        )
+        requires_reassign = not is_locked_or_completed
+
+        if is_sprint:
+            eligible_members = [
+                {
+                    "id": m.id,
+                    "username": m.username,
+                    "full_name": m.get_full_name() or m.username,
+                }
+                for m in task.sprint.team_members.all()
+                if not (m.is_staff or m.is_superuser) and m.is_active and m.id != task.assignee_id
+            ]
+        else:
+            eligible_members = [
+                {
+                    "id": m["id"],
+                    "username": m["username"],
+                    "full_name": m["full_name"],
+                }
+                for m in all_eligible_users
+                if m["id"] != task.assignee_id
+            ]
+
+        user_active_tasks[assignee_id].append({
+            "id": task.id,
+            "title": task.title,
+            "status": task.status,
+            "status_display": task.get_status_display(),
+            "is_sprint": is_sprint,
+            "sprint_name": sprint_name,
+            "sprint_status": sprint_status,
+            "is_completed": is_locked_or_completed,
+            "requires_reassign": requires_reassign,
+            "eligible_members": eligible_members,
+        })
+
     return render(
         request,
         "accounts/user_accounts.html",
-        {"account_users": users},
+        {
+            "account_users": users,
+            "user_active_tasks": user_active_tasks,
+            "user_active_tasks_json": json.dumps(user_active_tasks),
+        },
     )
 
 
@@ -179,7 +258,11 @@ def admin_reset_user_password(request, user_id):
 def admin_remove_user_account(request, user_id):
     """
     Allows administrators/staff to remove a user account.
-    Acceptance Criteria: An account can only be removed when there are no tasks assigned to that account.
+    If the account has active (non-completed) assigned tasks, they must be reassigned
+    before removal can proceed.
+    - Product backlog tasks: can be reassigned to any active user except admins.
+    - Sprint backlog tasks: can be reassigned to members working on that sprint (except admins).
+    - Completed tasks: do not need to be reassigned and remain locked.
     """
     if not request.user.is_staff and not request.user.is_superuser:
         messages.error(
@@ -198,20 +281,85 @@ def admin_remove_user_account(request, user_id):
         )
         return redirect("accounts:user_accounts")
 
-    from backlog.models import Sprint, Task
+    from backlog.models import Sprint, Task, TaskHistory
 
-    # Check acceptance criteria: an account can only be removed when there are no tasks assigned to that account.
-    assigned_tasks_count = Task.objects.filter(assignee=target_user, is_deleted=False).count()
+    # Find active tasks assigned to target_user that require reassignment
+    raw_active_tasks = (
+        Task.objects.filter(
+            assignee=target_user,
+            is_deleted=False,
+        )
+        .exclude(status="completed")
+        .select_related("sprint")
+    )
+
+    active_tasks = [
+        t for t in raw_active_tasks
+        if not (t.sprint and t.sprint.status in ["completed", "cancelled", "stopped"])
+    ]
+
     display_name = target_user.get_full_name() or target_user.username
 
-    if assigned_tasks_count > 0:
-        messages.error(
-            request,
-            f"Cannot remove {display_name}: This account has {assigned_tasks_count} assigned task(s). Please reassign or unassign all tasks before removing the account.",
-        )
-        return redirect("accounts:user_accounts")
+    reassignments = {}
+    if active_tasks:
+        for t in active_tasks:
+            field_name = f"reassign_task_{t.id}"
+            new_assignee_id = request.POST.get(field_name)
+
+            if not new_assignee_id:
+                messages.error(
+                    request,
+                    f"Cannot remove {display_name}: This account has {len(active_tasks)} assigned task(s). Please reassign or unassign all tasks before removing the account.",
+                )
+                return redirect("accounts:user_accounts")
+
+            try:
+                new_assignee = User.objects.get(pk=new_assignee_id)
+            except (User.DoesNotExist, ValueError):
+                messages.error(
+                    request,
+                    f"Invalid reassignment selected for task '{t.title}'.",
+                )
+                return redirect("accounts:user_accounts")
+
+            if new_assignee.pk == target_user.pk:
+                messages.error(
+                    request,
+                    f"Cannot reassign task '{t.title}' to the user being removed.",
+                )
+                return redirect("accounts:user_accounts")
+
+            if new_assignee.is_staff or new_assignee.is_superuser:
+                messages.error(
+                    request,
+                    f"Tasks cannot be reassigned to administrators ('{t.title}').",
+                )
+                return redirect("accounts:user_accounts")
+
+            if t.sprint:
+                if not t.sprint.team_members.filter(pk=new_assignee.pk).exists():
+                    messages.error(
+                        request,
+                        f"Task '{t.title}' is in sprint '{t.sprint.name}' and can only be reassigned to members of that sprint.",
+                    )
+                    return redirect("accounts:user_accounts")
+
+            reassignments[t.id] = new_assignee
 
     with transaction.atomic():
+        # Reassign active tasks and log TaskHistory
+        for t in active_tasks:
+            new_assignee = reassignments[t.id]
+            old_name = target_user.get_full_name() or target_user.username
+            new_name = new_assignee.get_full_name() or new_assignee.username
+            t.assignee = new_assignee
+            t.save(update_fields=["assignee", "updated_at"])
+            TaskHistory.objects.create(
+                task=t,
+                changed_by=request.user,
+                description=f"{request.user.username} reassigned task from {old_name} to {new_name} during account removal",
+            )
+
         # Clear sprint team memberships
         target_user.sprint_teams.clear()
 
@@ -225,10 +373,16 @@ def admin_remove_user_account(request, user_id):
         username = target_user.username
         target_user.delete()
 
-    messages.success(
-        request,
-        f"Account for {display_name} (@{username}) has been successfully removed.",
-    )
+    if active_tasks:
+        messages.success(
+            request,
+            f"Account for {display_name} (@{username}) has been successfully removed and {len(active_tasks)} assigned task(s) were reassigned.",
+        )
+    else:
+        messages.success(
+            request,
+            f"Account for {display_name} (@{username}) has been successfully removed.",
+        )
     return redirect("accounts:user_accounts")
 
 
@@ -275,7 +429,10 @@ def _calculate_dashboard_metrics(start_date, end_date):
     end_dt = timezone.make_aware(datetime.combine(end_date, dt_time.max), tz)
 
     User = get_user_model()
-    users = User.objects.all().order_by("first_name", "last_name", "username")
+    users = User.objects.filter(
+        is_staff=False,
+        is_superuser=False,
+    ).order_by("first_name", "last_name", "username")
 
     sessions = TaskWorkSession.objects.filter(
         started_at__lte=end_dt,
@@ -528,8 +685,8 @@ def admin_dashboard_ui(request):
             "sprint": sprint_info,
         })
 
-    current_team = request.GET.get("team", "Team 1").strip()
-    current_view = request.GET.get("view", "members").strip()
+    current_team = request.GET.get("team", "All Members").strip()
+    current_view = request.GET.get("view", "analytics").strip()
     selected_member = request.GET.get("member", "").strip()
 
     context = {

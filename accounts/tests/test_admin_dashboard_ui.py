@@ -431,7 +431,7 @@ class AdminDashboardUITests(TestCase):
         self.assertFalse(today_chart_before["hasWork"])
 
         # 2. Member logs a 2.5 hour work session today in the database
-        now = timezone.now()
+        now = timezone.localtime()
         start_session = now.replace(hour=9, minute=0, second=0, microsecond=0)
         end_session = start_session + timedelta(hours=2, minutes=30)
         session1 = TaskWorkSession.objects.create(
