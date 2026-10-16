@@ -1879,3 +1879,210 @@ div[class*="pagination-dots"] {
     visibility: hidden !important;
     pointer-events: none !important;
 }
+
+/* ==========================================================================
+   12. CHOICE GRID & FORM BUTTON CONTRAST ENGINE (Task status, stage, type, priority)
+   Guarantees high-contrast readability in both Light Mode and all Dark Themes
+   ========================================================================== */
+
+/* Universal Choice Grid Buttons Base */
+.choice-grid > div > div label,
+.choice-grid label {
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    user-select: none !important;
+}
+
+/* Dark mode unselected buttons */
+body[data-mode="dark"] .choice-grid > div > div label,
+body[data-mode="dark"] .choice-grid label {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+body[data-mode="dark"] .choice-grid > div > div label:hover,
+body[data-mode="dark"] .choice-grid label:hover {
+    background: rgba(255, 255, 255, 0.16) !important;
+    border-color: var(--theme-accent) !important;
+    color: #ffffff !important;
+}
+
+/* Dark mode selected buttons */
+body[data-mode="dark"] .choice-grid label:has(input:checked),
+body[data-mode="dark"] .choice-grid > div > div label:has(input:checked) {
+    background: var(--theme-accent) !important;
+    border-color: var(--theme-accent) !important;
+    color: var(--theme-accent-text) !important;
+    font-weight: 800 !important;
+    box-shadow: 0 0 14px var(--theme-accent-subtle, rgba(255, 255, 255, 0.25)), inset 0 0 0 1px rgba(255, 255, 255, 0.3) !important;
+    text-shadow: none !important;
+}
+
+/* Light mode unselected buttons */
+body[data-mode="light"] .choice-grid > div > div label,
+body[data-mode="light"] .choice-grid label {
+    background: #ffffff !important;
+    border: 1.5px solid #cbd5e1 !important;
+    color: #0f172a !important;
+    font-weight: 700 !important;
+}
+
+body[data-mode="light"] .choice-grid > div > div label:hover,
+body[data-mode="light"] .choice-grid label:hover {
+    background: #f1f5f9 !important;
+    border-color: var(--theme-accent) !important;
+    color: #0f172a !important;
+}
+
+/* Light mode selected buttons */
+body[data-mode="light"] .choice-grid label:has(input:checked),
+body[data-mode="light"] .choice-grid > div > div label:has(input:checked) {
+    background: var(--theme-accent) !important;
+    border-color: var(--theme-accent) !important;
+    color: var(--theme-accent-text) !important;
+    font-weight: 800 !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+    text-shadow: none !important;
+}
+
+/* Semantic Priority Radios (Low, Medium, High, Urgent) */
+.priority-options > div > div:nth-child(1) label:has(input:checked) {
+    background: #84cc16 !important;
+    color: #14532d !important;
+    border-color: #65a30d !important;
+}
+.priority-options > div > div:nth-child(2) label:has(input:checked) {
+    background: #eab308 !important;
+    color: #422006 !important;
+    border-color: #ca8a04 !important;
+}
+.priority-options > div > div:nth-child(3) label:has(input:checked) {
+    background: #f97316 !important;
+    color: #ffffff !important;
+    border-color: #ea580c !important;
+}
+.priority-options > div > div:nth-child(4) label:has(input:checked) {
+    background: #ef4444 !important;
+    color: #ffffff !important;
+    border-color: #b91c1c !important;
+}
+
+/* ==========================================================================
+   13. SELECT INPUTS & DROPDOWN MENUS (Form selects, sort selects, dropdown-menu)
+   Crystal-clear chevron, high-contrast text and options across all themes
+   ========================================================================== */
+
+/* Dark Mode Select Inputs */
+body[data-mode="dark"] select,
+body[data-mode="dark"] .form-select,
+body[data-mode="dark"] .form-select-sm,
+body[data-mode="dark"] .sort-select {
+    background-color: var(--theme-input-bg, rgba(255, 255, 255, 0.08)) !important;
+    color: #ffffff !important;
+    border: 1px solid var(--theme-input-border, rgba(255, 255, 255, 0.22)) !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 0.75rem center !important;
+    background-size: 16px 12px !important;
+}
+
+body[data-mode="dark"] select:focus,
+body[data-mode="dark"] .form-select:focus,
+body[data-mode="dark"] .sort-select:focus {
+    background-color: var(--theme-input-bg, rgba(255, 255, 255, 0.12)) !important;
+    color: #ffffff !important;
+    border-color: var(--theme-accent) !important;
+    box-shadow: 0 0 0 0.25rem var(--theme-accent-subtle) !important;
+}
+
+/* Dark Mode Native Select Options */
+body[data-mode="dark"] select option,
+body[data-mode="dark"] .form-select option,
+body[data-mode="dark"] .sort-select option {
+    background-color: var(--theme-dropdown-bg, #0f172a) !important;
+    color: #ffffff !important;
+}
+
+/* Dark Mode Bootstrap Dropdown Menus */
+body[data-mode="dark"] .dropdown-menu {
+    background-color: var(--theme-dropdown-bg, #0f172a) !important;
+    border: 1px solid var(--theme-dropdown-border, rgba(255, 255, 255, 0.18)) !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5) !important;
+}
+
+body[data-mode="dark"] .dropdown-item {
+    color: #ffffff !important;
+}
+
+body[data-mode="dark"] .dropdown-item:hover,
+body[data-mode="dark"] .dropdown-item:focus {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    color: #ffffff !important;
+}
+
+body[data-mode="dark"] .dropdown-divider {
+    border-top: 1px solid var(--theme-dropdown-border, rgba(255, 255, 255, 0.15)) !important;
+}
+
+body[data-mode="dark"] .dropdown-item.text-danger {
+    color: #f87171 !important;
+}
+
+body[data-mode="dark"] .dropdown-item.text-danger:hover {
+    background-color: rgba(239, 68, 68, 0.2) !important;
+    color: #fca5a5 !important;
+}
+
+/* Light Mode Select Inputs */
+body[data-mode="light"] select,
+body[data-mode="light"] .form-select,
+body[data-mode="light"] .form-select-sm,
+body[data-mode="light"] .sort-select {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%230f172a' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 0.75rem center !important;
+    background-size: 16px 12px !important;
+}
+
+body[data-mode="light"] select:focus,
+body[data-mode="light"] .form-select:focus,
+body[data-mode="light"] .sort-select:focus {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: var(--theme-accent) !important;
+    box-shadow: 0 0 0 0.25rem var(--theme-accent-subtle) !important;
+}
+
+/* Light Mode Native Select Options */
+body[data-mode="light"] select option,
+body[data-mode="light"] .form-select option,
+body[data-mode="light"] .sort-select option {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+}
+
+/* Light Mode Bootstrap Dropdown Menus */
+body[data-mode="light"] .dropdown-menu {
+    background-color: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
+}
+
+body[data-mode="light"] .dropdown-item {
+    color: #0f172a !important;
+}
+
+body[data-mode="light"] .dropdown-item:hover,
+body[data-mode="light"] .dropdown-item:focus {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+}
+
+body[data-mode="light"] .dropdown-divider {
+    border-top: 1px solid #e2e8f0 !important;
+}
