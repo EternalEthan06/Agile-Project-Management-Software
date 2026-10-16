@@ -1124,28 +1124,28 @@ body.bg-light {
 .priority-box.important { background: #ff8c04; color: #ffffff; font-weight: bold; border: none; }
 .priority-box.urgent { background: #ff3131; color: #ffffff; font-weight: bold; border: none; }
 
-/* Forms and menus: one light surface and visible keyboard focus. */
+/* Forms and menus: responsive to theme variables and visible keyboard focus. */
 .form-control, .form-select, .sort-select, .filter-btn {
-    background-color: var(--surface);
-    color: var(--ink);
-    border-color: #987c9b;
+    background-color: var(--theme-input-bg, var(--surface));
+    color: var(--theme-text-main, var(--ink));
+    border-color: var(--theme-input-border, #987c9b);
     border-radius: 8px;
 }
-.form-control::placeholder { color: #75667b; opacity: 1; }
+.form-control::placeholder { color: var(--theme-text-muted, #75667b); opacity: 1; }
 .form-control:focus, .form-select:focus, .filter-btn:focus-visible {
-    color: var(--ink);
-    background-color: #ffffff;
-    border-color: var(--accent);
+    color: var(--theme-text-headings, var(--ink));
+    background-color: var(--theme-input-bg, #ffffff);
+    border-color: var(--theme-accent, var(--accent));
     box-shadow: 0 0 0 .2rem rgba(117,66,105,.2);
 }
-.form-select option, .dropdown-menu { color: var(--ink); background: var(--surface); }
-.dropdown-menu { border-color: var(--line); }
-.dropdown-header, .form-check-label { color: var(--ink); }
-.form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
-.choice-grid > div > div label { color: var(--ink); background: var(--surface); border-color: #987c9b; }
+.form-select option { color: var(--theme-text-headings, var(--ink)); background: var(--theme-dropdown-bg, var(--surface)); }
+.dropdown-menu { color: var(--theme-text-main, var(--ink)); background: var(--theme-dropdown-bg, var(--surface)); border-color: var(--theme-dropdown-border, var(--line)); }
+.dropdown-header, .form-check-label { color: var(--theme-text-headings, var(--ink)); }
+.form-check-input:checked { background-color: var(--theme-accent, var(--accent)); border-color: var(--theme-accent, var(--accent)); }
+.choice-grid > div > div label, .choice-grid label { color: var(--theme-text-headings, #1e293b); background: var(--theme-card-bg, #ffffff); border-color: var(--theme-card-border, #cbd5e1); font-weight: 700; }
 .choice-grid label:has(input:checked) {
-    color: var(--ink); background: var(--sun-lemon); border-color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--accent);
+    color: var(--theme-accent-text, #ffffff) !important; background: var(--theme-accent, #2563eb) !important; border-color: var(--theme-accent, #2563eb) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
 }
 .choice-grid label:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
 .invalid-feedback, .text-danger, .form-label > span { color: #a3233d !important; }
