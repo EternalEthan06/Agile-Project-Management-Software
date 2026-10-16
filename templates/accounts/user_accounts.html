@@ -31,7 +31,7 @@
             <i class="bi bi-person-plus me-2"></i>
             Register new account
         </a>
-        <a href="{% url 'accounts:team_member_summary' %}"
+        <a href="{% url 'accounts:admin_dashboard' %}"
            class="btn btn-outline-primary account-primary-action">
             <i class="bi bi-bar-chart me-2"></i>
             Team Member Summary
@@ -95,8 +95,13 @@
                                         {{ account.get_full_name|default:account.username }}
                                     </div>
 
-                                    <div class="account-username">
-                                        @{{ account.username }}
+                                    <div class="account-username d-flex align-items-center gap-2">
+                                        <span>@{{ account.username }}</span>
+                                        {% if account.assigned_tasks_count > 0 %}
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle fs-8 px-2 py-0" title="{{ account.assigned_tasks_count }} assigned task{{ account.assigned_tasks_count|pluralize }}">
+                                                <i class="bi bi-list-task me-1"></i>{{ account.assigned_tasks_count }} task{{ account.assigned_tasks_count|pluralize }}
+                                            </span>
+                                        {% endif %}
                                     </div>
                                 </div>
 
@@ -164,6 +169,7 @@
                                         data-user-id="{{ account.id }}"
                                         data-username="{{ account.username }}"
                                         data-user-name="{{ account.get_full_name|default:account.username }}"
+                                        data-tasks-count="{{ account.assigned_tasks_count|default:0 }}"
                                         aria-label="Remove {{ account.username }}">
                                         <i class="bi bi-person-x"></i>
                                         Remove
@@ -232,7 +238,7 @@
         </div>
     </div>
 
-    <!-- Confirmation Modal for Removing Team Member -->
+    <!-- Confirmation Modal for Removing User Account -->
     <div class="modal fade" id="removeMemberConfirmModal" tabindex="-1" aria-labelledby="removeMemberConfirmModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow">
@@ -241,7 +247,7 @@
                     <h5 class="modal-title fw-bold text-dark d-flex align-items-center gap-2"
                         id="removeMemberConfirmModalLabel">
                         <i class="bi bi-person-x text-danger fs-4"></i>
-                        Remove Team Member
+                        Remove User Account
                     </h5>
 
                     <button type="button"
@@ -260,10 +266,20 @@
                             (<span id="removeTargetUsername" class="text-muted"></span>)?
                         </p>
 
-                        <div class="alert alert-warning d-flex align-items-center gap-2 py-2 px-3 mb-0">
+                        <!-- When user has tasks assigned (removal blocked) -->
+                        <div id="removeTasksBlockedNotice" class="alert alert-danger d-flex align-items-start gap-2 py-2 px-3 mb-0 d-none">
+                            <i class="bi bi-slash-circle-fill text-danger fs-5 flex-shrink-0 mt-1"></i>
+                            <div>
+                                <strong>Cannot remove account:</strong>
+                                This account currently has <span id="removeAssignedTasksCount" class="fw-bold">0</span> assigned task(s). An account can only be removed when there are no tasks assigned to that account. Please reassign or unassign all tasks first.
+                            </div>
+                        </div>
+
+                        <!-- When user has 0 tasks assigned (removal allowed) -->
+                        <div id="removeTasksAllowedNotice" class="alert alert-warning d-flex align-items-center gap-2 py-2 px-3 mb-0">
                             <i class="bi bi-exclamation-triangle-fill text-warning fs-5"></i>
                             <div>
-                                This team member will no longer be able to access AgileFlow.
+                                This account has 0 assigned tasks and will be permanently removed. The user will no longer be able to log in to AgileFlow.
                             </div>
                         </div>
                     </div>
@@ -276,6 +292,7 @@
                         </button>
 
                         <button type="submit"
+                                id="confirmRemoveBtn"
                                 class="btn btn-danger px-4 fw-semibold">
                             Confirm Remove
                         </button>
@@ -356,6 +373,9 @@ if (removeModal) {
         const userName =
             button.getAttribute("data-user-name");
 
+        const tasksCount =
+            parseInt(button.getAttribute("data-tasks-count") || "0", 10);
+
         const nameEl =
             document.getElementById("removeTargetName");
 
@@ -365,12 +385,46 @@ if (removeModal) {
         const form =
             document.getElementById("removeMemberForm");
 
+        const blockedNotice =
+            document.getElementById("removeTasksBlockedNotice");
+
+        const allowedNotice =
+            document.getElementById("removeTasksAllowedNotice");
+
+        const countEl =
+            document.getElementById("removeAssignedTasksCount");
+
+        const confirmBtn =
+            document.getElementById("confirmRemoveBtn");
+
         if (nameEl) {
             nameEl.textContent = userName;
         }
 
         if (usernameEl) {
             usernameEl.textContent = `@${username}`;
+        }
+
+        if (countEl) {
+            countEl.textContent = tasksCount;
+        }
+
+        if (tasksCount > 0) {
+            if (blockedNotice) blockedNotice.classList.remove("d-none");
+            if (allowedNotice) allowedNotice.classList.add("d-none");
+            if (confirmBtn) {
+                confirmBtn.disabled = true;
+                confirmBtn.classList.add("disabled");
+                confirmBtn.textContent = "Cannot Remove (Tasks Assigned)";
+            }
+        } else {
+            if (blockedNotice) blockedNotice.classList.add("d-none");
+            if (allowedNotice) allowedNotice.classList.remove("d-none");
+            if (confirmBtn) {
+                confirmBtn.disabled = false;
+                confirmBtn.classList.remove("disabled");
+                confirmBtn.textContent = "Confirm Remove";
+            }
         }
 
         if (form && userId) {

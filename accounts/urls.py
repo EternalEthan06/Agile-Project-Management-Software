@@ -28,6 +28,11 @@ urlpatterns = [
         views.admin_reset_user_password,
         name="admin_reset_user_password",
     ),
+    path(
+        "accounts/<int:user_id>/remove/",
+        views.admin_remove_user_account,
+        name="admin_remove_user_account",
+    ),
 
     # US-33
     path(

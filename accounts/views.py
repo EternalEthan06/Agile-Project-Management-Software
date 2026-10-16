@@ -125,8 +125,15 @@ def user_accounts_ui(request):
         )
         return redirect("backlog:product_backlog")
 
+    from django.db.models import Count, Q
+
     User = get_user_model()
-    users = User.objects.all().order_by(
+    users = User.objects.annotate(
+        assigned_tasks_count=Count(
+            "assigned_tasks",
+            filter=Q(assigned_tasks__is_deleted=False),
+        )
+    ).order_by(
         "first_name",
         "last_name",
         "username",
@@ -163,6 +170,64 @@ def admin_reset_user_password(request, user_id):
     messages.success(
         request,
         f"Password for {display_name} (@{target_user.username}) has been successfully reset to default (password123).",
+    )
+    return redirect("accounts:user_accounts")
+
+
+@login_required
+@require_POST
+def admin_remove_user_account(request, user_id):
+    """
+    Allows administrators/staff to remove a user account.
+    Acceptance Criteria: An account can only be removed when there are no tasks assigned to that account.
+    """
+    if not request.user.is_staff and not request.user.is_superuser:
+        messages.error(
+            request,
+            "Access denied: You do not have permission to remove user accounts.",
+        )
+        return redirect("backlog:product_backlog")
+
+    User = get_user_model()
+    target_user = get_object_or_404(User, pk=user_id)
+
+    if target_user == request.user:
+        messages.error(
+            request,
+            "You cannot remove your own account.",
+        )
+        return redirect("accounts:user_accounts")
+
+    from backlog.models import Sprint, Task
+
+    # Check acceptance criteria: an account can only be removed when there are no tasks assigned to that account.
+    assigned_tasks_count = Task.objects.filter(assignee=target_user, is_deleted=False).count()
+    display_name = target_user.get_full_name() or target_user.username
+
+    if assigned_tasks_count > 0:
+        messages.error(
+            request,
+            f"Cannot remove {display_name}: This account has {assigned_tasks_count} assigned task(s). Please reassign or unassign all tasks before removing the account.",
+        )
+        return redirect("accounts:user_accounts")
+
+    with transaction.atomic():
+        # Clear sprint team memberships
+        target_user.sprint_teams.clear()
+
+        # Clear any sprint role assignments
+        Sprint.objects.filter(product_owner=target_user).update(product_owner=None)
+        Sprint.objects.filter(scrum_master=target_user).update(scrum_master=None)
+
+        # Remove any work sessions associated with this user to prevent ProtectedError
+        target_user.work_sessions.all().delete()
+
+        username = target_user.username
+        target_user.delete()
+
+    messages.success(
+        request,
+        f"Account for {display_name} (@{username}) has been successfully removed.",
     )
     return redirect("accounts:user_accounts")
 
