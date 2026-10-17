@@ -2359,7 +2359,7 @@ body.bg-light:has(.backlog-content)::after {
     }
 
     .sticky-task-card {
-        touch-action: pan-y;
+        touch-action: manipulation;
         padding: 0.85rem 0.95rem;
     }
 }
@@ -2579,5 +2579,31 @@ body.bg-light:has(.backlog-content)::after {
         width: 100% !important;
         word-break: break-word !important;
     }
+}
+
+/* 8. Touch Drag & Drop Visual Styles (Phones & Tablets) */
+.touch-drag-ghost {
+    position: fixed !important;
+    pointer-events: none !important;
+    z-index: 100000 !important;
+    opacity: 0.94 !important;
+    transform-origin: center center !important;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28), 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+    border-radius: 8px !important;
+    margin: 0 !important;
+    transition: transform 0.04s ease-out !important;
+    will-change: transform !important;
+}
+
+.touch-drag-source {
+    opacity: 0.38 !important;
+    filter: grayscale(15%) !important;
+    transition: opacity 0.15s ease !important;
+}
+
+.touch-dragging-active,
+.touch-dragging-active * {
+    user-select: none !important;
+    -webkit-user-select: none !important;
 }
 
