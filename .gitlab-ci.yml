@@ -1,0 +1,30 @@
+image: python:3.11
+
+stages:
+  - test
+  - deploy
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  PYTHONUNBUFFERED: "1"
+  SECRET_KEY: "ci-test-insecure-secret-key"
+  DEBUG: "True"
+
+cache:
+  paths:
+    - .cache/pip/
+
+# 1. Automated Test Stage
+test:
+  stage: test
+  before_script:
+    - python -m pip install --upgrade pip
+    - pip install -r requirements.txt
+  script:
+    - python manage.py test accounts backlog
+
+# 2. Deployment Stage (Slide 8 demonstration)
+deploy:
+  stage: deploy
+  script:
+    - echo "All tests passed. Ready for deployment."
